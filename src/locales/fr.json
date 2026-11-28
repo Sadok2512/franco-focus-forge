@@ -1,4 +1,8 @@
 {
+  "login": {
+    "directDescription": "Ouvrez BC4 directement sans saisir d’identifiants.",
+    "enter": "Entrer"
+  },
   "mapLegend": {
     "expandAll": "Tout déplier",
     "collapseAll": "Tout replier",

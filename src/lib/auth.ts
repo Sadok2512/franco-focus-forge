@@ -10,6 +10,7 @@
 import {
   fetchMe,
   getSession as getHttpSession,
+  guestLogin as httpGuestLogin,
   login as httpLogin,
   logout as httpLogout,
 } from "./api/http";
@@ -43,6 +44,17 @@ export async function login(email: string, password: string, remember = true): P
     user: s.user.email,
     displayName: s.user.email,
     role,
+    expiresAt: Date.parse(s.expires_at),
+    mustChangePassword: s.user.must_change_password,
+  };
+}
+
+export async function guestLogin(remember = true): Promise<Session> {
+  const s = await httpGuestLogin(remember);
+  return {
+    user: s.user.email,
+    displayName: s.user.email,
+    role: ROLE_FR_TO_ZOD[s.user.role],
     expiresAt: Date.parse(s.expires_at),
     mustChangePassword: s.user.must_change_password,
   };

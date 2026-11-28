@@ -4,18 +4,16 @@ import {
   BarChart3,
   Bot,
   ChevronDown,
-  Eye,
-  EyeOff,
   Layers,
   Loader2,
   Map,
   Radio,
   Scale,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import tower from "@/assets/login-tower.jpg";
-import { getSession, login } from "@/lib/auth";
-import { rememberedLogin } from "@/lib/api/http";
+import { getSession, guestLogin } from "@/lib/auth";
 
 export const Route = createFileRoute("/login")({
   ssr: false,
@@ -53,20 +51,16 @@ const FEATURES = [
 
 function LoginPage() {
   const navigate = useNavigate();
-  const [id, setId] = useState("");
-  const [pw, setPw] = useState("");
-  const [show, setShow] = useState(false);
-  const [remember, setRemember] = useState(true);
+  const { t } = useTranslation();
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => setId(rememberedLogin()), []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr(null);
     setBusy(true);
     try {
-      const session = await login(id, pw, remember);
+      const session = await guestLogin(true);
       navigate({ to: session.mustChangePassword ? "/change-password" : "/projects" });
     } catch (x) {
       setErr((x as Error).message);
@@ -128,59 +122,7 @@ function LoginPage() {
         </button>
         <form onSubmit={submit} className="mx-auto w-full max-w-lg" noValidate>
           <h2 className="text-3xl font-bold tracking-tight">Bienvenue sur BC4</h2>
-          <p className="mt-1 text-[15px] text-muted-foreground">
-            Connectez-vous pour accéder à vos projets.
-          </p>
-
-          <label className="mt-8 block">
-            <span className="text-sm font-semibold">Adresse e-mail</span>
-            <input
-              type="text"
-              name="username"
-              value={id}
-              onChange={(e) => setId(e.target.value)}
-              placeholder="admin@bc4.local"
-              autoComplete="username"
-              required
-              className="mt-2 h-11 w-full rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground"
-            />
-          </label>
-          <label className="mt-5 block">
-            <span className="text-sm font-semibold">Mot de passe</span>
-            <div className="relative mt-2">
-              <input
-                type={show ? "text" : "password"}
-                name="password"
-                value={pw}
-                onChange={(e) => setPw(e.target.value)}
-                autoComplete="current-password"
-                required
-                className="h-11 w-full rounded-md border border-input bg-card px-3 pr-10 text-sm"
-              />
-              <button
-                type="button"
-                onClick={() => setShow((s) => !s)}
-                aria-label={show ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-                className="absolute right-2 top-2 rounded p-1.5 text-muted-foreground hover:bg-muted"
-              >
-                {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-          </label>
-          <div className="mt-4 flex items-center justify-between text-sm">
-            <label className="flex items-center gap-2 font-medium">
-              <input
-                type="checkbox"
-                checked={remember}
-                onChange={(e) => setRemember(e.target.checked)}
-                className="h-4 w-4 accent-primary"
-              />{" "}
-              Se souvenir de moi
-            </label>
-            <button type="button" className="font-medium text-primary hover:underline">
-              Mot de passe oublié ?
-            </button>
-          </div>
+          <p className="mt-1 text-[15px] text-muted-foreground">{t("login.directDescription")}</p>
           {err && (
             <p role="alert" className="mt-3 text-sm text-destructive">
               {err}
@@ -188,32 +130,10 @@ function LoginPage() {
           )}
           <button
             disabled={busy}
-            className="mt-6 flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
+            className="mt-8 flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
           >
-            {busy && <Loader2 className="h-4 w-4 animate-spin" />} Se connecter
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />} {t("login.enter")}
           </button>
-          <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="h-px flex-1 bg-border" />
-            ou prochainement
-            <span className="h-px flex-1 bg-border" />
-          </div>
-          <button
-            type="button"
-            disabled
-            className="flex h-11 w-full items-center justify-center gap-3 rounded-md border text-sm font-medium"
-          >
-            <span className="flex h-6 w-6 items-end justify-start bg-op-orange p-0.5 text-[6px] font-bold text-primary-foreground">
-              orange
-            </span>{" "}
-            SSO Orange (à venir)
-          </button>
-          <p className="mt-6 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
-            Les identifiants d&apos;administration sont provisionnés côté serveur via les variables
-            d&apos;environnement
-            <code className="mx-1 font-mono text-foreground">BC4_ADMIN_EMAIL</code> /
-            <code className="mx-1 font-mono text-foreground">BC4_ADMIN_PASSWORD</code>
-            (seed idempotent au démarrage de l&apos;API).
-          </p>
         </form>
         <p className="absolute bottom-6 right-8 text-[11px] text-muted-foreground">
           BC4 v{APP_VERSION} | Usage interne uniquement

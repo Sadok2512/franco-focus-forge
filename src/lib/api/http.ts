@@ -449,6 +449,21 @@ export async function login(email: string, password: string, remember = true): P
   return s;
 }
 
+/** POST /auth/guest — entrée directe configurée côté serveur.
+ * Le navigateur ne reçoit jamais de mot de passe ; il stocke uniquement le
+ * JWT standard retourné par l'API, comme après une connexion classique. */
+export async function guestLogin(remember = true): Promise<Session> {
+  const res = await apiFetch("/auth/guest", LoginResponseSchema, { method: "POST" });
+  const s: Session = {
+    token: res.token,
+    token_type: res.token_type,
+    expires_at: res.expires_at,
+    user: res.user,
+  };
+  setSession(s, remember);
+  return s;
+}
+
 /** POST /auth/logout — purge la session côté client, émet l'évènement.
  *  JWT stateless côté serveur : le serveur retourne 204 et c'est tout. */
 export async function logout(): Promise<void> {

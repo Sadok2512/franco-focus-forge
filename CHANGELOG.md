@@ -1,3 +1,9 @@
+## 1.150.1 (patch) — BC4 2026-11-28 — Réconciliation entrée directe déjà déployée (Agent BC1)
+
+- Commite l'écran d'entrée directe (`POST /auth/guest`, clés `login.*`)
+  servi par l'image `bc4-front-v2:1.150.0-tti-nsplus` du 2026-11-27 mais
+  absent de tout commit. Aucun changement par rapport à la prod.
+
 ## 1.150.0 — TTI_NSPLUS 1 ms dans Métriques — 2026-11-17 (BC4)
 
 - Conserve l'extension documentée `TTI_NSPLUS` dans l'arbre Métriques avancé
