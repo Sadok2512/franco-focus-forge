@@ -54,6 +54,8 @@ import type { VisualizationType } from "./visualization-model";
 import { APP_VERSION } from "@/lib/version";
 import { toUserMessage } from "@/lib/api/http";
 import { MAP_METRIC_MIME } from "./map-metric-drop";
+import { getMetricsRegistry } from "@/lib/api/metrics-registry";
+import { buildRegistryTree, registryMissingLabel, type RegistryFilter } from "./registry-tree";
 
 const rootKey = "__root__";
 const STAR = "★";
@@ -570,7 +572,10 @@ export function MetricsCatalogSidebar({
   // still turn it OFF to hide the non-selectable leaves.
   const [showUnavailable, setShowUnavailable] = useState(true);
   const [activeOnly, setActiveOnly] = useState(false);
-  const [treeMode, setTreeMode] = useState<"simple" | "advanced">("simple");
+  // 1.151.0 — the tree content comes from the Vega registry RB
+  // (`/metrics/registry`), filtered Basic / Advanced / All. The catalogue
+  // query stays the source of each leaf's selection (plot, table, map).
+  const [treeMode, setTreeMode] = useState<RegistryFilter>("basic");
   // 1.103.3 — Partage les options avec `analytics-bootstrap` : persist
   // localStorage + initialData → 2e visite affiche le catalogue instantanément,
   // refetch silencieux en arrière-plan (SWR). Zéro invention.
@@ -584,12 +589,24 @@ export function MetricsCatalogSidebar({
     () => mergeMetricCatalogTrees(query.data?.nodes ?? [], measuredMetricNodes(measuredEntries)),
     [measuredEntries, query.data?.nodes],
   );
+  const registryQuery = useQuery({
+    queryKey: ["project-metrics-registry", projectId, captureIds],
+    queryFn: ({ signal }) => getMetricsRegistry(projectId, captureIds, signal),
+    staleTime: 60_000,
+    retry: false,
+  });
   const normalizedNodes = useMemo(
     () =>
-      treeMode === "simple" && (rawQuery.data?.simple_tree?.length ?? 0) > 0
-        ? buildSimpleMetricTree(rawQuery.data?.nodes ?? [], rawQuery.data?.simple_tree ?? [])
-        : advancedNodes,
-    [advancedNodes, rawQuery.data?.nodes, rawQuery.data?.simple_tree, treeMode],
+      registryQuery.data
+        ? buildRegistryTree(
+            registryQuery.data.rows,
+            registryQuery.data.roots,
+            registryQuery.data.log_names,
+            rawQuery.data?.nodes ?? [],
+            treeMode,
+          )
+        : [],
+    [rawQuery.data?.nodes, registryQuery.data, treeMode],
   );
   useEffect(() => setOpen(new Set()), [treeMode]);
   const byParent = useMemo(() => {
@@ -1152,10 +1169,13 @@ export function MetricsCatalogSidebar({
               aligné sur le pattern KPI tree-root "LTE 84 · 26 AVAIL" */}
           {!measured && (
             <span
-              className="kpi-tree-leaf-count text-[10px] tabular-nums text-muted-foreground"
+              className="kpi-tree-leaf-count max-w-[45%] truncate text-[10px] tabular-nums text-muted-foreground"
+              title={node.n > 0 ? undefined : registryMissingLabel(node.reason, t("metrics.noDataReason"))}
               data-testid={`metric-leaf-count-${node.node_id}`}
             >
-              {node.n.toLocaleString(i18n.resolvedLanguage === "fr" ? "fr-FR" : "en-GB")}
+              {node.n > 0
+                ? node.n.toLocaleString(i18n.resolvedLanguage === "fr" ? "fr-FR" : "en-GB")
+                : registryMissingLabel(node.reason, t("metrics.noDataReason"))}
             </span>
           )}
           {showMenu && (
@@ -1273,28 +1293,23 @@ export function MetricsCatalogSidebar({
           />
         </label>
         <div
-          className="mt-2 grid grid-cols-2 rounded-md border bg-muted/30 p-0.5"
+          className="mt-2 grid grid-cols-3 rounded-md border bg-muted/30 p-0.5"
           role="group"
           aria-label={t("metrics.treeMode")}
           data-testid="metrics-tree-mode"
         >
-          <button
-            type="button"
-            className={`rounded px-2 py-1 text-[11px] ${treeMode === "simple" ? "bg-background font-medium text-foreground shadow-sm" : "text-muted-foreground"}`}
-            onClick={() => setTreeMode("simple")}
-            disabled={!rawQuery.data?.simple_tree?.length}
-            aria-pressed={treeMode === "simple"}
-          >
-            {t("metrics.treeSimple")}
-          </button>
-          <button
-            type="button"
-            className={`rounded px-2 py-1 text-[11px] ${treeMode === "advanced" ? "bg-background font-medium text-foreground shadow-sm" : "text-muted-foreground"}`}
-            onClick={() => setTreeMode("advanced")}
-            aria-pressed={treeMode === "advanced"}
-          >
-            {t("metrics.treeAdvanced")}
-          </button>
+          {(["basic", "advanced", "all"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              className={`rounded px-2 py-1 text-[11px] ${treeMode === mode ? "bg-background font-medium text-foreground shadow-sm" : "text-muted-foreground"}`}
+              onClick={() => setTreeMode(mode)}
+              aria-pressed={treeMode === mode}
+              data-testid={`metrics-tree-mode-${mode}`}
+            >
+              {t(`metrics.treeLevel.${mode}`)}
+            </button>
+          ))}
         </div>
       </header>
       {/* The catalogue is prefetched at app start, so a tab opened later joins an
@@ -1309,6 +1324,14 @@ export function MetricsCatalogSidebar({
           >
             <span />
           </div>
+        </div>
+      )}
+      {registryQuery.isError && (
+        <div className="p-3">
+          <p className="text-xs text-destructive">{toUserMessage(registryQuery.error)}</p>
+          <button className="kpi-button" onClick={() => void registryQuery.refetch()}>
+            {t("metrics.registryRetry")}
+          </button>
         </div>
       )}
       {query.isError && (
@@ -1466,7 +1489,9 @@ export function MetricsCatalogSidebar({
               )}
               <dt className="text-muted-foreground">n</dt>
               <dd className="tabular-nums">
-                {info.n.toLocaleString(i18n.resolvedLanguage === "fr" ? "fr-FR" : "en-GB")}
+                {info.n > 0
+                  ? info.n.toLocaleString(i18n.resolvedLanguage === "fr" ? "fr-FR" : "en-GB")
+                  : registryMissingLabel(info.reason, t("metrics.noDataReason"))}
               </dd>
               <dt className="text-muted-foreground">proof</dt>
               <dd>{info.proof}</dd>

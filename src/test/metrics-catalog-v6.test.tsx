@@ -14,6 +14,52 @@ const getMetrics = vi.fn();
 // Le catalogue passe par analytics-bootstrap → @/lib/api/metrics (pas client).
 vi.mock("@/lib/api/metrics", () => ({ getMetrics: (...args: unknown[]) => getMetrics(...args) }));
 
+// 1.151.0 — the tree content now comes from GET /metrics/registry. The DOM
+// behaviours below (search, Active only, drag, debounce, auto-expand) must
+// hold on that tree, so each catalogue fixture leaf becomes one Basic
+// registry row resolved onto that leaf. Calling the mock implementation
+// directly keeps the getMetrics call counts asserted by these tests intact.
+async function registryFromCatalogFixture() {
+  const impl = getMetrics.getMockImplementation();
+  const catalog = (await impl?.()) as MetricCatalogResponse;
+  const rows = catalog.nodes
+    .filter((n) => n.node_type === "leaf")
+    .map((n) => ({
+      parameter_id: `VS-${n.node_id}`,
+      // RB naming: TECH_Metric_Carrier (e.g. LTE_RSRP_PCell).
+      name:
+        n.display_code_lisible ||
+        (n.metric_label && n.cell_label
+          ? `${n.technology || n.cell_system || "LTE"}_${n.metric_label}_${n.cell_label.replace(/\W+/g, "")}`
+          : n.label),
+      parent: null,
+      label: n.metric_label || n.label,
+      root: n.technology || n.cell_system || n.display_branch || "LTE",
+      folder: [n.event || "Metrics"],
+      level: "Basic" as const,
+      kind: "Metric",
+      unit: n.unit || null,
+      validation_status: "written_unvalidated",
+      carrier: null,
+      node_ids: [n.node_id],
+      metric_ids: n.metric_id ? [n.metric_id] : [],
+      n: n.n > 0 ? n.n : null,
+      reason: n.n > 0 ? null : (n.reason ?? null),
+    }));
+  return {
+    registry_version: "RB.1",
+    catalog_version: catalog.catalog_release?.version ?? null,
+    missing_value_rule: null,
+    log_names: ["test.nmf"],
+    roots: ["Overview", "LTE", "NR", "UMTS", "GSM", "Signaling", "Application", "Location", "Device"],
+    rows,
+    unresolved_src: {},
+  };
+}
+vi.mock("@/lib/api/metrics-registry", () => ({
+  getMetricsRegistry: () => registryFromCatalogFixture(),
+}));
+
 // 1.88.1 — DOM aligné sur MetricsCatalogSidebar BC3 : chevron intégré dans la
 // bar `kpi-tree-root` / `kpi-tree-family`, feuille = `button[aria-pressed]`
 // avec `aria-label="Select <label>"`, status dot + ⋮ MoreVertical menu.
@@ -48,6 +94,13 @@ const node = (
   reason: null,
   ...extra,
 });
+
+// RB tree: root → folder (here the NMF family) → leaf.
+function openFolders(...names: string[]) {
+  for (const name of names)
+    for (const btn of screen.queryAllByRole("button", { name: new RegExp(`^${name}\\b`) }))
+      if (btn.getAttribute("aria-expanded") === "false") fireEvent.click(btn);
+}
 
 describe("Metrics catalogue v6 tree (BC3 DOM)", () => {
   // persistedQuery met le catalogue en cache localStorage : chaque test
@@ -217,9 +270,11 @@ describe("Metrics catalogue v6 tree (BC3 DOM)", () => {
     expect(screen.getByText("LTE_SERVING_RSRP_PCELL")).toBeVisible();
 
     fireEvent.click(screen.getByTestId("metrics-active-only").querySelector("input")!);
+    // RB rule: a leaf without observation (n=0) is not selectable — it shows
+    // "-- (reason)" — so with Show unavailable OFF it is hidden like SCELL2.
     await waitFor(() => {
       expect(screen.getByText("LTE_SERVING_RSRP_PCELL")).toBeVisible();
-      expect(screen.getByText("LTE_SERVING_RSRP_SCELL1")).toBeVisible();
+      expect(screen.queryByText("LTE_SERVING_RSRP_SCELL1")).not.toBeInTheDocument();
       expect(screen.queryByText("LTE_SERVING_RSRP_SCELL2")).not.toBeInTheDocument();
     });
   });
@@ -289,30 +344,19 @@ describe("Metrics catalogue v6 tree (BC3 DOM)", () => {
     const nr = screen.getByRole("button", { name: /^NR\b/ });
     await waitFor(() => expect(lte).toHaveAttribute("aria-expanded", "true"));
     await waitFor(() => expect(nr).toHaveAttribute("aria-expanded", "true"));
-    // Oracle hierarchy adds Category > Group between Technology and
-    // Metric. Drill through "Serving radio" > "Serving" / "Neighbour"
-    // before reaching the RSRP metric node.
-    for (const name of ["Serving radio", "Serving", "Neighbour"]) {
-      for (const btn of screen.queryAllByRole("button", { name: new RegExp(`^${name}\\b`) })) {
-        if (btn.getAttribute("aria-expanded") === "false") fireEvent.click(btn);
-      }
-    }
-    const rsrpFams = screen.getAllByRole("button", { name: /^RSRP/ });
-    expect(rsrpFams.length).toBeGreaterThanOrEqual(1);
-    for (const r of rsrpFams) {
-      if (r.getAttribute("aria-expanded") === "false") fireEvent.click(r);
-    }
+    // RB tree: root → folder → leaf named by the registry.
+    openFolders("CELLMEAS");
 
-    // Leaf label is now the oracle `hn` (technical name), not the role.
     // Both the selectable LTE PCell and the no_data NR PSCell leaves
-    // surface; PSCell stays greyed-out with its reason tooltip.
-    expect(screen.getByText("LTE_SERVING_RSRP_PCELL")).toBeVisible();
-    expect(screen.getByText("NR_SERVING_RSRP_PSCELL")).toBeVisible();
+    // surface; PSCell stays greyed-out with "-- (reason)".
+    expect(screen.getByText("LTE_RSRP_PCell")).toBeVisible();
+    expect(screen.getByText("NR_RSRP_PSCell")).toBeVisible();
+    expect(screen.getByText("-- (P4 proof pending)")).toBeVisible();
 
-    const pscellLeaf = screen.getByText("NR_SERVING_RSRP_PSCELL").closest(".kpi-tree-leaf");
+    const pscellLeaf = screen.getByText("NR_RSRP_PSCell").closest(".kpi-tree-leaf");
     expect(pscellLeaf).toHaveClass("opacity-45");
 
-    const pcellButton = screen.getByRole("button", { name: "Select LTE_SERVING_RSRP_PCELL" });
+    const pcellButton = screen.getByRole("button", { name: "Select LTE_RSRP_PCell" });
     expect(pcellButton).toHaveAttribute("aria-pressed", "false");
     const pcellLeaf = pcellButton.closest(".kpi-tree-leaf");
     expect(pcellLeaf).toHaveAttribute("draggable", "true");
@@ -325,14 +369,14 @@ describe("Metrics catalogue v6 tree (BC3 DOM)", () => {
       JSON.stringify({
         kind: "metric",
         code: "cell_rsrp@lte-type-0",
-        label: "LTE_SERVING_RSRP_PCELL",
+        label: "LTE_RSRP_PCell",
         unit: "",
       }),
     );
     fireEvent.click(pcellButton);
     expect(onToggle).not.toHaveBeenCalled();
     expect(
-      screen.getByRole("button", { name: "Visualisation LTE_SERVING_RSRP_PCELL" }),
+      screen.getByRole("button", { name: "Visualisation LTE_RSRP_PCell" }),
     ).toBeVisible();
   });
 
@@ -375,12 +419,8 @@ describe("Metrics catalogue v6 tree (BC3 DOM)", () => {
     );
     const lte = await screen.findByRole("button", { name: /^LTE\b/ });
     await waitFor(() => expect(lte).toHaveAttribute("aria-expanded", "true"));
-    for (const name of ["Serving radio", "Serving"]) {
-      for (const button of screen.queryAllByRole("button", { name: new RegExp(`^${name}\\b`) }))
-        if (button.getAttribute("aria-expanded") === "false") fireEvent.click(button);
-    }
-    fireEvent.click(screen.getByRole("button", { name: /^RSRQ/ }));
-    const leaf = screen.getByText("LTE_SERVING_RSRQ_PCELL").closest(".kpi-tree-leaf");
+    openFolders("CELLMEAS");
+    const leaf = screen.getByText("LTE_RSRQ_PCell").closest(".kpi-tree-leaf");
     expect(leaf).toHaveAttribute("draggable", "true");
     const setData = vi.fn();
     fireEvent.dragStart(leaf!, {
@@ -391,7 +431,7 @@ describe("Metrics catalogue v6 tree (BC3 DOM)", () => {
       JSON.stringify({
         kind: "metric",
         code: "cell_rsrq@lte-type-0",
-        label: "LTE_SERVING_RSRQ_PCELL",
+        label: "LTE_RSRQ_PCell",
         unit: "dB",
       }),
     );
@@ -488,14 +528,9 @@ describe("Metrics catalogue v6 tree (BC3 DOM)", () => {
     // Neighbour > RSRP to reach the detected-neighbour cell leaf.
     const lte = await screen.findByRole("button", { name: /^LTE\b/ });
     await waitFor(() => expect(lte).toHaveAttribute("aria-expanded", "true"));
-    for (const name of ["Serving radio", "Neighbour"]) {
-      for (const btn of screen.queryAllByRole("button", { name: new RegExp(`^${name}\\b`) })) {
-        if (btn.getAttribute("aria-expanded") === "false") fireEvent.click(btn);
-      }
-    }
-    fireEvent.click(screen.getByRole("button", { name: /^RSRP/ }));
-    // Oracle hn for RSRP CELLMEAS raw=2 (Detected LTE neighbour).
-    expect(screen.getByText("LTE_NBR_RSRP_DETECTED")).toBeVisible();
+    openFolders("CELLMEAS");
+    // Registry name for the detected-neighbour row; no physical identity in the label.
+    expect(screen.getByText("LTE_RSRP_DetectedLTEneighbour")).toBeVisible();
     expect(screen.queryByText(/1675|PCI 196/)).toBeNull();
   });
 
@@ -589,7 +624,7 @@ describe("Metrics catalogue v6 tree (BC3 DOM)", () => {
       expect((input as HTMLInputElement).selectionStart).toBe(value.length);
     }
     expect(screen.getByTestId("metrics-unified-selection-count")).toHaveTextContent("4 selected");
-    await waitFor(() => expect(screen.getByText("LTE_EARFCN_SERVING")).toBeVisible());
+    await waitFor(() => expect(screen.getByText("LTE_EARFCN_SERVING_PCELL")).toBeVisible());
     expect(getMetrics).toHaveBeenCalledTimes(callsBeforeTyping);
 
     fireEvent.change(input, { target: { value: "measured-catalog" } });

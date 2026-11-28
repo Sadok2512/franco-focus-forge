@@ -1,3 +1,15 @@
+## 1.151.0 (minor) — BC4 2026-11-28 — Arbre Métriques = registre Vega RB (Agent BC1)
+
+- L'onglet Métriques construit son arbre depuis `GET /metrics/registry`
+  (back 0.136.0) : racines ‹nom du log› · LTE · NR · UMTS · GSM · Signaling ·
+  Application · Location · Device, dossiers découpés sur « › », paramètres et
+  lignes par porteuse (`LTE_RSRP_PCell`…). Remplace le nommage du 1er
+  novembre (`LTE_SERVING_RSRP_PCELL`). Design de la page inchangé.
+- Filtre Basic / Advanced / All (Routing visible seulement en All).
+- Une feuille sans donnée affiche « -- (raison) », jamais 0.
+- Tests `registry-tree.test.ts` (3) ; `metrics-catalog-v6.test.tsx` adapté
+  à l'arbre RB (11 passed).
+
 ## 1.150.1 (patch) — BC4 2026-11-28 — Réconciliation entrée directe déjà déployée (Agent BC1)
 
 - Commite l'écran d'entrée directe (`POST /auth/guest`, clés `login.*`)

@@ -391,7 +391,14 @@
     "servingCells": "Serving Cells",
     "neighbourCells": "Neighbour Cells",
     "footerCatalogDecoder": "Catalog {{catalog}} · Decoder {{decoder}}",
-    "footerLegacy": "Metrics catalogue — legacy ({{reason}})"
+    "footerLegacy": "Metrics catalogue — legacy ({{reason}})",
+    "treeLevel": {
+      "basic": "Basic",
+      "advanced": "Advanced",
+      "all": "All"
+    },
+    "noDataReason": "no data",
+    "registryRetry": "Retry registry tree"
   },
   "kpi": {
     "3ad34a87a145": "KPI catalogue",
