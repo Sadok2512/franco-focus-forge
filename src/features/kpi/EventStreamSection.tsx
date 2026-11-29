@@ -2,13 +2,14 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Table2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { getAllSignalingEvents } from "@/lib/api/client";
+import { getAllSignalingEvents, getSignaling } from "@/lib/api/client";
+import type { RfEvent } from "@/lib/api/signaling";
+import { provenStates, stateLabelKey } from "@/features/signaling/state-evidence";
 import {
   matchesRat,
   stateAt,
   streamEvents,
   streamExtent,
-  streamIntervals,
   streamPosition,
   streamWindow,
   type StreamCategory,
@@ -98,14 +99,33 @@ export function EventStreamSection({
     staleTime: 60_000,
   });
   const events = query.data?.events;
+  // Same overview request as the Signaling timeline: it carries the state
+  // intervals that `state-evidence.ts` validates. States are never rebuilt here.
+  const overview = useQuery({
+    queryKey: ["kpi-event-stream-states", projectId, captureId],
+    queryFn: ({ signal }) =>
+      getSignaling(projectId, "timeline", { capture_id: captureId, bucket_s: 10 }, signal),
+    staleTime: 60_000,
+  });
+  const stateEvents = overview.data?.state_events;
 
   const model = useMemo(() => {
     const all = events ?? [];
-    const extent = streamExtent(all);
+    const proven = provenStates((stateEvents ?? []) as unknown as RfEvent[], captureId);
+    const bars = (keep: (state: (typeof proven)[number]) => boolean): StreamInterval[] =>
+      proven
+        .filter(keep)
+        .map((state) => ({
+          start: state.startS,
+          end: state.endS,
+          label: t(stateLabelKey(state)),
+        }))
+        .sort((a, b) => a.start - b.start);
+    const rrc = bars((state) => state.track === "RRC_STATE");
+    const nr = bars((state) => state.track === "UE_STATE" && state.technology !== "LTE");
+    const extent = streamExtent(all, [...rrc, ...nr]);
     const minutes = WINDOWS.find((option) => option.key === windowKey)?.minutes ?? null;
     const window = extent ? streamWindow(extent, minutes) : null;
-    const rrc = streamIntervals(all, "rrc_state");
-    const scg = streamIntervals(all, "endc");
     const visible = window
       ? streamEvents(all).filter(
           (item) =>
@@ -115,8 +135,8 @@ export function EventStreamSection({
             (!failuresOnly || item.category === "failure"),
         )
       : [];
-    return { extent, window, rrc, scg, visible };
-  }, [events, failuresOnly, rat, windowKey]);
+    return { extent, window, rrc, nr, visible };
+  }, [captureId, events, failuresOnly, rat, stateEvents, t, windowKey]);
 
   if (query.isPending) {
     return (
@@ -132,7 +152,7 @@ export function EventStreamSection({
       </p>
     );
   }
-  const { extent, window, rrc, scg, visible } = model;
+  const { extent, window, rrc, nr, visible } = model;
   if (!extent || !window) {
     return (
       <p role="status" className="p-4 text-xs text-muted-foreground">
@@ -141,14 +161,14 @@ export function EventStreamSection({
     );
   }
   const rrcNow = stateAt(rrc, extent[1] - 1e-6);
-  const scgNow = stateAt(scg, extent[1] - 1e-6);
+  const nrNow = stateAt(nr, extent[1] - 1e-6);
 
   return (
     <section className="kpi-es" data-testid="kpi-event-stream-section">
       <div className="kpi-es-status">
         <span>{t("eventStream.summary", { count: visible.length })}</span>
         <strong className="kpi-es-chip">{rrcNow ?? t("eventStream.unknownState")}</strong>
-        <strong className="kpi-es-chip">{scgNow ?? t("eventStream.noScg")}</strong>
+        <strong className="kpi-es-chip">{nrNow ?? t("eventStream.noScg")}</strong>
       </div>
 
       <div className="kpi-es-filters">
@@ -200,20 +220,28 @@ export function EventStreamSection({
       </div>
 
       <div className="kpi-es-chart">
-        <StateTrack
-          title={t("eventStream.rrcTrack")}
-          subtitle={t("eventStream.rrcTrackHint")}
-          intervals={rrc}
-          window={window}
-          tone="rrc"
-        />
-        <StateTrack
-          title={t("eventStream.scgTrack")}
-          subtitle={t("eventStream.scgTrackHint")}
-          intervals={scg}
-          window={window}
-          tone="scg"
-        />
+        {rrc.length === 0 && nr.length === 0 ? (
+          <p role="status" className="kpi-es-nostate" data-testid="kpi-event-stream-no-state">
+            {t("eventStream.noState")}
+          </p>
+        ) : (
+          <>
+            <StateTrack
+              title={t("eventStream.rrcTrack")}
+              subtitle={t("eventStream.rrcTrackHint")}
+              intervals={rrc}
+              window={window}
+              tone="rrc"
+            />
+            <StateTrack
+              title={t("eventStream.scgTrack")}
+              subtitle={t("eventStream.scgTrackHint")}
+              intervals={nr}
+              window={window}
+              tone="scg"
+            />
+          </>
+        )}
         <div className="kpi-es-row is-events">
           <div className="kpi-es-row-label">
             <strong>{t("eventStream.events")}</strong>

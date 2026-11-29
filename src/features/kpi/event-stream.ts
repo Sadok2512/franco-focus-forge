@@ -1,5 +1,6 @@
-// Event Stream panel — presentation helpers only. Everything is derived from
-// the events the signaling API already returns for one capture: nothing here
+// Event Stream panel — presentation helpers only. Point events come from the
+// signaling events API; state bars are the intervals validated by
+// `signaling/state-evidence.ts` and are passed in by the panel. Nothing here
 // invents a state, a cause or a cell, and no request is issued from this file.
 import type { RfEvent } from "@/lib/api/signaling";
 
@@ -50,21 +51,6 @@ export function streamEvents(events: readonly RfEvent[]): StreamEvent[] {
     .sort((a, b) => a.event.seq - b.event.seq);
 }
 
-/** State bars published by the API on one lane (RRC state, EN-DC leg). */
-export function streamIntervals(
-  events: readonly RfEvent[],
-  lane: RfEvent["lane"],
-): StreamInterval[] {
-  return events
-    .filter((event) => event.lane === lane && isInterval(event))
-    .map((event) => ({
-      start: event.t_rel_s as number,
-      end: event.t_rel_end_s as number,
-      label: event.label,
-    }))
-    .sort((a, b) => a.start - b.start);
-}
-
 /** Label of the interval covering `t`; an interval starting exactly at `t`
  * wins over the one ending there, which is the state *after* the event. */
 export function stateAt(intervals: readonly StreamInterval[], t: number): string | null {
@@ -75,14 +61,22 @@ export function stateAt(intervals: readonly StreamInterval[], t: number): string
   return found;
 }
 
-/** Time extent of everything the capture reports, or null when it is empty. */
-export function streamExtent(events: readonly RfEvent[]): StreamWindow | null {
+/** Time extent of the point events and the proven state intervals together,
+ * or null when the capture reports nothing timed. */
+export function streamExtent(
+  events: readonly RfEvent[],
+  intervals: readonly StreamInterval[] = [],
+): StreamWindow | null {
   let start = Number.POSITIVE_INFINITY;
   let end = Number.NEGATIVE_INFINITY;
   for (const event of events) {
     if (event.t_rel_s === null) continue;
     start = Math.min(start, event.t_rel_s);
     end = Math.max(end, event.t_rel_end_s ?? event.t_rel_s);
+  }
+  for (const interval of intervals) {
+    start = Math.min(start, interval.start);
+    end = Math.max(end, interval.end);
   }
   return Number.isFinite(start) && end > start ? [start, end] : null;
 }

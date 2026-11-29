@@ -5,7 +5,6 @@ import {
   streamCategory,
   streamEvents,
   streamExtent,
-  streamIntervals,
   streamPosition,
   streamWindow,
 } from "@/features/kpi/event-stream";
@@ -65,7 +64,6 @@ describe("Event Stream helpers", () => {
       event({ seq: 5, t_rel_s: null, label: "RRC Connection Setup", type: "RRC" }),
     ];
     expect(streamEvents(events).map((item) => item.event.seq)).toEqual([1, 9]);
-    expect(streamIntervals(events, "endc")).toEqual([{ start: 3, end: 20, label: "SCG ACTIVE" }]);
   });
 
   it("reads the state after an event from the published intervals only", () => {
@@ -90,6 +88,9 @@ describe("Event Stream helpers", () => {
     expect(streamPosition(0, [310, 610])).toBe(0);
     expect(streamPosition(999, [310, 610])).toBe(100);
     expect(streamExtent([event({ t_rel_s: null })])).toBe(null);
+    expect(
+      streamExtent([event({ t_rel_s: 50 })], [{ start: 5, end: 90, label: "Connected" }]),
+    ).toEqual([5, 90]);
   });
 
   it("filters by the technology the API reports", () => {

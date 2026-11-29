@@ -1764,7 +1764,7 @@
     "summary_one": "{{count}} event · RRC state now",
     "summary_other": "{{count}} events · RRC state now",
     "unknownState": "State unknown",
-    "noScg": "no SCG",
+    "noScg": "no NR leg",
     "technology": "Technology",
     "window": "Time window",
     "all": "All",
@@ -1775,8 +1775,8 @@
     "showTable": "Show table",
     "rrcTrack": "RRC",
     "rrcTrackHint": "state",
-    "scgTrack": "NR SCG",
-    "scgTrackHint": "EN-DC leg",
+    "scgTrack": "NR leg",
+    "scgTrackHint": "UE state · NSA",
     "events": "Events",
     "inView_one": "{{count}} in view",
     "inView_other": "{{count}} in view",
@@ -1787,7 +1787,7 @@
       "failure": "failure"
     },
     "unknownLegend": "unknown (before the first state event)",
-    "note": "state from captured events in capture order · axis = time since capture start",
+    "note": "states: proven intervals only · axis = time since capture start",
     "col": {
       "time": "Time",
       "rat": "RAT",
@@ -1797,6 +1797,7 @@
       "seq": "Seq"
     },
     "na": "N/A",
+    "noState": "No proven RRC or NR state is published for this capture.",
     "noEventInView": "No event in view."
   }
 }
