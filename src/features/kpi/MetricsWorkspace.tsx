@@ -1909,7 +1909,7 @@ export function MetricsWorkspace({
     const target = event.currentTarget;
     const box = target.getBoundingClientRect();
     if (gridDropMark.current !== target) clearGridDrop();
-    target.dataset.drop = event.clientX < box.left + box.width / 2 ? "before" : "after";
+    target.dataset["drop"] = event.clientX < box.left + box.width / 2 ? "before" : "after";
     gridDropMark.current = target;
   };
   const gridDrop = (code: string) => (event: ReactDragEvent<HTMLTableCellElement>) => {
@@ -1917,7 +1917,7 @@ export function MetricsWorkspace({
     event.preventDefault();
     event.stopPropagation();
     const dragged = event.dataTransfer.getData(GRID_COLUMN_MIME);
-    const before = event.currentTarget.dataset.drop !== "after";
+    const before = event.currentTarget.dataset["drop"] !== "after";
     clearGridDrop();
     if (!dragged || !gridCodes.includes(dragged)) return;
     updateTableLayout((layout) => placeColumn(gridCodes, layout, dragged, code, before));
@@ -2673,7 +2673,7 @@ export function MetricsWorkspace({
                       <strong>{translate("dataGrid.title")}</strong>
                       <small data-testid="grid-counts">
                         {translate("dataGrid.rows", {
-                          total: data.total_rows.toLocaleString(gridLocale),
+                          total: (data.total_rows ?? data.rows.length).toLocaleString(gridLocale),
                         })}
                         {" · "}
                         {translate("dataGrid.kpis", { shown: gridArranged.visible.length })}
@@ -3019,9 +3019,9 @@ export function MetricsWorkspace({
                     </label>
                     <span>
                       {translate("metrics.tableShowing", {
-                        from: Math.min((page - 1) * pageSize + 1, data.total_rows),
-                        to: Math.min(page * pageSize, data.total_rows),
-                        total: data.total_rows,
+                        from: Math.min((page - 1) * pageSize + 1, data.total_rows ?? data.rows.length),
+                        to: Math.min(page * pageSize, data.total_rows ?? data.rows.length),
+                        total: data.total_rows ?? data.rows.length,
                       })}
                     </span>
                     <span className="kpi-grid-status" data-testid="grid-status">

@@ -83,6 +83,7 @@ describe("graph series management", () => {
       ),
     ).toEqual({
       ...settings,
+      xSeries: null,
       series: settings.series.map((item) => ({
         ...item,
         label: item.code === "bler" ? "NR_BLER_MAC_DL_PSCELL" : "LTE_PDSCH_THP_SERVING_PCELL",

@@ -79,7 +79,7 @@ export function parseTableLayout(raw: string | null): MetricTableLayout {
       }
     }
     const sortRoot = root["sort"] as Record<string, unknown> | null | undefined;
-    const sort =
+    const sort: TableSort | null =
       sortRoot &&
       typeof sortRoot["code"] === "string" &&
       (sortRoot["direction"] === "asc" || sortRoot["direction"] === "desc")
