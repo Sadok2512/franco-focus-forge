@@ -11,6 +11,7 @@ import {
   streamEvents,
   streamExtent,
   streamPosition,
+  streamTicks,
   streamWindow,
   type StreamCategory,
   type StreamInterval,
@@ -25,7 +26,6 @@ const WINDOWS: { key: string; minutes: number | null }[] = [
   { key: "15", minutes: 15 },
   { key: "all", minutes: null },
 ];
-const TICKS = [20, 40, 60, 80];
 const CATEGORIES: StreamCategory[] = ["rrc", "mobility", "scg", "failure"];
 
 const seconds = (value: number) => `${value.toFixed(3)} s`;
@@ -168,6 +168,7 @@ export function EventStreamSection({
   }
   const rrcNow = stateAt(rrc, extent[1] - 1e-6);
   const nrNow = stateAt(nr, extent[1] - 1e-6);
+  const ticks = streamTicks(window);
 
   return (
     <section className="kpi-es" data-testid="kpi-event-stream-section">
@@ -175,7 +176,9 @@ export function EventStreamSection({
         <div className="kpi-es-status">
           <span>{t("eventStream.summary", { count: visible.length })}</span>
           <strong className="kpi-es-chip">{rrcNow ?? t("eventStream.unknownState")}</strong>
-          <strong className="kpi-es-chip">{nrNow ?? t("eventStream.noScg")}</strong>
+          <strong className="kpi-es-chip">
+            {t("eventStream.scgTrack")}: {nrNow ?? t("eventStream.unknown")}
+          </strong>
         </div>
 
         <div className="kpi-es-filters">
@@ -258,8 +261,12 @@ export function EventStreamSection({
             <span>{t("eventStream.inView", { count: visible.length })}</span>
           </div>
           <div className="kpi-es-lane">
-            {TICKS.map((tick) => (
-              <span key={tick} className="kpi-es-grid" style={{ left: `${tick}%` }} />
+            {ticks.map((tick) => (
+              <span
+                key={tick}
+                className="kpi-es-grid"
+                style={{ left: `${streamPosition(tick, window)}%` }}
+              />
             ))}
             {visible.map((item) => (
               <button
@@ -278,9 +285,9 @@ export function EventStreamSection({
         <div className="kpi-es-row">
           <div className="kpi-es-row-label" />
           <div className="kpi-es-axis">
-            {TICKS.map((tick) => (
-              <span key={tick} style={{ left: `${tick}%` }}>
-                {`${Math.round(window[0] + ((window[1] - window[0]) * tick) / 100)} s`}
+            {ticks.map((tick) => (
+              <span key={tick} style={{ left: `${streamPosition(tick, window)}%` }}>
+                {`${tick} s`}
               </span>
             ))}
           </div>

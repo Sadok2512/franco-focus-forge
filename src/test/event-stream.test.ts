@@ -6,6 +6,7 @@ import {
   streamEvents,
   streamExtent,
   streamPosition,
+  streamTicks,
   streamWindow,
 } from "@/features/kpi/event-stream";
 import type { RfEvent } from "@/lib/api/signaling";
@@ -98,5 +99,12 @@ describe("Event Stream helpers", () => {
     expect(matchesRat(event({ attrs: { technology: "NR" } }), "LTE")).toBe(false);
     expect(matchesRat(event({ attrs: {} }), "LTE")).toBe(false);
     expect(matchesRat(event({ attrs: {} }), "all")).toBe(true);
+  });
+
+  it("places round axis graduations inside the window", () => {
+    expect(streamTicks([0, 533.376])).toEqual([100, 200, 300, 400, 500]);
+    expect(streamTicks([473.376, 533.376])).toEqual([480, 490, 500, 510, 520, 530]);
+    expect(streamTicks([10, 12.4])).toEqual([10.5, 11, 11.5, 12]);
+    expect(streamTicks([5, 5])).toEqual([]);
   });
 });

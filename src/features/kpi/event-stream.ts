@@ -97,3 +97,19 @@ export function streamPosition(t: number, window: StreamWindow): number {
 export function matchesRat(event: Pick<RfEvent, "attrs">, rat: StreamRat): boolean {
   return rat === "all" || event.attrs.technology === rat;
 }
+
+/** Round axis graduations inside the window: multiples of 1, 2 or 5 × 10ⁿ
+ * seconds, about `target` of them. Display only — event times are untouched. */
+export function streamTicks(window: StreamWindow, target = 5): number[] {
+  const span = window[1] - window[0];
+  if (!(span > 0) || target < 1) return [];
+  const rough = span / target;
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  const ratio = rough / magnitude;
+  const step = (ratio < 1.5 ? 1 : ratio < 3.5 ? 2 : ratio < 7.5 ? 5 : 10) * magnitude;
+  const ticks: number[] = [];
+  for (let value = Math.ceil(window[0] / step) * step; value < window[1]; value += step) {
+    if (value > window[0]) ticks.push(Number(value.toFixed(6)));
+  }
+  return ticks;
+}
