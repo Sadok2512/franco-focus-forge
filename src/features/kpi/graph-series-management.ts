@@ -38,6 +38,9 @@ export type GraphSeriesSettings = {
   axes: Record<GraphAxisSide, GraphAxisSettings>;
   analysisMode: GraphAnalysisMode;
   distribution: DistributionSettings;
+  /** Code of the series used as horizontal axis (X-Y view). Null or absent:
+   * the graph is plotted against time. */
+  xSeries?: string | null;
 };
 
 const DEFAULT_AXIS_COLOR = "#64748b";
@@ -235,8 +238,13 @@ export function readGraphSeriesSettings(
       root["analysisMode"] === "percentile"
         ? root["analysisMode"]
         : "timeline";
+    const xSeries =
+      typeof root["xSeries"] === "string" && series.some((item) => item.code === root["xSeries"])
+        ? root["xSeries"]
+        : null;
     return {
       series,
+      xSeries,
       analysisMode,
       distribution: parseDistribution(root["distribution"], analysisMode),
       axes: {

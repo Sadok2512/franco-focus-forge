@@ -31,6 +31,11 @@
     "noGps": "Aucune observation géolocalisée pour cette capture."
   },
   "graphSeries": {
+    "xAxis": "Axe X",
+    "xAxisTime": "Temps",
+    "xyCaption_one": "X : {{x}} · {{count}} point apparié · échantillons à moins de {{tolerance}} s",
+    "xyCaption_other": "X : {{x}} · {{count}} points appariés · échantillons à moins de {{tolerance}} s",
+    "xyEmpty": "Aucune paire d’échantillons à moins de {{tolerance}} s entre la métrique X et les autres séries.",
     "added": "{{metric}} ajoutée à ce graphe",
     "duplicate": "Cette métrique est déjà sur ce graphe",
     "axis": "Ce graphe porte déjà deux unités — ouvrez un graphe séparé",

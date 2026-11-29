@@ -31,6 +31,11 @@
     "noGps": "No geolocated observations for this capture."
   },
   "graphSeries": {
+    "xAxis": "X axis",
+    "xAxisTime": "Time",
+    "xyCaption_one": "X: {{x}} · {{count}} paired point · samples within {{tolerance}} s",
+    "xyCaption_other": "X: {{x}} · {{count}} paired points · samples within {{tolerance}} s",
+    "xyEmpty": "No pair of samples within {{tolerance}} s between the X metric and the other series.",
     "added": "{{metric}} added to this graph",
     "duplicate": "This metric is already on this graph",
     "axis": "This graph already carries two units — open a separate graph instead",

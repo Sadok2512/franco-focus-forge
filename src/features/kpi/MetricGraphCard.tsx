@@ -77,6 +77,7 @@ const METRIC_PLOT_ICONS: Record<MetricPlot, typeof BarChart3> = {
   bar: BarChart3,
   point: CircleDot,
 };
+import { MetricCorrelationPlot } from "./MetricCorrelationPlot";
 import { WorkspacePanelMenu } from "./WorkspacePanelMenu";
 import { SharePanelMenuItem } from "./SharePanelMenuItem";
 import { QueryErrorState } from "./QueryErrorState";
@@ -421,6 +422,25 @@ function ManageGraphSeriesPopover({
             <option value="line">{t("graphSeries.line")}</option>
             <option value="bar">{t("graphSeries.bars")}</option>
             <option value="point-line">{t("graphSeries.pointsLine")}</option>
+          </select>
+        </label>
+        <label className="mb-1.5 flex h-8 shrink-0 items-center justify-between gap-2 rounded-md bg-muted/45 px-2 text-[11px] font-medium">
+          {t("graphSeries.xAxis")}
+          <select
+            data-testid="manage-series-x-axis"
+            value={draft.xSeries ?? ""}
+            className="h-6 max-w-[190px] rounded border bg-background px-1 text-[10px]"
+            onChange={(event) => {
+              const xSeries = event.target.value || null;
+              commit((current) => ({ ...current, xSeries }));
+            }}
+          >
+            <option value="">{t("graphSeries.xAxisTime")}</option>
+            {draft.series.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.label}
+              </option>
+            ))}
           </select>
         </label>
         {draft.series.length === 0 ? (
@@ -2307,6 +2327,21 @@ function MetricTimePlot({
     Object.keys(effectiveDistributionModes) as Array<keyof typeof effectiveDistributionModes>
   ).filter((mode) => effectiveDistributionModes[mode]);
   const statisticsActive = activeDistributionModes.length > 0;
+  // X-Y view: one series on the horizontal axis instead of time.
+  const xSeriesCode = settings.xSeries ?? null;
+  const xManaged = xSeriesCode ? seriesList.find((item) => item.code === xSeriesCode) : undefined;
+  const correlationX =
+    !statisticsActive &&
+    xManaged &&
+    seriesList.some((item) => item.visible && item.code !== xManaged.code)
+      ? {
+          code: xManaged.code,
+          label: xManaged.label,
+          unit: xManaged.unit,
+          color: xManaged.color,
+          points: numericSeries.find((source) => source.code === xManaged.code)?.points ?? [],
+        }
+      : null;
 
   const plotRef = useRef<HTMLDivElement>(null);
   const renderProbe = useRef({ updateAt: 0, startedAt: 0 });
@@ -2561,17 +2596,35 @@ function MetricTimePlot({
       data-series-axes={seriesList.map((item) => `${item.code}:${item.axis}`).join(",")}
       data-left-axis={`${settings.axes.left.auto ? "auto" : `${settings.axes.left.min ?? "auto"}:${settings.axes.left.max ?? "auto"}`}|${settings.axes.left.unit}|${settings.axes.left.visible ? "shown" : "hidden"}`}
       data-right-axis={`${settings.axes.right.auto ? "auto" : `${settings.axes.right.min ?? "auto"}:${settings.axes.right.max ?? "auto"}`}|${settings.axes.right.unit}|${settings.axes.right.visible ? "shown" : "hidden"}`}
-      data-analysis-mode={statisticsActive ? activeDistributionModes.join("+") : "timeline"}
+      data-analysis-mode={
+        statisticsActive ? activeDistributionModes.join("+") : correlationX ? "xy" : "timeline"
+      }
     >
       {statisticsActive && (
         <div className="absolute inset-0">
           <MetricDistributionPlot settings={effectiveDistributionSettings} series={seriesList} />
         </div>
       )}
+      {correlationX && (
+        <div className="absolute inset-0">
+          <MetricCorrelationPlot
+            x={correlationX}
+            series={seriesList
+              .filter((item) => item.visible && item.code !== correlationX.code)
+              .map((item) => ({
+                code: item.code,
+                label: item.label,
+                unit: item.unit,
+                color: item.color,
+                points: numericSeries.find((source) => source.code === item.code)?.points ?? [],
+              }))}
+          />
+        </div>
+      )}
       <ResponsiveContainer
         width="100%"
         height="100%"
-        className={statisticsActive ? "invisible pointer-events-none" : ""}
+        className={statisticsActive || correlationX ? "invisible pointer-events-none" : ""}
       >
         <ComposedChart
           data={rows}
