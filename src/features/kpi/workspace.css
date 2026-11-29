@@ -3547,3 +3547,422 @@ body.kpi-panel-resizing .kpi-panel-shell > :not(.kpi-panel-resize) {
   font-size: 10.5px;
   line-height: 18px;
 }
+
+/* KPI Data Table — enterprise data grid (user brief).
+   Toolbar row, 44 px header, 27 px rows, hairlines, pinned columns, column
+   menu, resize handle and drop line. Presentation only. */
+.kpi-metrics-table-body {
+  --grid-head-bg: #f1f5f9;
+  --grid-line: #e2e8f0;
+  --grid-zebra: #f8fafc;
+  --grid-hover: #f1f5f9;
+  --grid-selected: #dbeafe;
+  --grid-accent: #2563eb;
+  --grid-surface: var(--card);
+}
+html.dark .kpi-metrics-table-body {
+  --grid-head-bg: color-mix(in oklab, var(--muted) 80%, var(--card));
+  --grid-line: var(--border);
+  --grid-zebra: color-mix(in oklab, var(--muted) 30%, var(--card));
+  --grid-hover: color-mix(in oklab, var(--muted) 60%, var(--card));
+  --grid-selected: color-mix(in oklab, var(--grid-accent) 28%, var(--card));
+}
+.kpi-metrics-table-head.kpi-grid-toolbar {
+  position: static;
+  flex: 0 0 36px;
+  height: 36px;
+  gap: 8px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--grid-line);
+  background: var(--grid-surface);
+}
+.kpi-grid-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--foreground);
+  white-space: nowrap;
+}
+.kpi-grid-title svg {
+  color: var(--grid-accent);
+}
+.kpi-grid-title strong {
+  font-weight: 600;
+}
+.kpi-grid-title small {
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-grid-tools {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.kpi-grid-tool {
+  display: inline-flex;
+  height: 26px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border: 1px solid var(--grid-line);
+  border-radius: 6px;
+  background: var(--grid-surface);
+  color: var(--foreground);
+  font-size: 11.5px;
+  line-height: 1;
+}
+.kpi-grid-tool.is-icon {
+  width: 26px;
+  justify-content: center;
+  padding: 0;
+}
+.kpi-grid-tool:hover,
+.kpi-grid-tool[data-state="open"] {
+  background: var(--grid-hover);
+}
+.kpi-grid-toolbar .kpi-icon {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--grid-line);
+  border-radius: 6px;
+  background: var(--grid-surface);
+  box-shadow: none;
+}
+
+/* Natural width, columns packed left — including in the table-only pane, where
+   an older rule stretched the table to 100 %. */
+.kpi-metrics-table-premium[data-pane="table"] .kpi-metrics-table-body table,
+.kpi-metrics-table-body table {
+  width: max-content !important;
+  min-width: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+}
+.kpi-metrics-table-body thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 44px;
+  padding: 4px 12px;
+  border-right: 1px solid var(--grid-line);
+  border-bottom: 1px solid var(--grid-line);
+  background: var(--grid-head-bg);
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.25;
+  vertical-align: middle;
+}
+.kpi-metrics-table-body thead th:last-child {
+  padding-right: 12px;
+}
+.kpi-metrics-table-body thead th small {
+  margin-top: 2px;
+  color: var(--muted-foreground);
+  font-size: 10.5px;
+  font-weight: 400;
+}
+.kpi-metrics-table-body tbody td {
+  height: 27px;
+  padding: 0 12px;
+  border-right: 1px solid color-mix(in srgb, var(--grid-line) 55%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--grid-line) 70%, transparent);
+  background: var(--grid-surface);
+  line-height: 26px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kpi-metrics-table-body tbody tr:nth-child(2n) td {
+  background: var(--grid-zebra);
+}
+.kpi-metrics-table-body tbody tr:hover td,
+.kpi-metrics-table-body tbody tr:nth-child(2n):hover td {
+  background: var(--grid-hover);
+}
+.kpi-metrics-table-body tbody tr[data-point-selected="true"] td,
+.kpi-metrics-table-body tbody tr[data-point-selected="true"]:hover td {
+  background: var(--grid-selected);
+}
+.kpi-metrics-table-body tbody tr[data-point-selected="true"] {
+  box-shadow: none !important;
+}
+.kpi-metrics-table-body tbody tr[data-point-selected="true"] td:first-child {
+  box-shadow: inset 3px 0 0 var(--grid-accent);
+}
+
+/* KPI header cell: draggable label, ⋮ menu and resize handle. */
+.kpi-metrics-table-body thead th.kpi-grid-th {
+  padding-right: 26px;
+  overflow: visible;
+}
+.kpi-metrics-table-body thead th.kpi-grid-th:not(.col-time):not(.col-geo) {
+  min-width: 96px;
+  max-width: 240px;
+  overflow: visible;
+}
+.kpi-grid-th-label {
+  min-width: 0;
+  cursor: grab;
+}
+.kpi-grid-th-label:active {
+  cursor: grabbing;
+}
+.kpi-grid-th-name {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kpi-grid-th-name svg {
+  flex: 0 0 auto;
+  color: var(--grid-accent);
+}
+.kpi-grid-th-label small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kpi-grid-colmenu {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: inline-flex;
+  width: 18px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+  opacity: 0;
+  transform: translateY(-50%);
+}
+.kpi-grid-th:hover .kpi-grid-colmenu,
+.kpi-grid-colmenu:focus-visible,
+.kpi-grid-colmenu[data-state="open"] {
+  opacity: 1;
+}
+.kpi-grid-colmenu:hover,
+.kpi-grid-colmenu[data-state="open"] {
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+  color: var(--foreground);
+}
+.kpi-grid-resize {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  bottom: 0;
+  z-index: 3;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.kpi-grid-resize::after {
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 3px;
+  width: 1px;
+  background: transparent;
+  content: "";
+}
+.kpi-grid-resize:hover::after,
+body.kpi-grid-resizing .kpi-grid-resize:active::after {
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--grid-accent);
+}
+body.kpi-grid-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+.kpi-metrics-table-body thead th[data-drop="before"] {
+  box-shadow: inset 2px 0 0 var(--grid-accent);
+}
+.kpi-metrics-table-body thead th[data-drop="after"] {
+  box-shadow: inset -2px 0 0 var(--grid-accent);
+}
+.kpi-metrics-table-body .is-measuring {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+.kpi-metrics-table-body .is-measuring .kpi-grid-th-name {
+  overflow: visible;
+}
+
+/* Pinned columns stay opaque over the scrolling ones. */
+.kpi-metrics-table-body tbody td.is-pinned {
+  z-index: 1;
+}
+.kpi-metrics-table-body thead th.is-pinned {
+  z-index: 4;
+}
+.kpi-metrics-table-body .is-pinned-left {
+  border-right-color: color-mix(in srgb, var(--foreground) 22%, var(--grid-line));
+}
+.kpi-metrics-table-body .is-pinned-right {
+  border-left: 1px solid color-mix(in srgb, var(--foreground) 22%, var(--grid-line));
+}
+
+/* Cell column: compact, every row written, repeats muted, changes marked. */
+.kpi-metrics-table-body .col-cell {
+  max-width: 190px;
+  text-align: left;
+}
+.kpi-metrics-table-body td.col-cell.is-repeat {
+  color: color-mix(in srgb, var(--muted-foreground) 62%, transparent);
+  text-align: left;
+}
+.kpi-metrics-table-body td.col-cell.is-change {
+  box-shadow: inset 2px 0 0 var(--grid-accent);
+}
+.kpi-metrics-table-body tbody tr:has(td.col-cell.is-change) td {
+  border-top: 0;
+}
+
+/* Status bar (pager line), 28 px. */
+.kpi-metrics-table-body .kpi-metrics-table-pager {
+  height: 28px;
+  flex: 0 0 28px;
+  padding: 0 10px;
+  border-top: 1px solid var(--grid-line);
+  background: var(--grid-surface);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.kpi-metrics-table-premium[data-pane="table"] .kpi-metrics-table-pager {
+  flex-wrap: nowrap;
+}
+.kpi-grid-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-metrics-table-pager .kpi-button {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+/* Column manager and table settings popovers. */
+.kpi-grid-manager-search {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  font-size: 12px;
+}
+.kpi-grid-manager-list {
+  max-height: 280px;
+  margin: 6px 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.kpi-grid-manager-list > * {
+  display: flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.kpi-grid-manager-list > *:hover {
+  background: var(--accent);
+}
+.kpi-grid-manager-list {
+  padding: 0;
+  list-style: none;
+}
+.kpi-grid-manager-list li.is-removed label {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+.kpi-grid-manager-list label {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kpi-grid-manager-list button {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+}
+.kpi-grid-manager-list button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+  color: var(--foreground);
+}
+.kpi-grid-manager-list button:disabled {
+  opacity: 0.35;
+}
+.kpi-grid-manager-list .is-empty {
+  color: var(--muted-foreground);
+}
+.kpi-grid-manager-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+.kpi-grid-manager-actions button {
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-size: 11px;
+}
+.kpi-grid-manager-actions button:hover {
+  background: var(--accent);
+}
+.kpi-grid-settings {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+}
+.kpi-grid-settings label.is-check {
+  justify-content: flex-start;
+}
+.kpi-grid-settings label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kpi-grid-settings select {
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--background);
+  font-size: 12px;
+}
+.kpi-grid-danger,
+.kpi-grid-danger svg {
+  color: #b91c1c !important;
+}

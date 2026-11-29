@@ -1,7 +1,44 @@
-import { Columns3, Download, ExternalLink, Inbox, LoaderCircle, Maximize2, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Columns3,
+  Download,
+  ExternalLink,
+  Inbox,
+  LoaderCircle,
+  Maximize2,
+  Table2,
+  X,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import i18n from "@/lib/i18n";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type DragEvent as ReactDragEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
+import { ColumnHeaderMenu, ColumnManager, TableSettings } from "./MetricTableControls";
+import {
+  CELL_COLUMN,
+  DEFAULT_PINNED_WIDTH,
+  TIME_COLUMN,
+  arrangeColumns,
+  clampColumnWidth,
+  defaultTableLayout,
+  parseTableLayout,
+  placeColumn,
+  readableMetricName,
+  setColumnWidth,
+  sortPageRows,
+  tableLayoutKey,
+  type MetricTableLayout,
+} from "./metric-table-layout";
 import { createPortal } from "react-dom";
 import { MapMetricDropTarget } from "./MapMetricDropTarget";
 import { useQuery } from "@tanstack/react-query";
@@ -129,6 +166,7 @@ function useReasonLabel() {
 function fmtLatLng(v: number | null | undefined): string {
   return v == null ? "" : v.toFixed(6);
 }
+const GRID_COLUMN_MIME = "application/x-bc4-table-column";
 const COLORS = ["#60a5fa", "#34d399", "#fbbf24", "#c084fc", "#fb7185", "#22d3ee", "#fb923c"];
 function metricClassRange(item: MetricClass): string {
   if (item.min === -Infinity && item.max === Infinity) return "all";
@@ -1432,7 +1470,8 @@ export function MetricsWorkspace({
   onColumnsChange?: unknown;
   paneRequest?: number;
   cardViewRequest?:
-    { workspaceId: string; id: string; code: string; view: string; n: number } | undefined;
+    | { workspaceId: string; id: string; code: string; view: string; n: number }
+    | undefined;
   onRemove?: ((code: string) => void) | undefined;
   onTableClose?: ((preservedCodes: string[]) => void) | undefined;
   onVisualization?: ((code: string, view: MetricWorkspaceView) => void) | undefined;
@@ -1602,6 +1641,32 @@ export function MetricsWorkspace({
     parsedCellArfcn,
   ]);
   useEffect(() => setPage(1), [paginationScopeKey]);
+  // KPI data grid layout (order, pins, widths, page sort, precision, naming):
+  // presentation state kept per workspace tab, never part of a request.
+  const tableLayoutStorageKey = tableLayoutKey(_workspaceId);
+  const [tableLayout, setTableLayout] = useState<MetricTableLayout>(defaultTableLayout);
+  useEffect(() => {
+    try {
+      setTableLayout(parseTableLayout(localStorage.getItem(tableLayoutStorageKey)));
+    } catch {
+      setTableLayout(defaultTableLayout());
+    }
+  }, [tableLayoutStorageKey]);
+  const updateTableLayout = useCallback(
+    (change: (layout: MetricTableLayout) => MetricTableLayout) => {
+      setTableLayout((current) => {
+        const next = change(current);
+        try {
+          localStorage.setItem(tableLayoutStorageKey, JSON.stringify(next));
+        } catch {
+          /* storage unavailable */
+        }
+        return next;
+      });
+    },
+    [tableLayoutStorageKey],
+  );
+  const gridDropMark = useRef<HTMLElement | null>(null);
   type LeanColumn = "time_local" | "cell" | "time_utc" | "task" | "lat" | "lon";
   const columnViewKey = `${_workspaceId ?? "metrics"}:${captureId ?? ""}:${selections.join(",")}`;
   const [visibleLeanColumns, setVisibleLeanColumns] = useState<Set<LeanColumn>>(
@@ -1703,6 +1768,210 @@ export function MetricsWorkspace({
   });
   const data = query.data;
   const refreshing = query.isPlaceholderData && query.isFetching;
+
+  // ── KPI data grid: derived presentation of the current page ──────────────
+  const gridSource = data?.columns ?? [];
+  const gridCodes = gridSource.map((column) => column.code);
+  const gridColumnByCode = new Map(gridSource.map((column) => [column.code, column]));
+  const gridArranged = arrangeColumns(gridCodes, tableLayout);
+  const gridRows = data ? sortPageRows(data.rows, tableLayout.sort) : [];
+  const gridLocale = i18n.resolvedLanguage === "fr" ? "fr-FR" : "en-GB";
+  const gridTechnicalName = (code: string) =>
+    metricDisplayName(code, gridColumnByCode.get(code)?.label ?? code);
+  const gridLabel = (code: string) =>
+    tableLayout.naming === "display"
+      ? readableMetricName(gridTechnicalName(code))
+      : gridTechnicalName(code);
+  const gridFixed = (width: number | undefined): CSSProperties | undefined =>
+    width == null ? undefined : { width, minWidth: width, maxWidth: width };
+  const gridTimeSticky = visibleLeanColumns.has("time_local") && tableLayout.timePinned;
+  const gridTimeWidth = tableLayout.widths[TIME_COLUMN] ?? 176;
+  const gridTimeStyle: CSSProperties | undefined = gridTimeSticky
+    ? { ...gridFixed(gridTimeWidth), position: "sticky", left: 0 }
+    : gridFixed(tableLayout.widths[TIME_COLUMN]);
+  const gridCellStyle = gridFixed(tableLayout.widths[CELL_COLUMN]);
+  const gridStyles = new Map<string, CSSProperties | undefined>();
+  {
+    let offset = gridTimeSticky ? gridTimeWidth : 0;
+    for (const code of gridArranged.left) {
+      const width = tableLayout.widths[code] ?? DEFAULT_PINNED_WIDTH;
+      gridStyles.set(code, { ...gridFixed(width), position: "sticky", left: offset });
+      offset += width;
+    }
+    for (const code of gridArranged.center) {
+      gridStyles.set(code, gridFixed(tableLayout.widths[code]));
+    }
+    offset = 0;
+    for (const code of [...gridArranged.right].reverse()) {
+      const width = tableLayout.widths[code] ?? DEFAULT_PINNED_WIDTH;
+      gridStyles.set(code, { ...gridFixed(width), position: "sticky", right: offset });
+      offset += width;
+    }
+  }
+  const gridPinClass = (code: string) =>
+    gridArranged.left.includes(code)
+      ? " is-pinned is-pinned-left"
+      : gridArranged.right.includes(code)
+        ? " is-pinned is-pinned-right"
+        : "";
+  const gridColumnCells = (column: string): HTMLElement[] =>
+    Array.from(
+      tablePanelRef.current?.querySelectorAll<HTMLElement>(
+        `table [data-col="${CSS.escape(column)}"]`,
+      ) ?? [],
+    );
+  // Auto-fit: measure the column with its width constraints lifted (full header
+  // name, widest value of the page) and keep that width.
+  const gridAutoFit = (column: string) => {
+    const cells = gridColumnCells(column);
+    const head = cells[0];
+    if (!head) return;
+    const saved = cells.map((cell) => cell.style.cssText);
+    for (const cell of cells) {
+      cell.style.width = cell.style.minWidth = cell.style.maxWidth = "";
+      cell.classList.add("is-measuring");
+    }
+    const measured = head.getBoundingClientRect().width;
+    cells.forEach((cell, index) => {
+      cell.classList.remove("is-measuring");
+      cell.style.cssText = saved[index] ?? "";
+    });
+    updateTableLayout((layout) => setColumnWidth(layout, column, Math.ceil(measured) + 1));
+  };
+  // Mouse resize: the width follows the pointer once per frame on the cells
+  // themselves and is stored on release; a cancelled gesture restores it.
+  const gridResizeStart = (column: string) => (event: ReactPointerEvent<HTMLSpanElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const handle = event.currentTarget;
+    const cells = gridColumnCells(column);
+    const head = cells[0];
+    if (!head) return;
+    const saved = cells.map((cell) => cell.style.cssText);
+    const startX = event.clientX;
+    const startWidth = head.getBoundingClientRect().width;
+    let width = startWidth;
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      for (const cell of cells) {
+        cell.style.width = cell.style.minWidth = cell.style.maxWidth = `${width}px`;
+      }
+    };
+    const move = (moveEvent: PointerEvent) => {
+      width = clampColumnWidth(startWidth + moveEvent.clientX - startX);
+      if (!frame) frame = requestAnimationFrame(paint);
+    };
+    const end = (endEvent: PointerEvent) => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", end);
+      if (frame) cancelAnimationFrame(frame);
+      document.body.classList.remove("kpi-grid-resizing");
+      const moved = Math.abs(width - startWidth) >= 1;
+      if (endEvent.type === "pointerup" && moved) {
+        paint();
+        updateTableLayout((layout) => setColumnWidth(layout, column, width));
+      } else {
+        cells.forEach((cell, index) => (cell.style.cssText = saved[index] ?? ""));
+      }
+    };
+    handle.setPointerCapture(event.pointerId);
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+    document.body.classList.add("kpi-grid-resizing");
+  };
+  const gridResizeHandle = (column: string) => (
+    <span
+      className="kpi-grid-resize"
+      aria-hidden="true"
+      data-testid={`grid-resize-${column}`}
+      onPointerDown={gridResizeStart(column)}
+      onDoubleClick={(event) => {
+        event.stopPropagation();
+        gridAutoFit(column);
+      }}
+      onClick={(event) => event.stopPropagation()}
+    />
+  );
+  // Column drag & drop uses its own MIME so it never reaches the catalogue drop.
+  const clearGridDrop = () => {
+    gridDropMark.current?.removeAttribute("data-drop");
+    gridDropMark.current = null;
+  };
+  const gridDragOver = (event: ReactDragEvent<HTMLTableCellElement>) => {
+    if (!event.dataTransfer.types.includes(GRID_COLUMN_MIME)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = "move";
+    const target = event.currentTarget;
+    const box = target.getBoundingClientRect();
+    if (gridDropMark.current !== target) clearGridDrop();
+    target.dataset.drop = event.clientX < box.left + box.width / 2 ? "before" : "after";
+    gridDropMark.current = target;
+  };
+  const gridDrop = (code: string) => (event: ReactDragEvent<HTMLTableCellElement>) => {
+    if (!event.dataTransfer.types.includes(GRID_COLUMN_MIME)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const dragged = event.dataTransfer.getData(GRID_COLUMN_MIME);
+    const before = event.currentTarget.dataset.drop !== "after";
+    clearGridDrop();
+    if (!dragged || !gridCodes.includes(dragged)) return;
+    updateTableLayout((layout) => placeColumn(gridCodes, layout, dragged, code, before));
+  };
+  const gridHeaderCell = (code: string) => {
+    const column = gridColumnByCode.get(code);
+    if (!column || !data) return null;
+    const technical = gridTechnicalName(code);
+    const label = gridLabel(code);
+    const sorted = tableLayout.sort?.code === code ? tableLayout.sort.direction : null;
+    return (
+      <th
+        key={code}
+        data-col={code}
+        data-testid={`grid-column-${code}`}
+        aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
+        title={technical === code ? technical : `${technical}\n${code}`}
+        className={`numeric kpi-grid-th${columnShape(data.rows, code).empty ? " is-empty" : ""}${gridPinClass(code)}`}
+        style={gridStyles.get(code)}
+        onDragOver={gridDragOver}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) clearGridDrop();
+        }}
+        onDrop={gridDrop(code)}
+      >
+        <div
+          className="kpi-grid-th-label"
+          draggable
+          onDragStart={(event) => {
+            event.stopPropagation();
+            event.dataTransfer.setData(GRID_COLUMN_MIME, code);
+            event.dataTransfer.effectAllowed = "move";
+          }}
+          onDragEnd={clearGridDrop}
+        >
+          <span className="kpi-grid-th-name">
+            {sorted === "asc" && <ArrowUp size={11} aria-hidden="true" />}
+            {sorted === "desc" && <ArrowDown size={11} aria-hidden="true" />}
+            {label}
+          </span>
+          <small className="block">{column.unit || "—"}</small>
+        </div>
+        <ColumnHeaderMenu
+          code={code}
+          label={label}
+          codes={gridCodes}
+          layout={tableLayout}
+          update={updateTableLayout}
+          onAutoFit={() => gridAutoFit(code)}
+        />
+        {gridResizeHandle(code)}
+      </th>
+    );
+  };
   useEffect(() => {
     const selection = pointSync.selection;
     if (
@@ -2395,8 +2664,29 @@ export function MetricsWorkspace({
                       </div>
                     </div>
                   )}
-                  <div className="kpi-metrics-table-head">
-                    <div className="flex gap-0.5 shrink-0 items-center">
+                  <div
+                    className="kpi-metrics-table-head kpi-grid-toolbar"
+                    data-testid="grid-toolbar"
+                  >
+                    <div className="kpi-grid-title">
+                      <Table2 size={15} aria-hidden="true" />
+                      <strong>{translate("dataGrid.title")}</strong>
+                      <small data-testid="grid-counts">
+                        {translate("dataGrid.rows", {
+                          total: data.total_rows.toLocaleString(gridLocale),
+                        })}
+                        {" · "}
+                        {translate("dataGrid.kpis", { shown: gridArranged.visible.length })}
+                      </small>
+                    </div>
+                    <div className="kpi-grid-tools">
+                      <ColumnManager
+                        codes={gridCodes}
+                        labelOf={gridLabel}
+                        layout={tableLayout}
+                        update={updateTableLayout}
+                      />
+                      <TableSettings layout={tableLayout} update={updateTableLayout} />
                       <WorkspacePanelMenu label={translate("panel.actions")}>
                         {(
                           ["time_local", "cell", "time_utc", "task", "lat", "lon"] as LeanColumn[]
@@ -2476,13 +2766,22 @@ export function MetricsWorkspace({
                       <thead>
                         <tr>
                           {visibleLeanColumns.has("time_local") && (
-                            <th className="col-time">
+                            <th
+                              className={`col-time${gridTimeSticky ? " is-pinned is-pinned-left" : ""}`}
+                              data-col={TIME_COLUMN}
+                              style={gridTimeStyle}
+                            >
                               {translate("metrics.tableColumns.time_local")}
                               <small className="block">{captureDate ?? "—"} · hh:mm:ss.sss</small>
+                              {gridResizeHandle(TIME_COLUMN)}
                             </th>
                           )}
+                          {gridArranged.left.map(gridHeaderCell)}
                           {visibleLeanColumns.has("cell") && (
-                            <th className="col-cell">{translate("metrics.tableColumns.cell")}</th>
+                            <th className="col-cell" data-col={CELL_COLUMN} style={gridCellStyle}>
+                              {translate("metrics.tableColumns.cell")}
+                              {gridResizeHandle(CELL_COLUMN)}
+                            </th>
                           )}
                           {visibleLeanColumns.has("time_utc") && (
                             <th className="col-time">
@@ -2516,20 +2815,12 @@ export function MetricsWorkspace({
                               <small className="block">name [index]</small>
                             </th>
                           )}
-                          {data.columns.map((c) => (
-                            <th
-                              key={c.code}
-                              title={metricDisplayName(c.code, c.label)}
-                              className={`numeric${columnShape(data.rows, c.code).empty ? " is-empty" : ""}`}
-                            >
-                              {metricDisplayName(c.code, c.label)}
-                              <small className="block">{c.unit || "—"}</small>
-                            </th>
-                          ))}
+                          {gridArranged.center.map(gridHeaderCell)}
+                          {gridArranged.right.map(gridHeaderCell)}
                         </tr>
                       </thead>
                       <tbody>
-                        {data.rows.map((r, rowIndex) => {
+                        {gridRows.map((r, rowIndex) => {
                           const rowReason = reasonLabel(r.reason);
                           const cellOf = (row: typeof r) =>
                             cellSummary([
@@ -2539,9 +2830,9 @@ export function MetricsWorkspace({
                               row.cell_arfcn != null ? `ARFCN ${row.cell_arfcn}` : null,
                             ]);
                           const cellText = cellOf(r);
-                          const previousRow = rowIndex > 0 ? data.rows[rowIndex - 1] : undefined;
-                          // The cell is written once, then again only when it changes, so a
-                          // serving-cell change stands out instead of drowning in repeats.
+                          const previousRow = rowIndex > 0 ? gridRows[rowIndex - 1] : undefined;
+                          // The cell is written on every row; a repeat is muted so a
+                          // serving-cell change stands out without any ditto mark.
                           const cellRepeated =
                             previousRow !== undefined && cellOf(previousRow) === cellText;
                           const cellChanged = previousRow !== undefined && !cellRepeated;
@@ -2568,6 +2859,39 @@ export function MetricsWorkspace({
                               r.seq_last,
                               r.t_rel_s,
                             );
+                          const gridValueCell = (code: string) => {
+                            const c = gridColumnByCode.get(code);
+                            if (!c) return null;
+                            const shape = columnShape(data.rows, code);
+                            const cellValue = r.values[code];
+                            const numeric =
+                              typeof cellValue === "number" && Number.isFinite(cellValue);
+                            return (
+                              <td
+                                className={`numeric${shape.empty ? " is-empty" : ""}${cellValue == null ? " is-missing" : ""}${gridPinClass(code)}`}
+                                key={code}
+                                data-col={code}
+                                style={gridStyles.get(code)}
+                                title={`n = ${r.counts[code] ?? "—"}${numeric ? ` · ${String(cellValue)}` : ""}`}
+                              >
+                                {c.kind === "event"
+                                  ? cellValue === 1
+                                    ? "1"
+                                    : ""
+                                  : cellValue == null
+                                    ? "—"
+                                    : numeric
+                                      ? formatFixed(
+                                          cellValue as number,
+                                          tableLayout.precision === "original"
+                                            ? shape.digits
+                                            : tableLayout.precision,
+                                          gridLocale,
+                                        )
+                                      : fmt(cellValue)}
+                              </td>
+                            );
+                          };
                           return (
                             <tr
                               key={`${r.seq_first}:${r.cell_arfcn ?? ""}:${r.cell_pci ?? ""}`}
@@ -2609,26 +2933,24 @@ export function MetricsWorkspace({
                             >
                               {visibleLeanColumns.has("time_local") && (
                                 <td
-                                  className="col-time font-mono text-[11px]"
+                                  className={`col-time font-mono text-[11px]${gridTimeSticky ? " is-pinned is-pinned-left" : ""}`}
+                                  data-col={TIME_COLUMN}
+                                  style={gridTimeStyle}
                                   title={`seq ${r.seq_first}–${r.seq_last} · t_rel ${r.t_rel_s}s`}
                                 >
                                   {r.time_local ?? r.time_label}
                                 </td>
                               )}
+                              {gridArranged.left.map(gridValueCell)}
                               {visibleLeanColumns.has("cell") && (
                                 <td
                                   className={`col-cell${cellRepeated ? " is-repeat" : ""}${cellChanged ? " is-change" : ""}`}
                                   title={cellText ?? undefined}
+                                  data-col={CELL_COLUMN}
+                                  style={gridCellStyle}
                                   data-cell-changed={cellChanged ? "true" : undefined}
                                 >
-                                  {cellRepeated ? (
-                                    <>
-                                      <span aria-hidden="true">″</span>
-                                      <span className="sr-only">{cellText}</span>
-                                    </>
-                                  ) : (
-                                    (cellText ?? "—")
-                                  )}
+                                  {cellText ?? "—"}
                                 </td>
                               )}
                               {visibleLeanColumns.has("time_utc") && (
@@ -2671,31 +2993,8 @@ export function MetricsWorkspace({
                                       : r.task_name}
                                 </td>
                               )}
-                              {data.columns.map((c) => {
-                                const shape = columnShape(data.rows, c.code);
-                                const cellValue = r.values[c.code];
-                                return (
-                                  <td
-                                    className={`numeric${shape.empty ? " is-empty" : ""}${cellValue == null ? " is-missing" : ""}`}
-                                    key={c.code}
-                                    title={`n = ${r.counts[c.code] ?? "—"}`}
-                                  >
-                                    {c.kind === "event"
-                                      ? cellValue === 1
-                                        ? "1"
-                                        : ""
-                                      : cellValue == null
-                                        ? "—"
-                                        : typeof cellValue === "number" && Number.isFinite(cellValue)
-                                          ? formatFixed(
-                                              cellValue,
-                                              shape.digits,
-                                              i18n.resolvedLanguage === "fr" ? "fr-FR" : "en-GB",
-                                            )
-                                          : fmt(cellValue)}
-                                  </td>
-                                );
-                              })}
+                              {gridArranged.center.map(gridValueCell)}
+                              {gridArranged.right.map(gridValueCell)}
                             </tr>
                           );
                         })}
@@ -2724,6 +3023,21 @@ export function MetricsWorkspace({
                         to: Math.min(page * pageSize, data.total_rows),
                         total: data.total_rows,
                       })}
+                    </span>
+                    <span className="kpi-grid-status" data-testid="grid-status">
+                      {translate("dataGrid.kpisShown", {
+                        shown: gridArranged.visible.length,
+                        total: gridCodes.length,
+                      })}
+                      {gridArranged.hidden.length + gridArranged.removed.length > 0 &&
+                        ` · ${translate("dataGrid.hiddenColumns", {
+                          hidden: gridArranged.hidden.length + gridArranged.removed.length,
+                        })}`}
+                      {tableLayout.sort &&
+                        gridCodes.includes(tableLayout.sort.code) &&
+                        ` · ${translate("dataGrid.sortedPage", {
+                          column: gridLabel(tableLayout.sort.code),
+                        })}`}
                     </span>
                     <span className="pager-nav">
                       <button
