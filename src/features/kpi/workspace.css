@@ -3281,6 +3281,13 @@ body.kpi-panel-resizing .kpi-panel-shell > :not(.kpi-panel-resize) {
   color: var(--foreground);
   line-height: 1.35;
   text-align: left;
+  white-space: nowrap;
+}
+.kpi-metric-time-plot .recharts-legend-wrapper {
+  left: 0 !important;
+  right: 0;
+  width: 100% !important;
+  padding: 0 10px;
 }
 
 /* Catalogue: 30 px rows, tighter groups. */

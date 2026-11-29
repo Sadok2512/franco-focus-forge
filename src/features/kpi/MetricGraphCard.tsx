@@ -2538,7 +2538,7 @@ function MetricTimePlot({
   return (
     <div
       ref={plotRef}
-      className="relative w-full"
+      className="kpi-metric-time-plot relative w-full"
       style={{ minHeight: "var(--kpi-panel-chart-height, 235px)" }}
       data-testid="metric-time-plot"
       data-capture-id={captureId}
@@ -2632,13 +2632,13 @@ function MetricTimePlot({
           )}
           {seriesList.length > 1 && (
             <Legend
-              layout="vertical"
-              align="right"
-              verticalAlign="middle"
-              wrapperStyle={{ fontSize: 11, maxWidth: "38%", paddingLeft: 8 }}
+              layout="horizontal"
+              align="center"
+              verticalAlign="bottom"
+              wrapperStyle={{ fontSize: 11, bottom: 14 }}
               content={() => (
                 <div
-                  className="kpi-series-legend flex max-w-full flex-col items-start gap-1"
+                  className="kpi-series-legend flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-1"
                   data-testid="metric-series-legend"
                 >
                   {seriesList.map((item) => (
@@ -2647,7 +2647,7 @@ function MetricTimePlot({
                       type="button"
                       title={`${item.label} · ${item.unit || "—"}`}
                       aria-pressed={item.visible}
-                      className={`inline-flex max-w-full items-center gap-1.5 truncate ${item.visible ? "" : "opacity-45"}`}
+                      className={`inline-flex items-center gap-1.5 ${item.visible ? "" : "opacity-45"}`}
                       onClick={() => toggleSeries(item.code)}
                       onContextMenu={(event) => {
                         event.preventDefault();
@@ -2668,7 +2668,7 @@ function MetricTimePlot({
                         className="h-2 w-2 shrink-0 rounded-full"
                         style={{ backgroundColor: item.color }}
                       />
-                      <span className="truncate">{item.label}</span>
+                      <span>{item.label}</span>
                     </button>
                   ))}
                 </div>
