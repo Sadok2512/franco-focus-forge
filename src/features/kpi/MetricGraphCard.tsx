@@ -37,6 +37,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  DropdownMenuCheckboxItem,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -1445,6 +1446,33 @@ export function MetricGraphCard({
                 <SlidersHorizontal size={14} /> {translate("graphSeries.manage")}
               </DropdownMenuItem>
             )}
+            {(view === "graph" || view === "histogram") &&
+              (["histogram", "cdf", "percentile"] as const).map((analysisMode) => {
+                const current = normalizeDistributionModes(
+                  renderedSeriesSettings.distribution.modes,
+                );
+                return (
+                  <DropdownMenuCheckboxItem
+                    key={analysisMode}
+                    data-testid={`metric-analysis-${analysisMode}`}
+                    checked={current[analysisMode]}
+                    title={translate("graphSeries.distributionToggleHint")}
+                    onCheckedChange={() => {
+                      const modes = toggleDistributionMode(current, analysisMode);
+                      const active = (["histogram", "cdf", "percentile"] as const).filter(
+                        (mode) => modes[mode],
+                      );
+                      saveSeriesSettings({
+                        ...renderedSeriesSettings,
+                        analysisMode: active[0] ?? "timeline",
+                        distribution: { ...renderedSeriesSettings.distribution, modes },
+                      });
+                    }}
+                  >
+                    {translate(`graphSeries.${analysisMode}`)}
+                  </DropdownMenuCheckboxItem>
+                );
+              })}
             {view === "graph" && (
               <DropdownMenuItem
                 data-testid="histogram-settings-trigger"
@@ -1506,7 +1534,6 @@ export function MetricGraphCard({
           unit={unit}
           settings={renderedSeriesSettings}
           onSettingsChange={saveSeriesSettings}
-          onOpenDistributionSettings={() => setDistributionSettingsOpen(true)}
           syncId={syncId}
           timeAxisMode={timeAxisMode}
           eventsCaptureId={eventsCaptureId}
@@ -2161,7 +2188,6 @@ function MetricTimePlot({
   unit,
   settings,
   onSettingsChange,
-  onOpenDistributionSettings,
   syncId,
   timeAxisMode,
   eventsCaptureId,
@@ -2180,7 +2206,6 @@ function MetricTimePlot({
   unit: string;
   settings: GraphSeriesSettings;
   onSettingsChange: (settings: GraphSeriesSettings) => void;
-  onOpenDistributionSettings: () => void;
   syncId?: string | undefined;
   timeAxisMode?: TimeAxisMode | undefined;
   eventsCaptureId?: string | undefined;
@@ -2538,47 +2563,6 @@ function MetricTimePlot({
       data-right-axis={`${settings.axes.right.auto ? "auto" : `${settings.axes.right.min ?? "auto"}:${settings.axes.right.max ?? "auto"}`}|${settings.axes.right.unit}|${settings.axes.right.visible ? "shown" : "hidden"}`}
       data-analysis-mode={statisticsActive ? activeDistributionModes.join("+") : "timeline"}
     >
-      <div
-        className="absolute right-3 top-1 z-10 inline-flex rounded-md border border-border bg-background/95 p-0.5 shadow-sm"
-        data-testid="metric-distribution-controls"
-      >
-        {(["histogram", "cdf", "percentile"] as const).map((analysisMode) => (
-          <button
-            key={analysisMode}
-            type="button"
-            data-testid={`metric-analysis-${analysisMode}`}
-            aria-pressed={effectiveDistributionModes[analysisMode]}
-            title={translate("graphSeries.distributionToggleHint")}
-            className={`rounded px-2 py-1 text-[10px] font-medium transition-colors ${
-              effectiveDistributionModes[analysisMode]
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
-            }`}
-            onClick={() => {
-              const modes = toggleDistributionMode(effectiveDistributionModes, analysisMode);
-              const active = (["histogram", "cdf", "percentile"] as const).filter(
-                (mode) => modes[mode],
-              );
-              onSettingsChange({
-                ...settings,
-                analysisMode: active[0] ?? "timeline",
-                distribution: { ...settings.distribution, modes },
-              });
-            }}
-          >
-            {translate(`graphSeries.${analysisMode}`)}
-          </button>
-        ))}
-        <button
-          type="button"
-          data-testid="metric-analysis-settings"
-          title={translate("graphSeries.histogramSettings")}
-          className="rounded px-1.5 py-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-          onClick={onOpenDistributionSettings}
-        >
-          <SlidersHorizontal size={13} />
-        </button>
-      </div>
       {statisticsActive && (
         <div className="absolute inset-0">
           <MetricDistributionPlot settings={effectiveDistributionSettings} series={seriesList} />

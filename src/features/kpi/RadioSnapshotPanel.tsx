@@ -40,6 +40,19 @@ export const DEFAULT_SNAPSHOT_METRICS = [
 
 const DEFAULT_COLORS: [string, string, string] = ["#ef4444", "#f59e0b", "#22c55e"];
 
+/** Last row that really carries `code`, by sequence. Rows without a value for
+ * the metric are ignored; nothing is interpolated or borrowed from another row. */
+export function lastSnapshotSample<
+  Row extends { seq_last: number; values: Record<string, unknown> },
+>(rows: readonly Row[], code: string): Row | undefined {
+  let best: Row | undefined;
+  for (const row of rows) {
+    if (row.values[code] == null) continue;
+    if (!best || row.seq_last > best.seq_last) best = row;
+  }
+  return best;
+}
+
 export function defaultSnapshotThreshold(code: string): SnapshotThreshold {
   const key = code.toLowerCase();
   if (key.includes("rsrp"))
@@ -74,6 +87,17 @@ export function snapshotMetricAvailable(metric: MetricInfo) {
     metric.available &&
     metric.n_in_project > 0 &&
     (metric.kind === "numeric" || metric.kind === "KPI")
+  );
+}
+
+/** Metrics a user may add by hand: anything the project really carries with a
+ * value per sample. Events and dimensions have no sample value to show. */
+export function snapshotMetricPickable(metric: MetricInfo) {
+  return (
+    metric.available &&
+    metric.n_in_project > 0 &&
+    metric.kind !== "event" &&
+    metric.kind !== "DIMENSION"
   );
 }
 
@@ -114,7 +138,7 @@ export function readRadioSnapshotConfiguration(
       localStorage.getItem(radioSnapshotStorageKey(workspaceId, panelId)) ?? "null",
     ) as Partial<RadioSnapshotConfiguration> | null;
     if (!parsed || !Array.isArray(parsed.metrics)) return fallback;
-    const available = new Set(catalog.filter(snapshotMetricAvailable).map((metric) => metric.code));
+    const available = new Set(catalog.filter(snapshotMetricPickable).map((metric) => metric.code));
     const metrics = parsed.metrics.filter(
       (code): code is string => typeof code === "string" && available.has(code),
     );
@@ -221,7 +245,7 @@ export function RadioSnapshotPanel({
     setConfiguration(next);
     writeRadioSnapshotConfiguration(workspaceId, panelId, next);
   };
-  const availableMetrics = useMemo(() => catalog.filter(snapshotMetricAvailable), [catalog]);
+  const availableMetrics = useMemo(() => catalog.filter(snapshotMetricPickable), [catalog]);
   const metricByCode = useMemo(
     () => new Map(availableMetrics.map((metric) => [metric.code, metric])),
     [availableMetrics],
@@ -254,11 +278,25 @@ export function RadioSnapshotPanel({
     pointSync.selection?.projectId === projectId && pointSync.selection.captureId === captureId
       ? pointSync.selection
       : null;
-  const latest = useQuery({
-    queryKey: ["radio-snapshot-latest", projectId, captureId, configuration.metrics, filters],
-    queryFn: async ({ signal }) => {
-      const latestByMetric = await Promise.all(
+  // With point sync active the snapshot follows the clicked point; otherwise it
+  // shows the end of the capture. Each metric is read on its own, because
+  // metrics of different cells never share one table row and are not sampled
+  // at the same sequences: a metric shows its last real sample at or before
+  // the target sequence, and that sample's own sequence stays visible.
+  const targetSeq = selectedPoint?.seq;
+  const samples = useQuery({
+    queryKey: [
+      "radio-snapshot-samples",
+      projectId,
+      captureId,
+      targetSeq ?? null,
+      configuration.metrics,
+      filters,
+    ],
+    queryFn: ({ signal }) =>
+      Promise.all(
         configuration.metrics.map(async (code) => {
+          const range = targetSeq == null ? {} : { from_seq: 0, to_seq: targetSeq };
           const first = await getMetricAnalysis(
             projectId,
             captureId,
@@ -270,12 +308,12 @@ export function RadioSnapshotPanel({
               table_only: true,
               page: 1,
               page_size: 25,
+              ...range,
             },
             signal,
           );
-          if (first.total_pages === 0) return undefined;
           const last =
-            first.total_pages === 1
+            first.total_pages <= 1
               ? first
               : await getMetricAnalysis(
                   projectId,
@@ -288,60 +326,27 @@ export function RadioSnapshotPanel({
                     table_only: true,
                     page: first.total_pages,
                     page_size: 25,
+                    ...range,
                   },
                   signal,
                 );
-          return last.rows.reduce<number | undefined>(
-            (maximum, row) => (maximum == null || row.seq_last > maximum ? row.seq_last : maximum),
-            undefined,
-          );
+          const row = lastSnapshotSample(last.rows, code);
+          return { code, row, column: last.columns.find((column) => column.code === code) };
         }),
-      );
-      return latestByMetric.reduce<number | undefined>(
-        (maximum, seq) => (seq != null && (maximum == null || seq > maximum) ? seq : maximum),
-        undefined,
-      );
-    },
-    enabled: configuration.metrics.length > 0 && !selectedPoint,
-    staleTime: 60_000,
-    retry: false,
-  });
-  const targetSeq = selectedPoint?.seq ?? latest.data;
-  const snapshot = useQuery({
-    queryKey: [
-      "radio-snapshot-exact",
-      projectId,
-      captureId,
-      targetSeq,
-      configuration.metrics,
-      filters,
-    ],
-    queryFn: ({ signal }) =>
-      getMetricAnalysis(
-        projectId,
-        captureId,
-        configuration.metrics,
-        filters,
-        {
-          group_by: "none",
-          include_map: false,
-          table_only: true,
-          page: 1,
-          page_size: 25,
-          from_seq: targetSeq!,
-          to_seq: targetSeq!,
-        },
-        signal,
       ),
-    enabled: configuration.metrics.length > 0 && targetSeq != null,
+    enabled: configuration.metrics.length > 0,
     staleTime: 60_000,
     retry: false,
   });
-  const rows = snapshot.data?.rows ?? [];
-  const columns = new Map((snapshot.data?.columns ?? []).map((column) => [column.code, column]));
-  const populatedRows = rows.filter((row) =>
-    configuration.metrics.some((code) => row.values[code] != null),
+  const sampleByCode = new Map((samples.data ?? []).map((sample) => [sample.code, sample]));
+  const columns = new Map(
+    (samples.data ?? []).flatMap((sample) =>
+      sample.column ? [[sample.code, sample.column] as const] : [],
+    ),
   );
+  const populatedRows = (samples.data ?? [])
+    .flatMap((sample) => (sample.row ? [sample.row] : []))
+    .sort((a, b) => b.seq_last - a.seq_last);
   const systems = unique(populatedRows.map((row) => row.cell_system));
   const cells = unique(populatedRows.map((row) => row.cell_label));
   const serving = populatedRows.find((row) => row.cell_pci != null);
@@ -352,9 +357,9 @@ export function RadioSnapshotPanel({
       return null;
     }),
   );
-  const timeRow = populatedRows[0] ?? rows[0];
-  const loading = latest.isPending || (targetSeq != null && snapshot.isPending);
-  const error = latest.error ?? snapshot.error;
+  const timeRow = populatedRows[0];
+  const loading = samples.isPending && configuration.metrics.length > 0;
+  const error = samples.error;
   const choices = availableMetrics.filter((metric) => {
     if (configuration.metrics.includes(metric.code)) return false;
     const query = metricSearch.trim().toLocaleLowerCase();
@@ -469,7 +474,7 @@ export function RadioSnapshotPanel({
             aria-label={t("radioSnapshot.searchMetrics")}
           />
           <div className="radio-snapshot-picker-list">
-            {choices.slice(0, 40).map((metric) => (
+            {choices.slice(0, 200).map((metric) => (
               <button key={metric.code} type="button" onClick={() => addMetric(metric.code)}>
                 <span>{displayName(metric.code, metric.label)}</span>
                 <small>
@@ -500,7 +505,7 @@ export function RadioSnapshotPanel({
           {configuration.metrics.map((code) => {
             const info = metricByCode.get(code);
             const column = columns.get(code);
-            const row = populatedRows.find((candidate) => candidate.values[code] != null);
+            const row = sampleByCode.get(code)?.row;
             const raw = row?.values[code];
             const value = typeof raw === "number" && Number.isFinite(raw) ? raw : null;
             const threshold = configuration.thresholds[code] ?? defaultSnapshotThreshold(code);
@@ -519,10 +524,23 @@ export function RadioSnapshotPanel({
                   >
                     <strong>{displayName(code, column?.label ?? info?.label ?? code)}</strong>
                   </div>
-                  <div className="radio-snapshot-value">
-                    {value == null
-                      ? t("radioSnapshot.na")
-                      : value.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                  <div
+                    className="radio-snapshot-value"
+                    data-sample-seq={row?.seq_last}
+                    title={
+                      row
+                        ? t("radioSnapshot.sampleAt", {
+                            seq: row.seq_last,
+                            time: row.time_local ?? row.time_label,
+                          })
+                        : undefined
+                    }
+                  >
+                    {value != null
+                      ? value.toLocaleString(undefined, { maximumFractionDigits: 2 })
+                      : typeof raw === "string" && raw
+                        ? raw
+                        : t("radioSnapshot.na")}
                     {value != null && (column?.unit ?? info?.unit)
                       ? ` ${column?.unit ?? info?.unit}`
                       : ""}

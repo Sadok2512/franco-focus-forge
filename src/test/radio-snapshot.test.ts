@@ -3,9 +3,11 @@ import type { MetricInfo } from "@/lib/api/metrics-schemas";
 import {
   defaultSnapshotConfiguration,
   defaultSnapshotThreshold,
+  lastSnapshotSample,
   readRadioSnapshotConfiguration,
   reorderSnapshotMetrics,
   snapshotBarPosition,
+  snapshotMetricPickable,
   snapshotValueColor,
   writeRadioSnapshotConfiguration,
 } from "@/features/kpi/RadioSnapshotPanel";
@@ -70,5 +72,28 @@ describe("Radio Snapshot configuration", () => {
     expect(snapshotValueColor(1, bler)).toBe(bler.colors[2]);
     expect(snapshotValueColor(5, bler)).toBe(bler.colors[1]);
     expect(snapshotValueColor(20, bler)).toBe(bler.colors[0]);
+  });
+
+  it("reads a metric from its last real sample and ignores rows without it", () => {
+    const rows = [
+      { seq_last: 10, values: { a: -90, b: null } },
+      { seq_last: 30, values: { a: null, b: 4 } },
+      { seq_last: 20, values: { a: -95, b: 7 } },
+    ];
+    expect(lastSnapshotSample(rows, "a")?.seq_last).toBe(20);
+    expect(lastSnapshotSample(rows, "b")?.seq_last).toBe(30);
+    expect(lastSnapshotSample(rows, "c")).toBeUndefined();
+  });
+
+  it("lets the user add any metric the project carries, but no event or dimension", () => {
+    const info = (kind: string, available = true, n = 1) =>
+      ({ code: kind, available, n_in_project: n, kind }) as MetricInfo;
+    expect(snapshotMetricPickable(info("numeric"))).toBe(true);
+    expect(snapshotMetricPickable(info("categorical"))).toBe(true);
+    expect(snapshotMetricPickable(info("KPI_CATEGORICAL"))).toBe(true);
+    expect(snapshotMetricPickable(info("event"))).toBe(false);
+    expect(snapshotMetricPickable(info("DIMENSION"))).toBe(false);
+    expect(snapshotMetricPickable(info("numeric", false))).toBe(false);
+    expect(snapshotMetricPickable(info("numeric", true, 0))).toBe(false);
   });
 });
