@@ -1064,3 +1064,64 @@ html:has(.signaling-workspace) .app-header {
   -webkit-backdrop-filter: none !important;
   background: var(--background) !important;
 }
+
+/* One Filters button: message types, layer, direction and technology live in
+   its popover so the toolbar stays on a single row and the table gets the
+   height. The button carries the number of active filters. */
+.sig-filters-trigger[data-active="true"] {
+  border-color: var(--sig-accent);
+  color: var(--sig-accent);
+}
+.sig-filters-popover {
+  display: grid;
+  width: min(320px, calc(100vw - 24px));
+  gap: 8px;
+  padding: 10px;
+}
+.sig-filters-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--sig-table-muted);
+}
+.sig-filters-row > :is(select, button) {
+  width: 100%;
+  min-width: 0;
+  justify-content: space-between;
+}
+/* Colour rules are a display option, not a filter: icon-only in the toolbar,
+   its name stays available to assistive technology. */
+.sig-toolbar .sig-color-trigger {
+  width: 32px;
+  gap: 0;
+  padding: 0;
+}
+.sig-toolbar .sig-color-trigger > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.sig-toolbar .sig-color-trigger > svg:last-child {
+  display: none;
+}
+/* Compact pager: smaller page buttons, bare page-size select, range at the
+   far right. */
+.sig-footer .sig-page {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+.sig-footer .sig-page-size {
+  height: 24px;
+  padding: 0 4px;
+}
+.sig-page-range {
+  font-variant-numeric: tabular-nums;
+}

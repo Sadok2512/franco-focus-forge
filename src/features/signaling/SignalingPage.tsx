@@ -76,6 +76,7 @@ import {
   ListTree,
   LineChart,
 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -1482,6 +1483,7 @@ export function SignalingPage({
       : parseMessageColoring(window.localStorage.getItem(messageColorKey)),
   );
   const [messagePopover, setMessagePopover] = useState<"filter" | "color" | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   useEffect(() => {
     try {
       window.localStorage.setItem(messageFilterKey, JSON.stringify(messageFilter));
@@ -1935,6 +1937,13 @@ export function SignalingPage({
     </div>
   );
 
+  // Everything that narrows the message list, counted for the Filters button.
+  const activeFilterCount =
+    (messageFilter.categories !== null || messageFilter.names !== null ? 1 : 0) +
+    (protocols.length !== layers.length ? 1 : 0) +
+    (direction ? 1 : 0) +
+    (technology ? 1 : 0);
+
   return (
     <main
       ref={pageRootRef}
@@ -2037,7 +2046,6 @@ export function SignalingPage({
               ) : (
                 <SignalingFilters
                   viewControls={viewControls}
-
                   layers={layers}
                   protocols={protocols}
                   technology={technology}
@@ -2350,7 +2358,7 @@ export function SignalingPage({
                       className="sig-messages signaling-pane flex flex-col overflow-hidden rounded-lg border bg-card"
                       aria-label={t("sigTable.title")}
                     >
-                      <header className="sig-toolbar flex shrink-0 flex-wrap items-center gap-1.5 border-b px-2.5 py-1.5">
+                      <header className="sig-toolbar flex shrink-0 flex-wrap items-center gap-1.5 border-b px-2.5 py-1">
                         <label className="sig-search">
                           <Search size={14} aria-hidden="true" />
                           <input
@@ -2364,23 +2372,120 @@ export function SignalingPage({
                             }}
                           />
                         </label>
-                        <MessageFilterPopover
-                          types={types}
-                          filter={messageFilter}
-                          onApply={(next) => {
-                            setMessageFilter(next);
-                            resetPage();
-                          }}
-                          onRequest={() => {
-                            setCatalogRequested(true);
-                            if (catalog.isError) void catalog.refetch();
-                          }}
-                          loading={!catalogRequested || catalog.isPending}
-                          error={catalog.isError}
-                          disabled={!capture}
-                          open={messagePopover === "filter"}
-                          onOpenChange={(open) => setMessagePopover(open ? "filter" : null)}
-                        />
+                        <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
+                          <PopoverTrigger asChild>
+                            <button
+                              type="button"
+                              className="sig-tool sig-filters-trigger"
+                              data-testid="signaling-filters-trigger"
+                              data-active={activeFilterCount > 0 ? "true" : undefined}
+                            >
+                              <SlidersHorizontal size={14} aria-hidden="true" />
+                              <span>{t("sigTable.filters")}</span>
+                              {activeFilterCount > 0 && (
+                                <span
+                                  className="sig-filter-count"
+                                  data-testid="signaling-filters-count"
+                                >
+                                  {activeFilterCount}
+                                </span>
+                              )}
+                            </button>
+                          </PopoverTrigger>
+                          <PopoverContent
+                            side="bottom"
+                            align="start"
+                            sideOffset={6}
+                            collisionPadding={12}
+                            className="sig-filters-popover"
+                            data-testid="signaling-filters-popover"
+                          >
+                            <div className="sig-filters-row">
+                              <span>{t("sigTable.filterMessages")}</span>
+                              <MessageFilterPopover
+                                types={types}
+                                filter={messageFilter}
+                                onApply={(next) => {
+                                  setMessageFilter(next);
+                                  resetPage();
+                                }}
+                                onRequest={() => {
+                                  setCatalogRequested(true);
+                                  if (catalog.isError) void catalog.refetch();
+                                }}
+                                loading={!catalogRequested || catalog.isPending}
+                                error={catalog.isError}
+                                disabled={!capture}
+                                open={messagePopover === "filter"}
+                                onOpenChange={(open) => setMessagePopover(open ? "filter" : null)}
+                              />
+                            </div>
+                            <label className="sig-filters-row">
+                              <span>{t("sigTable.filterLayer")}</span>
+                              <select
+                                className="sig-select"
+                                aria-label={t("sigTable.layer")}
+                                data-testid="sig-filter-layer"
+                                value={
+                                  protocols.length === layers.length
+                                    ? ""
+                                    : protocols.length === 1
+                                      ? protocols[0]
+                                      : "__custom"
+                                }
+                                onChange={(e) => {
+                                  setProtocols(e.target.value ? [e.target.value] : layers);
+                                  resetPage();
+                                }}
+                              >
+                                <option value="">{t("sigTable.allLayers")}</option>
+                                {protocols.length > 1 && protocols.length < layers.length && (
+                                  <option value="__custom" disabled>
+                                    {t("sigTable.customLayers", { n: protocols.length })}
+                                  </option>
+                                )}
+                                {layers.map((l) => (
+                                  <option key={l} value={l}>
+                                    {LAYER_BADGE[l]?.label ?? l}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label className="sig-filters-row">
+                              <span>{t("sigTable.filterDirection")}</span>
+                              <select
+                                className="sig-select"
+                                aria-label={t("sigTable.direction")}
+                                value={direction}
+                                onChange={(e) => {
+                                  setDirection(e.target.value);
+                                  resetPage();
+                                }}
+                              >
+                                <option value="">{t("sigTable.allDirections")}</option>
+                                <option value="UL">UL</option>
+                                <option value="DL">DL</option>
+                                <option value="unknown">{t("sigTable.undocumented")}</option>
+                              </select>
+                            </label>
+                            <label className="sig-filters-row">
+                              <span>{t("sigTable.filterTechnology")}</span>
+                              <select
+                                className="sig-select"
+                                aria-label={t("sigTable.technology")}
+                                value={technology}
+                                onChange={(e) => {
+                                  setTechnology(e.target.value);
+                                  resetPage();
+                                }}
+                              >
+                                <option value="">{t("sigTable.allTechnologies")}</option>
+                                <option value="LTE">LTE</option>
+                                <option value="NR">NR</option>
+                              </select>
+                            </label>
+                          </PopoverContent>
+                        </Popover>
                         <MessageColorPopover
                           value={messageColoring}
                           types={types}
@@ -2391,61 +2496,6 @@ export function SignalingPage({
                             setMessagePopover(open ? "color" : null);
                           }}
                         />
-                        <select
-                          className="sig-select"
-                          aria-label={t("sigTable.layer")}
-                          data-testid="sig-filter-layer"
-                          value={
-                            protocols.length === layers.length
-                              ? ""
-                              : protocols.length === 1
-                                ? protocols[0]
-                                : "__custom"
-                          }
-                          onChange={(e) => {
-                            setProtocols(e.target.value ? [e.target.value] : layers);
-                            resetPage();
-                          }}
-                        >
-                          <option value="">{t("sigTable.allLayers")}</option>
-                          {protocols.length > 1 && protocols.length < layers.length && (
-                            <option value="__custom" disabled>
-                              {t("sigTable.customLayers", { n: protocols.length })}
-                            </option>
-                          )}
-                          {layers.map((l) => (
-                            <option key={l} value={l}>
-                              {LAYER_BADGE[l]?.label ?? l}
-                            </option>
-                          ))}
-                        </select>
-                        <select
-                          className="sig-select"
-                          aria-label={t("sigTable.direction")}
-                          value={direction}
-                          onChange={(e) => {
-                            setDirection(e.target.value);
-                            resetPage();
-                          }}
-                        >
-                          <option value="">{t("sigTable.allDirections")}</option>
-                          <option value="UL">UL</option>
-                          <option value="DL">DL</option>
-                          <option value="unknown">{t("sigTable.undocumented")}</option>
-                        </select>
-                        <select
-                          className="sig-select"
-                          aria-label={t("sigTable.technology")}
-                          value={technology}
-                          onChange={(e) => {
-                            setTechnology(e.target.value);
-                            resetPage();
-                          }}
-                        >
-                          <option value="">{t("sigTable.allTechnologies")}</option>
-                          <option value="LTE">LTE</option>
-                          <option value="NR">NR</option>
-                        </select>
                         <div className="ml-auto flex items-center gap-2">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -2591,7 +2641,6 @@ export function SignalingPage({
                             className="sig-tool sig-tool-icon"
                             aria-label={t("sigTable.clear")}
                             title={t("sigTable.clear")}
-
                             data-testid="sig-clear-filters"
                             disabled={!filtersActive}
                             onClick={() => {
@@ -2758,7 +2807,7 @@ export function SignalingPage({
                           </p>
                         )}
                       </div>
-                      <footer className="sig-footer flex shrink-0 flex-wrap items-center gap-3 border-t px-3 py-2">
+                      <footer className="sig-footer flex shrink-0 flex-wrap items-center gap-2 border-t px-2.5 py-1">
                         <nav
                           className="flex items-center gap-1"
                           aria-label={t("sigTable.pagination")}
@@ -2801,10 +2850,9 @@ export function SignalingPage({
                             <ChevronRight size={14} />
                           </button>
                         </nav>
-                        <label className="flex items-center gap-2">
-                          {t("sigTable.rowsPerPage")}
+                        <label className="flex items-center" title={t("sigTable.rowsPerPage")}>
                           <select
-                            className="sig-select"
+                            className="sig-select sig-page-size"
                             aria-label={t("sigTable.rowsPerPage")}
                             value={size}
                             onChange={(e) => {
@@ -2819,9 +2867,9 @@ export function SignalingPage({
                             ))}
                           </select>
                         </label>
-                        <span className="text-muted-foreground">
+                        <span className="sig-page-range ml-auto text-muted-foreground">
                           {listing.data && listing.data.total > 0
-                            ? t("sigTable.showing", {
+                            ? t("sigTable.range", {
                                 from: fmtInt((listing.data.page - 1) * listing.data.size + 1),
                                 to: fmtInt(
                                   Math.min(
@@ -2834,7 +2882,7 @@ export function SignalingPage({
                             : ""}
                         </span>
                         {listing.isFetching && (
-                          <span role="status" className="ml-auto text-muted-foreground">
+                          <span role="status" className="text-muted-foreground">
                             {t("sigTable.loading")}
                           </span>
                         )}

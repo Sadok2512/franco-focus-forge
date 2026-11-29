@@ -828,6 +828,12 @@
     "close": "Close"
   },
   "sigTable": {
+    "filters": "Filters",
+    "filterMessages": "Messages",
+    "filterLayer": "Layer",
+    "filterDirection": "Direction",
+    "filterTechnology": "Technology",
+    "range": "{{from}}–{{to}} of {{total}}",
     "title": "Signaling messages",
     "fullscreen": "Messages full screen",
     "exitFullscreen": "Exit messages full screen",

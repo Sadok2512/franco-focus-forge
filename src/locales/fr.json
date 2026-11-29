@@ -828,6 +828,12 @@
     "close": "Fermer"
   },
   "sigTable": {
+    "filters": "Filtres",
+    "filterMessages": "Messages",
+    "filterLayer": "Couche",
+    "filterDirection": "Sens",
+    "filterTechnology": "Technologie",
+    "range": "{{from}}–{{to}} sur {{total}}",
     "title": "Messages de signalisation",
     "fullscreen": "Messages en plein écran",
     "exitFullscreen": "Quitter le plein écran des messages",
