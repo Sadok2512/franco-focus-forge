@@ -5,19 +5,11 @@
  * entre ribbon et toutes les cartes.
  *
  * Source back : `GET /projects/{p}/captures/{cap}/events?types=task,ho,rlf,rrc`.
- * Jamais fabriqué : si l'endpoint ne retourne rien, le ribbon affiche un
- * placeholder « No capture events ».
+ * Jamais fabriqué : si l'endpoint ne retourne rien, le ribbon est masqué.
  */
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import {
-  ResponsiveContainer,
-  Scatter,
-  ScatterChart,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 import { getCaptureEvents } from "@/lib/api/client";
 import type { KpiQueryFilters } from "@/lib/api/project-kpi-schemas";
 import {
@@ -65,7 +57,13 @@ export function MetricsEventsRibbon({
     const yByType: Record<string, number> = { task: 1, ho: 1, rlf: 1, rrc: 1 };
     for (const m of q.data?.markers ?? []) {
       const y = yByType[m.type] ?? 1;
-      (buckets[m.type] ??= []).push({ id: eventId(captureId, m.type, m.seq), t_rel_s: m.t_rel_s, y, label: m.label, type: m.type });
+      (buckets[m.type] ??= []).push({
+        id: eventId(captureId, m.type, m.seq),
+        t_rel_s: m.t_rel_s,
+        y,
+        label: m.label,
+        type: m.type,
+      });
     }
     return buckets;
   }, [q.data, captureId]);
@@ -78,15 +76,14 @@ export function MetricsEventsRibbon({
       </div>
     );
   }
-  if (q.isError || totalMarkers === 0) {
+  if (q.isError) {
     return (
       <div className="kpi-metrics-events-ribbon" data-testid="metrics-events-ribbon">
-        <small className="text-muted-foreground">
-          {q.isError ? `Events unavailable (${q.error.message})` : "No capture events"}
-        </small>
+        <small className="text-muted-foreground">Events unavailable ({q.error.message})</small>
       </div>
     );
   }
+  if (totalMarkers === 0) return null;
   return (
     <div
       className="kpi-metrics-events-ribbon"
@@ -110,15 +107,12 @@ export function MetricsEventsRibbon({
               axisLine={false}
               height={12}
               tickFormatter={(v: number) =>
-                typeof v === "number" ? formatTimeTick(v, timeAxisMode ?? "capture", timeMeta) : String(v)
+                typeof v === "number"
+                  ? formatTimeTick(v, timeAxisMode ?? "capture", timeMeta)
+                  : String(v)
               }
             />
-            <YAxis
-              type="number"
-              dataKey="y"
-              domain={[0.5, 1.5]}
-              hide
-            />
+            <YAxis type="number" dataKey="y" domain={[0.5, 1.5]} hide />
             <Tooltip
               cursor={{ stroke: "#94a3b8", strokeDasharray: "2 2" }}
               contentStyle={{ fontSize: 10, padding: "3px 6px" }}
@@ -129,7 +123,11 @@ export function MetricsEventsRibbon({
               labelFormatter={(l: number) => {
                 if (typeof l !== "number") return String(l);
                 const trip = tooltipTriple(l, timeMeta);
-                return [trip.local && `Local ${trip.local}`, trip.utc && `UTC ${trip.utc}`, trip.capture]
+                return [
+                  trip.local && `Local ${trip.local}`,
+                  trip.utc && `UTC ${trip.utc}`,
+                  trip.capture,
+                ]
                   .filter(Boolean)
                   .join(" · ");
               }}
@@ -145,7 +143,14 @@ export function MetricsEventsRibbon({
                   onClick={(d: unknown) => {
                     const p = ((d as { payload?: Pt }).payload ?? d) as Pt;
                     if (!p?.id) return;
-                    toggle({ id: p.id, captureId, t_rel_s: p.t_rel_s, label: p.label, type: p.type, color: eventColor(p.type) });
+                    toggle({
+                      id: p.id,
+                      captureId,
+                      t_rel_s: p.t_rel_s,
+                      label: p.label,
+                      type: p.type,
+                      color: eventColor(p.type),
+                    });
                   }}
                   shape={(props: unknown) => {
                     const { cx, cy, payload } = props as { cx: number; cy: number; payload: Pt };
@@ -154,11 +159,34 @@ export function MetricsEventsRibbon({
                     const c = eventColor(payload.type);
                     const r = on ? 5.5 : hov ? 5.75 : 4.75;
                     return (
-                      <g data-event-id={payload.id} data-active={on || undefined} style={{ cursor: "pointer" }}
-                        onMouseEnter={() => setHover(payload.id)} onMouseLeave={() => setHover((h) => (h === payload.id ? null : h))}>
+                      <g
+                        data-event-id={payload.id}
+                        data-active={on || undefined}
+                        style={{ cursor: "pointer" }}
+                        onMouseEnter={() => setHover(payload.id)}
+                        onMouseLeave={() => setHover((h) => (h === payload.id ? null : h))}
+                      >
                         <rect x={cx - 12} y={cy - 12} width={24} height={24} fill="transparent" />
-                        {on && <circle cx={cx} cy={cy} r={r + 2.5} fill="none" stroke={c} strokeOpacity={0.55} strokeWidth={2} />}
-                        <circle cx={cx} cy={cy} r={r} fill={c} fillOpacity={on || hov ? 1 : 0.8} stroke="#fff" strokeWidth={1} />
+                        {on && (
+                          <circle
+                            cx={cx}
+                            cy={cy}
+                            r={r + 2.5}
+                            fill="none"
+                            stroke={c}
+                            strokeOpacity={0.55}
+                            strokeWidth={2}
+                          />
+                        )}
+                        <circle
+                          cx={cx}
+                          cy={cy}
+                          r={r}
+                          fill={c}
+                          fillOpacity={on || hov ? 1 : 0.8}
+                          stroke="#fff"
+                          strokeWidth={1}
+                        />
                       </g>
                     );
                   }}
