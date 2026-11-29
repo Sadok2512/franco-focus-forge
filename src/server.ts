@@ -139,6 +139,12 @@ export async function proxyApiRequest(request: Request): Promise<Response> {
   } catch (error) {
     // Upstream unreachable (tunnel down / DNS gone): answer 503 (Service
     // Unavailable) — a 502 is misreported by the preview as a build error.
+    // Keep the dedicated answers: upload timeouts and brief reconnections
+    // (retried by the client) are handled by the caller.
+    if (isCellReferenceUpload(source.pathname, request.method) && isUpstreamTimeoutError(error)) {
+      throw error;
+    }
+    if (isTransientUpstreamError(error)) throw error;
     console.error("BC4 API unreachable:", error);
     return new Response(JSON.stringify({ detail: "BC4 server unreachable", code: "upstream_unreachable" }), {
       status: 503,
