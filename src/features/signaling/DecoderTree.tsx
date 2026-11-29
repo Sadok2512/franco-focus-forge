@@ -162,13 +162,11 @@ export function DecoderTree({ parameters }: { parameters: Parameter[] }) {
         </span>
       );
     }
-    return <span className="decoder-value break-all">{v}</span>;
+    return <span className="decoder-value">{v}</span>;
   };
 
   const render = (nodes: Map<string, Node>, depth = 0) => (
-    <ul
-      className={`decoder-branches ${depth > 0 ? "ml-3 border-l border-dashed border-muted-foreground/30 pl-2" : ""}`}
-    >
+    <ul className={`decoder-branches${depth > 0 ? " is-nested" : ""}`}>
       {[...nodes.values()].filter(matches).map((node) => {
         const open = !!query || !collapsed.has(node.path);
         const ref = refFor(node.name);
@@ -198,7 +196,7 @@ export function DecoderTree({ parameters }: { parameters: Parameter[] }) {
                 </span>
               )}
               <span
-                className={`decoder-field min-w-0 break-words ${isContainer ? "font-semibold" : ""}`}
+                className={`decoder-field ${isContainer ? "font-semibold" : ""}`}
                 title={node.path}
               >
                 {node.name}
@@ -219,7 +217,7 @@ export function DecoderTree({ parameters }: { parameters: Parameter[] }) {
               )}
               {node.parameter && (
                 <button
-                  className="ml-auto text-muted-foreground hover:text-primary"
+                  className="decoder-copy ml-auto text-muted-foreground hover:text-primary"
                   aria-label={`Copier le chemin ${node.parameter.path}`}
                   title="Copier le chemin ASN.1"
                   onClick={() => void copy(node.parameter!.path)}

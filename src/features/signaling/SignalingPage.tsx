@@ -14,6 +14,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type RefObject,
 } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -1722,13 +1723,7 @@ export function SignalingPage({
     !!procedure ||
     !!range ||
     protocols.length !== layers.length;
-  const inspectorTabs: InspectorTab[] = [
-    "Payload",
-    "Paramètres",
-    "Call Flow",
-    "Détails",
-    ...(details.data?.hex ? (["Hexadécimal"] as InspectorTab[]) : []),
-  ];
+  const inspectorTabs: InspectorTab[] = ["Payload", "Paramètres", "Call Flow"];
   useEffect(() => {
     if (inspectorTab === "Hexadécimal" && details.data && !details.data.hex)
       setInspectorTab("Payload");
@@ -2378,6 +2373,7 @@ export function SignalingPage({
                               type="button"
                               className="sig-tool sig-filters-trigger"
                               data-testid="signaling-filters-trigger"
+                              title={t("sigTable.filters")}
                               data-active={activeFilterCount > 0 ? "true" : undefined}
                             >
                               <SlidersHorizontal size={14} aria-hidden="true" />
@@ -2764,7 +2760,14 @@ export function SignalingPage({
                                 <tr
                                   className="sig-virtual-row"
                                   key={r.seq}
-                                  style={{ backgroundColor: messageRowColor(r, messageColoring) }}
+                                  style={
+                                    {
+                                      "--sig-row-color": messageRowColor(r, messageColoring),
+                                    } as CSSProperties
+                                  }
+                                  data-row-color={
+                                    messageRowColor(r, messageColoring) ? "true" : undefined
+                                  }
                                   data-seq={r.seq}
                                   aria-selected={r.seq === seq}
                                   data-event-linked={linked}
@@ -2899,7 +2902,7 @@ export function SignalingPage({
                       aria-label="Inspecteur de message"
                       data-testid="signaling-inspector"
                     >
-                      <header className="shrink-0 border-b px-3 pb-2 pt-3">
+                      <header className="sig-inspector-head shrink-0 border-b px-3 py-2">
                         <h2 className="sig-inspector-title break-words">
                           {seq !== undefined ? (
                             <>
@@ -2913,7 +2916,7 @@ export function SignalingPage({
                         </h2>
                         {seq !== undefined && (
                           <div
-                            className="mt-2 flex flex-wrap items-center gap-1.5"
+                            className="sig-inspector-meta mt-1.5 flex flex-wrap items-center gap-1"
                             data-testid="inspector-meta"
                           >
                             <span className="sig-chip">
@@ -2992,14 +2995,6 @@ export function SignalingPage({
                                   <span data-status={payloadStatus(details.data)}>
                                     {t(`sigPayload.${payloadStatus(details.data)}`)}
                                   </span>
-                                  {details.data.hex && details.data.parameters.length > 0 && (
-                                    <span data-status="rawAvailable">
-                                      {t("sigPayload.rawAvailable")}
-                                    </span>
-                                  )}
-                                  <small>
-                                    {details.data.hex_reason ?? details.data.tree_source}
-                                  </small>
                                 </div>
                                 {inspectorTab === "Payload" ? (
                                   details.data.parameters.length ? (

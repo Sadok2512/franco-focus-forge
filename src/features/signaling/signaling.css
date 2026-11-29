@@ -1125,3 +1125,234 @@ html:has(.signaling-workspace) .app-header {
 .sig-page-range {
   font-variant-numeric: tabular-nums;
 }
+
+/* ───────────────────────── L3 Signaling design pass ─────────────────────────
+   Dense, neutral, protocol-analyser look: white rows with a faint zebra, colour
+   kept for meaning (selection, UL/DL, layer, the user's colour rules as a
+   stripe), one 40 px toolbar, a compact inspector and a monospace payload tree
+   that never wraps. Presentation only: no data, filter or decode logic here.
+   The palette below is the light theme; the dark theme keeps its own tokens. */
+html:not(.dark) :is(.signaling-workspace, .signaling-workspace-embedded) {
+  --sig-table-header: #f4f6f9;
+  --sig-table-border: #dce2ea;
+  --sig-table-text: #172033;
+  --sig-table-muted: #64748b;
+  --sig-row-selected: #e8f0fe;
+  --sig-row-selected-hover: #dde8fd;
+  --sig-row-selected-text: #172033;
+  --sig-accent: #1565d8;
+  --sig-asn-field: #334155;
+  --sig-asn-value: #1565d8;
+}
+
+/* Toolbar: one row, 40 px, borderless tools. */
+.sig-toolbar {
+  height: 40px;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.sig-toolbar .sig-search {
+  height: 28px;
+  min-width: 90px;
+  border-radius: 6px;
+}
+.sig-toolbar :is(.sig-tool, .sig-color-trigger, .sig-message-trigger) {
+  height: 28px;
+  border-color: transparent;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--sig-table-text);
+}
+.sig-toolbar .sig-tool-icon,
+.sig-toolbar .sig-color-trigger {
+  width: 28px;
+}
+.sig-toolbar :is(.sig-tool, .sig-color-trigger):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sig-table-header) 100%, transparent);
+}
+.sig-toolbar :is(.sig-tool, .sig-color-trigger) svg {
+  width: 15px;
+  height: 15px;
+}
+.sig-toolbar .sig-filters-trigger[data-active="true"] {
+  background: var(--sig-row-selected);
+  color: var(--sig-accent);
+}
+
+/* Message list: 31 px rows, hairline separators, faint zebra. */
+.sig-virtual-row {
+  contain-intrinsic-block-size: 31px;
+}
+.sig-table thead th {
+  height: 30px;
+  font-weight: 600;
+  color: var(--sig-table-muted);
+}
+.sig-table tbody td {
+  height: 31px;
+  padding: 0 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--sig-table-border) 55%, transparent);
+}
+.sig-table tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--sig-table-header) 55%, transparent);
+}
+.sig-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--sig-table-header) 100%, var(--sig-table-border) 0%);
+}
+/* The user's colour rules stay, as a left stripe and a light tint instead of a
+   painted row, so the selected message is the only strongly coloured line. */
+.sig-table tbody tr[data-row-color] td {
+  background: color-mix(in srgb, var(--sig-row-color) 16%, transparent);
+}
+.sig-table tbody tr[data-row-color] td:first-child {
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--sig-row-color) 62%, var(--sig-table-text));
+}
+.sig-table tbody tr[data-related="true"] td {
+  background: var(--sig-row-related);
+}
+.sig-table tbody tr[aria-selected="true"] td,
+.sig-table tbody tr[aria-selected="true"]:nth-child(even) td {
+  background: var(--sig-row-selected);
+  color: var(--sig-row-selected-text);
+  font-weight: 600;
+}
+.sig-table tbody tr[aria-selected="true"]:hover td {
+  background: var(--sig-row-selected-hover);
+}
+.sig-table tbody tr[aria-selected="true"] {
+  outline: 0;
+}
+.sig-table tbody tr[aria-selected="true"] td:first-child {
+  box-shadow: inset 3px 0 0 var(--sig-accent);
+}
+
+/* Badges: small, quiet. UL stays green and DL blue through the text colour. */
+.sig-layer-badge {
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 500;
+  background: color-mix(in oklab, var(--badge) 9%, var(--card));
+}
+.sig-direction {
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.sig-direction svg {
+  width: 11px;
+  height: 11px;
+}
+.sig-state {
+  min-width: 0;
+  border-radius: 4px;
+  padding: 0 6px;
+  font-size: 10.5px;
+  line-height: 18px;
+}
+.sig-chip {
+  border-radius: 4px;
+  padding: 0 6px;
+  background: transparent;
+  font-size: 10.5px;
+  line-height: 18px;
+}
+
+/* Selected-message header: one neutral, compact line of facts. */
+.sig-inspector {
+  border-radius: 6px;
+  box-shadow: none;
+}
+.sig-inspector-title {
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+.sig-inspector-meta > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  border: 1px solid var(--sig-table-border);
+  border-radius: 4px;
+  padding: 0 6px;
+  background: transparent;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.sig-inspector-meta > :not(.sig-direction) {
+  color: var(--sig-table-text);
+}
+.sig-tabs button {
+  padding: 6px 10px;
+}
+.sig-payload-status {
+  padding-bottom: 4px;
+}
+.sig-payload-status span {
+  border-radius: 4px;
+  padding: 0 6px;
+  line-height: 16px;
+}
+
+/* Payload tree: JetBrains Mono 12 px, 12 px per level, never wrapped; the pane
+   scrolls sideways instead. Names dark grey, values blue, copy on hover. */
+.sig-inspector [data-testid="asn1-scroll"] {
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.sig-inspector .decoder-branches {
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding-left: 0;
+  border-left: 0;
+}
+.sig-inspector .decoder-branches.is-nested {
+  width: auto;
+  min-width: 0;
+  margin-left: 5px;
+  padding-left: 6px;
+  border-left: 1px solid color-mix(in srgb, var(--sig-table-border) 85%, transparent);
+}
+.sig-inspector .decoder-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 21px;
+  padding: 0 4px 0 0;
+  white-space: nowrap;
+}
+.sig-inspector .decoder-row:hover {
+  background: color-mix(in srgb, var(--sig-table-header) 100%, transparent);
+}
+.sig-inspector :is(.decoder-field, .decoder-value) {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.sig-inspector .decoder-field {
+  color: var(--sig-asn-field);
+}
+.sig-inspector .decoder-value {
+  margin-left: 8px;
+  color: var(--sig-asn-value);
+}
+.sig-inspector .decoder-copy {
+  position: sticky;
+  right: 0;
+  padding: 0 4px;
+  background: inherit;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.sig-inspector .decoder-row:hover .decoder-copy,
+.sig-inspector .decoder-copy:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .sig-inspector .decoder-copy {
+    opacity: 0.6;
+  }
+}

@@ -114,6 +114,7 @@ export function MessageColorPopover({
           size="sm"
           className="sig-color-trigger"
           data-testid="color-messages-trigger"
+          title={t("sigColors.trigger")}
         >
           <Palette size={14} />
           <span>{t("sigColors.trigger")}</span>

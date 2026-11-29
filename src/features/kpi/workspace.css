@@ -526,9 +526,7 @@ html.app-header-floating:not(.app-fullscreen) .kpi-workspace {
   padding-block: 0 6px;
   flex: 1;
 }
-.kpi-workspace-grid-viewport:has(
-    .signaling-workspace-embedded .signaling-inspection-expanded
-  ) {
+.kpi-workspace-grid-viewport:has(.signaling-workspace-embedded .signaling-inspection-expanded) {
   overflow: hidden;
 }
 .kpi-workspace-grid-viewport
@@ -2408,7 +2406,9 @@ body.kpi-panel-resizing .kpi-panel-shell > :not(.kpi-panel-resize) {
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 120ms ease, box-shadow 120ms ease;
+  transition:
+    background-color 120ms ease,
+    box-shadow 120ms ease;
 }
 .kpi-sync-control button.is-on {
   border-color: #15803d;
@@ -3031,7 +3031,9 @@ body.kpi-panel-resizing .kpi-panel-shell > :not(.kpi-panel-resize) {
   content: "";
 }
 .kpi-es-marker.is-selected::after {
-  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--foreground);
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 4px var(--foreground);
 }
 .kpi-es-marker.is-mobility,
 .kpi-es-legend i.is-mobility,
@@ -3144,23 +3146,6 @@ body.kpi-panel-resizing .kpi-panel-shell > :not(.kpi-panel-resize) {
 .kpi-es-rat.is-nr {
   background: #ece5f6;
   color: #6f42a6;
-}
-
-/* L3 Signaling inside a KPI workspace panel: filled direction and layer chips,
-   matching the Event Stream panel. Scoped to the embedded panel so the
-   Signaling page keeps its own density. Presentation only. */
-.kpi-signaling-panel .sig-layer-badge {
-  border-radius: 6px;
-  padding: 3px 8px;
-  font-size: 11px;
-  font-weight: 700;
-}
-.kpi-signaling-panel .sig-direction {
-  border-radius: 6px;
-  padding: 2px 8px;
-  background: color-mix(in oklab, currentColor 13%, var(--card));
-  font-size: 11px;
-  font-weight: 700;
 }
 .kpi-es-nostate {
   border: 1px dashed var(--border);
