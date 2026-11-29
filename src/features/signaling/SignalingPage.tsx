@@ -207,14 +207,14 @@ function layerBadge(protocol: string | null | undefined) {
 function directionBadge(direction: string | null | undefined) {
   if (direction === "UL")
     return (
-      <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+      <span className="sig-direction inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
         <ArrowUp size={12} aria-hidden="true" />
         UL
       </span>
     );
   if (direction === "DL")
     return (
-      <span className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400">
+      <span className="sig-direction inline-flex items-center gap-1 text-blue-600 dark:text-blue-400">
         <ArrowDown size={12} aria-hidden="true" />
         DL
       </span>
