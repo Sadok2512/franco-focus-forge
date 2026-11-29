@@ -1134,6 +1134,7 @@
     "opt_blue": "Bleu technique"
   },
   "panel": {
+    "functions": "Fonction",
     "display": "Affichage",
     "signalingView": "Vue Signaling",
     "l3Signaling": "Signalisation L3",

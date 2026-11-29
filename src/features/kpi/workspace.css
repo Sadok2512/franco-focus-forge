@@ -3231,3 +3231,13 @@ body.kpi-panel-resizing .kpi-panel-shell > :not(.kpi-panel-resize) {
 .kpi-metrics-table-body td.is-missing {
   color: color-mix(in srgb, var(--muted-foreground) 60%, transparent);
 }
+
+/* KPI header: scope controls (technology, operator, capture) on the left, the
+   Function menu and the point-sync switch grouped on the right. */
+.kpi-header-right {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}

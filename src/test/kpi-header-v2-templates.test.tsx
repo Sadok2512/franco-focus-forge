@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { KpiFilters } from "@/features/kpi/KpiFilters";
 import {
@@ -46,10 +46,11 @@ const configuration = (): WorkspaceTemplateConfiguration => ({
 describe("KPI Header V2", () => {
   beforeEach(() => localStorage.clear());
 
-  it("renders the compact V2 controls in the restored toolbar order", () => {
+  it("renders scope controls on the left, Function and Sync on the right, and applies without a button", () => {
     const onScopeChange = vi.fn();
     const onEventsVisibleChange = vi.fn();
     const onChange = vi.fn();
+    const onApply = vi.fn();
     const context = {
       templates: [],
       activeTemplate: null,
@@ -81,7 +82,7 @@ describe("KPI Header V2", () => {
           error={false}
           onRetry={vi.fn()}
           onChange={onChange}
-          onApply={vi.fn()}
+          onApply={onApply}
           onReset={vi.fn()}
           scope={{ type: "capture", captureId: "cap-a" }}
           captures={[{ capture_id: "cap-a", label: "Capture A" }]}
@@ -110,10 +111,7 @@ describe("KPI Header V2", () => {
       "kpi-header-technology",
       "kpi-header-operator",
       "kpi-header-source",
-      "kpi-header-templates",
-      "kpi-header-events",
-      "kpi-header-reset",
-      "kpi-header-apply",
+      "kpi-header-right",
     ].map((testId) => screen.getByTestId(testId));
     order.slice(1).forEach((node, index) => {
       expect(
@@ -121,6 +119,19 @@ describe("KPI Header V2", () => {
       ).toBeTruthy();
     });
     expect(container.querySelectorAll(".kpi-header-field")).toHaveLength(0);
+    // Removed from the header on user request; a dirty draft is applied at once.
+    for (const removed of [
+      "kpi-header-templates",
+      "kpi-header-events",
+      "kpi-header-reset",
+      "kpi-header-apply",
+    ]) {
+      expect(screen.queryByTestId(removed)).toBeNull();
+    }
+    expect(onApply).toHaveBeenCalledTimes(1);
+    const right = screen.getByTestId("kpi-header-right");
+    expect(within(right).getByTestId("kpi-display-menu")).toHaveTextContent("Function");
+    expect(within(right).getByTestId("kpi-point-sync-toggle")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "LTE" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "NR" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "LTE + NR" })).toBeDisabled();
@@ -146,8 +157,7 @@ describe("KPI Header V2", () => {
     expect(screen.queryByText("Geographic Area")).not.toBeInTheDocument();
     expect(screen.queryByText("Period")).not.toBeInTheDocument();
     expect(screen.queryByText("Advanced Filters")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("switch", { name: "Events ON" }));
-    expect(onEventsVisibleChange).toHaveBeenCalledWith(false);
+    expect(onEventsVisibleChange).not.toHaveBeenCalled();
   });
 });
 

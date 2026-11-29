@@ -1,21 +1,11 @@
-import {
-  Activity,
-  Check,
-  ChevronDown,
-  ListVideo,
-  Link2,
-  RadioTower,
-  RotateCcw,
-} from "lucide-react";
+import { Activity, ChevronDown, ListVideo, Link2, RadioTower } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FilterSelect } from "@/features/dict-v2/FilterSelect";
-import { Switch } from "@/components/ui/switch";
 import type { ProjectKpiFilters, KpiQueryFilters } from "@/lib/api/project-kpi-schemas";
 import type { Superstream } from "@/lib/api/superstreams";
 import type { AnalysisScope } from "@/lib/analysis-scope";
 import type { FilterDraft, FilterKey } from "./workspace-model";
-import { WorkspaceTemplatesMenu } from "./WorkspaceTemplatesMenu";
 import { usePointSync } from "./point-sync";
 import {
   DropdownMenu,
@@ -44,14 +34,14 @@ export function KpiFilters({
   onRetry,
   onChange,
   onApply,
-  onReset,
+  onReset: _onReset,
   scope,
   captures,
   superstreams,
   sourcesLoading,
   onScopeChange,
-  eventsVisible,
-  onEventsVisibleChange,
+  eventsVisible: _eventsVisible,
+  onEventsVisibleChange: _onEventsVisibleChange,
   onAddSignalingPanel,
   onAddRadioSnapshot,
 }: {
@@ -79,6 +69,17 @@ export function KpiFilters({
   const { t } = useTranslation();
   const [displayOpen, setDisplayOpen] = useState(false);
   const pointSync = usePointSync();
+  // The header has no Apply button: a changed technology or operator is applied
+  // as soon as it is valid. Each distinct draft is applied once, so a filter
+  // the URL refuses cannot make this loop.
+  const appliedDraft = useRef<string | null>(null);
+  useEffect(() => {
+    if (!dirty || loading || error) return;
+    const key = JSON.stringify(draft);
+    if (appliedDraft.current === key) return;
+    appliedDraft.current = key;
+    onApply();
+  }, [dirty, loading, error, draft, onApply]);
   const update = (key: FilterKey, values: string[]) =>
     onChange({ ...draft, values: { ...draft.values, [key]: values } });
   const rats = (dimensions?.rats?.values ?? []).filter(
@@ -182,100 +183,63 @@ export function KpiFilters({
           </select>
         </label>
 
-        <div className="kpi-header-templates" data-testid="kpi-header-templates">
-          <WorkspaceTemplatesMenu />
-        </div>
+        <div className="kpi-header-right" data-testid="kpi-header-right">
+          <DropdownMenu open={displayOpen} onOpenChange={setDisplayOpen}>
+            <DropdownMenuTrigger asChild>
+              <button type="button" className="kpi-button" data-testid="kpi-display-menu">
+                <ListVideo size={14} aria-hidden="true" /> {t("panel.functions")}
+                <ChevronDown size={13} aria-hidden="true" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={() => {
+                  setDisplayOpen(false);
+                  onAddSignalingPanel?.("l3");
+                }}
+              >
+                <ListVideo aria-hidden="true" /> {t("panel.l3Signaling")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  setDisplayOpen(false);
+                  onAddSignalingPanel?.("timeline");
+                }}
+              >
+                <Activity aria-hidden="true" /> {t("panel.eventStream")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                data-testid="kpi-add-radio-snapshot"
+                onClick={() => {
+                  setDisplayOpen(false);
+                  onAddRadioSnapshot?.();
+                }}
+              >
+                <RadioTower aria-hidden="true" /> {t("radioSnapshot.title")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-        <DropdownMenu open={displayOpen} onOpenChange={setDisplayOpen}>
-          <DropdownMenuTrigger asChild>
-            <button type="button" className="kpi-button" data-testid="kpi-display-menu">
-              <ListVideo size={14} aria-hidden="true" /> {t("panel.display")}
-              <ChevronDown size={13} aria-hidden="true" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuItem
-              onClick={() => {
-                setDisplayOpen(false);
-                onAddSignalingPanel?.("l3");
-              }}
-            >
-              <ListVideo aria-hidden="true" /> {t("panel.l3Signaling")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                setDisplayOpen(false);
-                onAddSignalingPanel?.("timeline");
-              }}
-            >
-              <Activity aria-hidden="true" /> {t("panel.eventStream")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              data-testid="kpi-add-radio-snapshot"
-              onClick={() => {
-                setDisplayOpen(false);
-                onAddRadioSnapshot?.();
-              }}
-            >
-              <RadioTower aria-hidden="true" /> {t("radioSnapshot.title")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <div
-          className="kpi-sync-control"
-          title={t("panel.pointSyncHelp")}
-          data-testid="kpi-point-sync-control"
-        >
-          <button
-            type="button"
-            role="switch"
-            className={pointSync.enabled ? "is-on" : "is-off"}
-            aria-label={t("panel.pointSync")}
-            aria-checked={pointSync.enabled}
-            onClick={() => pointSync.setEnabled(!pointSync.enabled)}
-            data-testid="kpi-point-sync-toggle"
+          <div
+            className="kpi-sync-control"
+            title={t("panel.pointSyncHelp")}
+            data-testid="kpi-point-sync-control"
           >
-            <Link2 size={14} aria-hidden="true" />
-            <span>{t(pointSync.enabled ? "panel.pointSyncOn" : "panel.pointSyncOff")}</span>
-          </button>
+            <button
+              type="button"
+              role="switch"
+              className={pointSync.enabled ? "is-on" : "is-off"}
+              aria-label={t("panel.pointSync")}
+              aria-checked={pointSync.enabled}
+              onClick={() => pointSync.setEnabled(!pointSync.enabled)}
+              data-testid="kpi-point-sync-toggle"
+            >
+              <Link2 size={14} aria-hidden="true" />
+              <span>{t(pointSync.enabled ? "panel.pointSyncOn" : "panel.pointSyncOff")}</span>
+            </button>
+          </div>
         </div>
-
-        <label className="kpi-events-toggle" data-testid="kpi-header-events">
-          <span className="flex items-center gap-2 text-xs font-medium">
-            <Switch
-              checked={eventsVisible}
-              onCheckedChange={onEventsVisibleChange}
-              aria-label={t(eventsVisible ? "panel.eventsOn" : "panel.eventsOff")}
-              data-testid="kpi-events-toggle"
-            />
-            {t(eventsVisible ? "panel.eventsOn" : "panel.eventsOff")}
-          </span>
-        </label>
-
-        <button
-          type="button"
-          className="kpi-button"
-          onClick={onReset}
-          data-testid="kpi-header-reset"
-        >
-          <RotateCcw size={13} /> {t("workspaceTemplates.reset")}
-        </button>
-        <button
-          type="button"
-          className="kpi-button primary"
-          disabled={loading || error || !dirty}
-          onClick={onApply}
-          data-testid="kpi-header-apply"
-        >
-          <Check size={14} /> {t("workspaceTemplates.apply")}
-        </button>
       </div>
-      {dirty && (
-        <span role="status" className="kpi-dirty">
-          {t("workspaceTemplates.filtersModified")}
-        </span>
-      )}
       {error && (
         <div role="alert" className="text-xs text-destructive">
           {t("workspaceTemplates.dimensionsUnavailable")}{" "}

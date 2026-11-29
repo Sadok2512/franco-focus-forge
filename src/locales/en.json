@@ -1134,6 +1134,7 @@
     "opt_blue": "Blue technical"
   },
   "panel": {
+    "functions": "Function",
     "display": "Display",
     "signalingView": "Signaling View",
     "l3Signaling": "L3 Signaling",
