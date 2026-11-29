@@ -3169,3 +3169,65 @@ body.kpi-panel-resizing .kpi-panel-shell > :not(.kpi-panel-resize) {
   font-size: 11.5px;
   color: var(--muted-foreground);
 }
+
+/* Measurements table — readability pass.
+   - natural width, columns packed to the left (no stretch across the panel);
+   - numbers right-aligned on tabular figures so decimals line up;
+   - units keep their real case (Mbit/s, dB, dBm);
+   - the Cell column is written once and again only when it changes;
+   - a column with no value on the page is dimmed and kept narrow. */
+.kpi-metrics-table-body table {
+  min-width: 0;
+}
+.kpi-metrics-table-body thead th small {
+  text-transform: none;
+}
+.kpi-metrics-table-body thead th.numeric,
+.kpi-metrics-table-body tbody td.numeric {
+  text-align: right;
+}
+.kpi-metrics-table-body tbody td.numeric {
+  font-variant-numeric: tabular-nums;
+}
+.kpi-metrics-table-body thead th:not(.col-time):not(.col-geo) {
+  min-width: 96px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kpi-metrics-table-body tbody td {
+  padding: 3px 12px;
+}
+.kpi-metrics-table-body thead th {
+  padding: 6px 12px;
+}
+.kpi-metrics-table-body .col-time {
+  width: auto;
+  min-width: 150px;
+  max-width: none;
+  text-align: left;
+}
+.kpi-metrics-table-body td.col-cell {
+  text-align: left;
+}
+.kpi-metrics-table-body td.col-cell.is-repeat {
+  color: color-mix(in srgb, var(--muted-foreground) 55%, transparent);
+  text-align: center;
+}
+.kpi-metrics-table-body td.col-cell.is-change {
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+.kpi-metrics-table-body tbody tr:has(td.col-cell.is-change) td {
+  border-top: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+}
+.kpi-metrics-table-body th.is-empty,
+.kpi-metrics-table-body td.is-empty {
+  color: color-mix(in srgb, var(--muted-foreground) 60%, transparent);
+}
+.kpi-metrics-table-body thead th.is-empty:not(.col-time):not(.col-geo) {
+  min-width: 72px;
+}
+.kpi-metrics-table-body td.is-missing {
+  color: color-mix(in srgb, var(--muted-foreground) 60%, transparent);
+}

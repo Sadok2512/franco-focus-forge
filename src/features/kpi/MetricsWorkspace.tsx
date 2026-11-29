@@ -106,6 +106,7 @@ import { parseMetricSelection } from "./metric-selection";
 import { MAP_METRIC_MIME, readMapMetric } from "./map-metric-drop";
 import { pointMatchesRange, usePointSync, type SyncedPoint } from "./point-sync";
 import { openAuthenticatedTab } from "@/lib/api/http";
+import { cellSummary, columnShape, formatFixed } from "./metric-table-format";
 import { RadioSnapshotPanel } from "./RadioSnapshotPanel";
 
 // 1.88.0 (lot Time/GPS) — plus de parsing côté front : le back expose
@@ -2481,7 +2482,7 @@ export function MetricsWorkspace({
                             </th>
                           )}
                           {visibleLeanColumns.has("cell") && (
-                            <th>{translate("metrics.tableColumns.cell")}</th>
+                            <th className="col-cell">{translate("metrics.tableColumns.cell")}</th>
                           )}
                           {visibleLeanColumns.has("time_utc") && (
                             <th className="col-time">
@@ -2519,7 +2520,7 @@ export function MetricsWorkspace({
                             <th
                               key={c.code}
                               title={metricDisplayName(c.code, c.label)}
-                              className="numeric"
+                              className={`numeric${columnShape(data.rows, c.code).empty ? " is-empty" : ""}`}
                             >
                               {metricDisplayName(c.code, c.label)}
                               <small className="block">{c.unit || "—"}</small>
@@ -2528,8 +2529,22 @@ export function MetricsWorkspace({
                         </tr>
                       </thead>
                       <tbody>
-                        {data.rows.map((r) => {
+                        {data.rows.map((r, rowIndex) => {
                           const rowReason = reasonLabel(r.reason);
+                          const cellOf = (row: typeof r) =>
+                            cellSummary([
+                              row.cell_label ?? data.columns[0]?.cell_label,
+                              row.cell_system ?? data.columns[0]?.cell_system,
+                              row.cell_pci != null ? `PCI ${row.cell_pci}` : null,
+                              row.cell_arfcn != null ? `ARFCN ${row.cell_arfcn}` : null,
+                            ]);
+                          const cellText = cellOf(r);
+                          const previousRow = rowIndex > 0 ? data.rows[rowIndex - 1] : undefined;
+                          // The cell is written once, then again only when it changes, so a
+                          // serving-cell change stands out instead of drowning in repeats.
+                          const cellRepeated =
+                            previousRow !== undefined && cellOf(previousRow) === cellText;
+                          const cellChanged = previousRow !== undefined && !cellRepeated;
                           const utcMissing = r.time_utc == null;
                           const utcTooltip =
                             utcMissing && rowReason
@@ -2601,15 +2616,19 @@ export function MetricsWorkspace({
                                 </td>
                               )}
                               {visibleLeanColumns.has("cell") && (
-                                <td>
-                                  {[
-                                    r.cell_label ?? data.columns[0]?.cell_label,
-                                    r.cell_system ?? data.columns[0]?.cell_system,
-                                    r.cell_pci != null ? `PCI ${r.cell_pci}` : null,
-                                    r.cell_arfcn != null ? `ARFCN ${r.cell_arfcn}` : null,
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" · ") || "—"}
+                                <td
+                                  className={`col-cell${cellRepeated ? " is-repeat" : ""}${cellChanged ? " is-change" : ""}`}
+                                  title={cellText ?? undefined}
+                                  data-cell-changed={cellChanged ? "true" : undefined}
+                                >
+                                  {cellRepeated ? (
+                                    <>
+                                      <span aria-hidden="true">″</span>
+                                      <span className="sr-only">{cellText}</span>
+                                    </>
+                                  ) : (
+                                    (cellText ?? "—")
+                                  )}
                                 </td>
                               )}
                               {visibleLeanColumns.has("time_utc") && (
@@ -2652,21 +2671,31 @@ export function MetricsWorkspace({
                                       : r.task_name}
                                 </td>
                               )}
-                              {data.columns.map((c) => (
-                                <td
-                                  className="numeric"
-                                  key={c.code}
-                                  title={`n = ${r.counts[c.code] ?? "—"}`}
-                                >
-                                  {c.kind === "event"
-                                    ? r.values[c.code] === 1
-                                      ? "1"
-                                      : ""
-                                    : r.values[c.code] == null
-                                      ? "—"
-                                      : fmt(r.values[c.code])}
-                                </td>
-                              ))}
+                              {data.columns.map((c) => {
+                                const shape = columnShape(data.rows, c.code);
+                                const cellValue = r.values[c.code];
+                                return (
+                                  <td
+                                    className={`numeric${shape.empty ? " is-empty" : ""}${cellValue == null ? " is-missing" : ""}`}
+                                    key={c.code}
+                                    title={`n = ${r.counts[c.code] ?? "—"}`}
+                                  >
+                                    {c.kind === "event"
+                                      ? cellValue === 1
+                                        ? "1"
+                                        : ""
+                                      : cellValue == null
+                                        ? "—"
+                                        : typeof cellValue === "number" && Number.isFinite(cellValue)
+                                          ? formatFixed(
+                                              cellValue,
+                                              shape.digits,
+                                              i18n.resolvedLanguage === "fr" ? "fr-FR" : "en-GB",
+                                            )
+                                          : fmt(cellValue)}
+                                  </td>
+                                );
+                              })}
                             </tr>
                           );
                         })}
