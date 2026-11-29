@@ -36,9 +36,11 @@ function StateTrack({
   intervals,
   window,
   tone,
+  unknownLabel,
 }: {
   title: string;
   subtitle: string;
+  unknownLabel: string;
   intervals: StreamInterval[];
   window: StreamWindow;
   tone: "rrc" | "scg";
@@ -54,7 +56,11 @@ function StateTrack({
         <span>{subtitle}</span>
       </div>
       <div className="kpi-es-track">
-        {unknownEnd > 0 && <div className="kpi-es-unknown" style={{ width: `${unknownEnd}%` }} />}
+        {unknownEnd > 0 && (
+          <div className="kpi-es-unknown" style={{ width: `${unknownEnd}%` }}>
+            <span>{unknownLabel}</span>
+          </div>
+        )}
         {intervals.map((interval) => {
           const left = streamPosition(interval.start, window);
           const right = streamPosition(interval.end, window);
@@ -66,7 +72,7 @@ function StateTrack({
               style={{ left: `${left}%`, width: `${right - left}%` }}
               title={`${interval.label} · ${seconds(interval.start)} → ${seconds(interval.end)}`}
             >
-              {interval.label}
+              <span>{interval.label}</span>
             </div>
           );
         })}
@@ -165,58 +171,60 @@ export function EventStreamSection({
 
   return (
     <section className="kpi-es" data-testid="kpi-event-stream-section">
-      <div className="kpi-es-status">
-        <span>{t("eventStream.summary", { count: visible.length })}</span>
-        <strong className="kpi-es-chip">{rrcNow ?? t("eventStream.unknownState")}</strong>
-        <strong className="kpi-es-chip">{nrNow ?? t("eventStream.noScg")}</strong>
-      </div>
+      <div className="kpi-es-bar">
+        <div className="kpi-es-status">
+          <span>{t("eventStream.summary", { count: visible.length })}</span>
+          <strong className="kpi-es-chip">{rrcNow ?? t("eventStream.unknownState")}</strong>
+          <strong className="kpi-es-chip">{nrNow ?? t("eventStream.noScg")}</strong>
+        </div>
 
-      <div className="kpi-es-filters">
-        <div role="group" aria-label={t("eventStream.technology")} className="kpi-es-pills">
-          {RATS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={rat === option}
-              onClick={() => setRat(option)}
-            >
-              {option === "all" ? t("eventStream.all") : option}
-            </button>
-          ))}
+        <div className="kpi-es-filters">
+          <div role="group" aria-label={t("eventStream.technology")} className="kpi-es-pills">
+            {RATS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={rat === option}
+                onClick={() => setRat(option)}
+              >
+                {option === "all" ? t("eventStream.all") : option}
+              </button>
+            ))}
+          </div>
+          <label className="kpi-es-check">
+            <input
+              type="checkbox"
+              checked={failuresOnly}
+              onChange={(event) => setFailuresOnly(event.target.checked)}
+            />
+            {t("eventStream.failures")}
+          </label>
+          <span className="kpi-es-separator" aria-hidden="true" />
+          <div role="group" aria-label={t("eventStream.window")} className="kpi-es-pills">
+            {WINDOWS.map((option) => (
+              <button
+                key={option.key}
+                type="button"
+                aria-pressed={windowKey === option.key}
+                onClick={() => setWindowKey(option.key)}
+              >
+                {option.minutes === null
+                  ? t("eventStream.all")
+                  : t("eventStream.minutes", { count: option.minutes })}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="kpi-es-toggle"
+            aria-pressed={tableVisible}
+            onClick={() => setTableVisible((value) => !value)}
+            data-testid="kpi-event-stream-table-toggle"
+          >
+            <Table2 size={14} aria-hidden="true" />
+            {t(tableVisible ? "eventStream.hideTable" : "eventStream.showTable")}
+          </button>
         </div>
-        <label className="kpi-es-check">
-          <input
-            type="checkbox"
-            checked={failuresOnly}
-            onChange={(event) => setFailuresOnly(event.target.checked)}
-          />
-          {t("eventStream.failures")}
-        </label>
-        <span className="kpi-es-separator" aria-hidden="true" />
-        <div role="group" aria-label={t("eventStream.window")} className="kpi-es-pills">
-          {WINDOWS.map((option) => (
-            <button
-              key={option.key}
-              type="button"
-              aria-pressed={windowKey === option.key}
-              onClick={() => setWindowKey(option.key)}
-            >
-              {option.minutes === null
-                ? t("eventStream.all")
-                : t("eventStream.minutes", { count: option.minutes })}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          className="kpi-es-toggle"
-          aria-pressed={tableVisible}
-          onClick={() => setTableVisible((value) => !value)}
-          data-testid="kpi-event-stream-table-toggle"
-        >
-          <Table2 size={14} aria-hidden="true" />
-          {t(tableVisible ? "eventStream.hideTable" : "eventStream.showTable")}
-        </button>
       </div>
 
       <div className="kpi-es-chart">
@@ -232,6 +240,7 @@ export function EventStreamSection({
               intervals={rrc}
               window={window}
               tone="rrc"
+              unknownLabel={t("eventStream.unknown")}
             />
             <StateTrack
               title={t("eventStream.scgTrack")}
@@ -239,6 +248,7 @@ export function EventStreamSection({
               intervals={nr}
               window={window}
               tone="scg"
+              unknownLabel={t("eventStream.unknown")}
             />
           </>
         )}
@@ -270,7 +280,7 @@ export function EventStreamSection({
           <div className="kpi-es-axis">
             {TICKS.map((tick) => (
               <span key={tick} style={{ left: `${tick}%` }}>
-                {seconds(window[0] + ((window[1] - window[0]) * tick) / 100)}
+                {`${Math.round(window[0] + ((window[1] - window[0]) * tick) / 100)} s`}
               </span>
             ))}
           </div>

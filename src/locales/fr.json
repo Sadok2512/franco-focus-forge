@@ -1770,6 +1770,7 @@
     "empty": "Cette capture ne contient aucun événement horodaté.",
     "summary_one": "{{count}} événement · état RRC actuel",
     "summary_other": "{{count}} événements · état RRC actuel",
+    "unknown": "Inconnu",
     "unknownState": "État inconnu",
     "noScg": "pas de branche NR",
     "technology": "Technologie",
@@ -1780,8 +1781,8 @@
     "minutes_other": "{{count}} min",
     "hideTable": "Masquer le tableau",
     "showTable": "Afficher le tableau",
-    "rrcTrack": "RRC",
-    "rrcTrackHint": "état",
+    "rrcTrack": "État RRC",
+    "rrcTrackHint": "prouvé",
     "scgTrack": "Branche NR",
     "scgTrackHint": "état UE · NSA",
     "events": "Événements",
@@ -1793,7 +1794,7 @@
       "scg": "SCG",
       "failure": "échec"
     },
-    "unknownLegend": "inconnu (avant le premier événement d’état)",
+    "unknownLegend": "inconnu",
     "note": "états : intervalles prouvés uniquement · axe = temps depuis le début de la capture",
     "col": {
       "time": "Temps",

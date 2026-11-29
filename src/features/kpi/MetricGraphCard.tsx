@@ -1275,7 +1275,7 @@ export function MetricGraphCard({
               }
             >
               {resolvedSeriesSettings.series[0]
-                ? `${panelNumber ? `${panelNumber}. ` : ""}${resolvedSeriesSettings.series[0].label}`
+                ? resolvedSeriesSettings.series[0].label
                 : translate("graphSeries.noMetricsTitle")}
             </h3>
           </div>
@@ -2575,11 +2575,11 @@ function MetricTimePlot({
       >
         <ComposedChart
           data={rows}
-          margin={{ top: 10, right: 14, left: 4, bottom: 24 }}
+          margin={{ top: 8, right: 10, left: 4, bottom: 18 }}
           onClick={selectChartPoint}
           {...(syncId ? { syncId } : {})}
         >
-          <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid stroke="#e2e8f0" vertical={false} />
           <XAxis
             type="number"
             dataKey="t_rel_s"
@@ -2632,10 +2632,13 @@ function MetricTimePlot({
           )}
           {seriesList.length > 1 && (
             <Legend
-              wrapperStyle={{ fontSize: 10, maxWidth: "calc(100% - 12px)" }}
+              layout="vertical"
+              align="right"
+              verticalAlign="middle"
+              wrapperStyle={{ fontSize: 11, maxWidth: "38%", paddingLeft: 8 }}
               content={() => (
                 <div
-                  className="flex max-w-full flex-wrap justify-center gap-x-2 gap-y-1"
+                  className="kpi-series-legend flex max-w-full flex-col items-start gap-1"
                   data-testid="metric-series-legend"
                 >
                   {seriesList.map((item) => (
@@ -2644,7 +2647,7 @@ function MetricTimePlot({
                       type="button"
                       title={`${item.label} · ${item.unit || "—"}`}
                       aria-pressed={item.visible}
-                      className={`inline-flex max-w-[220px] items-center gap-1 truncate ${item.visible ? "" : "opacity-45"}`}
+                      className={`inline-flex max-w-full items-center gap-1.5 truncate ${item.visible ? "" : "opacity-45"}`}
                       onClick={() => toggleSeries(item.code)}
                       onContextMenu={(event) => {
                         event.preventDefault();
@@ -2662,13 +2665,10 @@ function MetricTimePlot({
                       }}
                     >
                       <span
-                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        className="h-2 w-2 shrink-0 rounded-full"
                         style={{ backgroundColor: item.color }}
                       />
-                      <span className="truncate">
-                        {item.label}
-                        {item.unit ? ` · ${item.unit}` : ""}
-                      </span>
+                      <span className="truncate">{item.label}</span>
                     </button>
                   ))}
                 </div>
@@ -2678,7 +2678,15 @@ function MetricTimePlot({
           <Tooltip
             shared={false}
             cursor={{ stroke: "#94a3b8", strokeDasharray: "2 2" }}
-            contentStyle={{ fontSize: 11, padding: "4px 8px" }}
+            contentStyle={{
+              fontSize: 11,
+              padding: "4px 8px",
+              background: "#ffffff",
+              border: "1px solid #dce2ea",
+              borderRadius: 6,
+              boxShadow: "0 2px 8px rgb(23 32 51 / 8%)",
+              fontVariantNumeric: "tabular-nums",
+            }}
             formatter={(value: number, name: string) => {
               const found = seriesList.find((s) => s.label === name);
               const u = found?.unit ?? unit;
@@ -2805,9 +2813,9 @@ function MetricTimePlot({
           {points.length > 50 ? (
             <Brush
               dataKey="t_rel_s"
-              height={16}
-              travellerWidth={7}
-              stroke="#94a3b8"
+              height={12}
+              travellerWidth={6}
+              stroke="#cbd5e1"
               fill="#f1f5f9"
               startIndex={effectiveZoom?.startIndex ?? 0}
               endIndex={effectiveZoom?.endIndex ?? rows.length - 1}

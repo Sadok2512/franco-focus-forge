@@ -3226,3 +3226,314 @@ body.kpi-panel-resizing .kpi-panel-shell > :not(.kpi-panel-resize) {
   gap: 6px;
   margin-left: auto;
 }
+
+/* ─────────────────────── KPI workspace design pass ───────────────────────
+   Compact, neutral workstation look (user brief): 8 px between panels, 1 px
+   borders, 4–6 px radii, thin scrollbars, colour kept for meaning. Display
+   rules only — no data, filter, zoom or sync logic lives here. Light theme
+   values; the dark theme keeps the tokens it already had. */
+.kpi-workspace {
+  scrollbar-width: thin;
+}
+.kpi-workspace * {
+  scrollbar-width: thin;
+}
+.kpi-workspace ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.kpi-workspace ::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--muted-foreground) 35%, transparent);
+}
+.kpi-graph-grid {
+  gap: 8px;
+}
+
+/* Point sync: blue when on, neutral grey when off (was green / alarm red). */
+.kpi-sync-control button.is-on {
+  border-color: #1565d8;
+  background: #1565d8;
+  box-shadow: none;
+}
+.kpi-sync-control button.is-off {
+  border-color: #cbd5e1;
+  background: #e2e8f0;
+  box-shadow: none;
+  color: #475569;
+}
+
+/* Graph card header: shorter, 13 px semibold title, quiet metadata. */
+.kpi-card-header {
+  padding: 8px 10px 4px;
+}
+.kpi-card-header h3 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.kpi-card-header p {
+  font-size: 11px;
+}
+.kpi-series-legend button {
+  color: var(--foreground);
+  line-height: 1.35;
+  text-align: left;
+}
+
+/* Catalogue: 30 px rows, tighter groups. */
+.kpi-tree-leaf {
+  min-height: 30px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  border-radius: 5px;
+}
+.kpi-tree-root,
+.kpi-tree-family {
+  min-height: 26px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.kpi-status-dot {
+  width: 5px;
+  height: 5px;
+}
+
+/* Workspace tabs: flat, only the active one is framed. */
+.kpi-tab {
+  border-color: transparent;
+  background: transparent;
+}
+.kpi-tab.is-active {
+  border-color: color-mix(in srgb, #1565d8 55%, transparent);
+  background: #e8f0fe;
+  color: #1565d8;
+}
+
+/* Event Stream — one control bar, 24 px pastel state bars, 8 px markers,
+   31 px table rows. Unknown is a labelled light-grey band, never a hatch, so
+   it cannot be read as an inactive state. */
+.kpi-es {
+  gap: 8px;
+  padding: 8px 12px 10px;
+}
+.kpi-es-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.kpi-es-status {
+  gap: 6px;
+  font-size: 12px;
+}
+.kpi-es-chip {
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.kpi-es-filters {
+  gap: 6px;
+}
+.kpi-es-pills {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.kpi-es-pills button {
+  min-height: 28px;
+  border-radius: 0;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.kpi-es-pills button + button {
+  border-left: 1px solid var(--border);
+}
+.kpi-es-pills button[aria-pressed="true"] {
+  background: #1565d8;
+  font-weight: 600;
+}
+.kpi-es-check {
+  padding: 0 4px;
+  font-size: 12px;
+}
+.kpi-es-separator {
+  display: none;
+}
+.kpi-es-toggle {
+  min-height: 28px;
+  margin-left: 0;
+  border-radius: 6px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.kpi-es-chart {
+  gap: 6px;
+  border-radius: 6px;
+  padding: 8px 12px 8px 8px;
+  background: var(--card);
+}
+.kpi-es-row-label strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+.kpi-es-row-label span {
+  font-size: 10.5px;
+}
+.kpi-es-track {
+  height: 24px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--muted) 70%, transparent);
+}
+.kpi-es-unknown,
+.kpi-es-legend i.is-unknown {
+  background: #e2e8f0;
+}
+.kpi-es-unknown {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 4px 0 0 4px;
+  padding-left: 8px;
+  color: #64748b;
+  font-size: 10.5px;
+  font-weight: 500;
+  container-type: inline-size;
+  white-space: nowrap;
+}
+.kpi-es-segment {
+  box-sizing: border-box;
+  border: 1px solid #86cfa1;
+  border-radius: 4px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  container-type: inline-size;
+}
+.kpi-es-segment.is-rrc {
+  background: #dcfce7;
+}
+.kpi-es-segment.is-scg {
+  border-color: #c4b5fd;
+  background: #ede9fe;
+  color: #5b21b6;
+}
+/* A segment too short for its label shows none; the title keeps the detail. */
+@container (max-width: 76px) {
+  .kpi-es-segment > span,
+  .kpi-es-unknown > span {
+    display: none;
+  }
+}
+.kpi-es-lane {
+  height: 34px;
+}
+.kpi-es-grid {
+  background: #e2e8f0;
+}
+.kpi-es-marker {
+  width: 12px;
+  height: 30px;
+  margin-left: -6px;
+  color: #059669;
+}
+.kpi-es-marker::before {
+  left: 5.5px;
+  width: 1px;
+  opacity: 0.7;
+}
+.kpi-es-marker::after {
+  top: 8px;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+}
+.kpi-es-marker.is-selected::after {
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 3px currentColor;
+}
+.kpi-es-marker.is-mobility,
+.kpi-es-legend i.is-mobility,
+.kpi-es-event i.is-mobility {
+  color: #0284c7;
+}
+.kpi-es-marker.is-scg,
+.kpi-es-legend i.is-scg,
+.kpi-es-event i.is-scg {
+  color: #8b5cf6;
+}
+.kpi-es-marker.is-failure,
+.kpi-es-legend i.is-failure,
+.kpi-es-event i.is-failure {
+  color: #dc2626;
+}
+.kpi-es-axis span {
+  font-size: 10.5px;
+}
+.kpi-es-legend {
+  gap: 4px 12px;
+  font-size: 11px;
+}
+.kpi-es-legend i,
+.kpi-es-event i {
+  width: 8px;
+  height: 8px;
+  color: #059669;
+}
+.kpi-es-legend i.is-unknown {
+  width: 14px;
+}
+.kpi-es-note {
+  font-size: 10.5px;
+}
+.kpi-es-table-scroll {
+  border-radius: 6px;
+}
+.kpi-es-table {
+  font-size: 12px;
+}
+.kpi-es-table th {
+  height: 30px;
+  padding: 0 10px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.kpi-es-table td {
+  height: 31px;
+  padding: 0 10px;
+  border-top-color: color-mix(in srgb, var(--border) 60%, transparent);
+}
+.kpi-es-table td.num,
+.kpi-es-table th:first-child,
+.kpi-es-table th:last-child {
+  font-variant-numeric: tabular-nums;
+}
+.kpi-es-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+.kpi-es-table tbody tr:hover {
+  background: #f1f5f9;
+}
+.kpi-es-table tbody tr[aria-selected="true"] {
+  background: #e8f0fe;
+  box-shadow: inset 3px 0 0 #1565d8;
+}
+.kpi-es-event {
+  font-weight: 600;
+}
+.kpi-es-rat {
+  border-radius: 4px;
+  padding: 0 6px;
+  font-size: 10.5px;
+  line-height: 18px;
+}
