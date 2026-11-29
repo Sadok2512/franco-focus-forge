@@ -6,7 +6,16 @@ import { TimeNavigator } from "./TimeNavigator";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { emptyCursor, eventMessage, type TimelineCursorState } from "./cursor";
-import { lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import {
+  lazy,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ECharts } from "echarts";
 import type { Map as MlMap, GeoJSONSource } from "maplibre-gl";
@@ -1194,7 +1203,12 @@ export function SignalingPage({
   const [mapVisible, setMapVisible] = useState(!embedded);
   const [timelineVisible, setTimelineVisible] = useState(!embedded);
   const pageRootRef = useRef<HTMLElement | null>(null);
-  const expandedFrameRef = useRef<{ top: number; left: number; width: number; bottomGap: number } | null>(null);
+  const expandedFrameRef = useRef<{
+    top: number;
+    left: number;
+    width: number;
+    bottomGap: number;
+  } | null>(null);
   const [inspectionExpanded, setInspectionExpanded] = useState(
     () =>
       typeof window !== "undefined" && window.localStorage.getItem(expandedStorageKey) === "true",
