@@ -1131,6 +1131,7 @@
     "display": "Display",
     "signalingView": "Signaling View",
     "l3Signaling": "L3 Signaling",
+    "eventStream": "Event Stream",
     "timeline": "Timeline",
     "collapse_catalogue": "Collapse catalogue",
     "expand_catalogue": "Expand catalogue",
@@ -1754,5 +1755,48 @@
       "evidence": "Evidence",
       "proof": "Source events"
     }
+  },
+  "eventStream": {
+    "title": "Event Stream",
+    "loading": "Loading the event stream…",
+    "loadError": "The event stream could not be loaded.",
+    "empty": "This capture has no timed event.",
+    "summary_one": "{{count}} event · RRC state now",
+    "summary_other": "{{count}} events · RRC state now",
+    "unknownState": "State unknown",
+    "noScg": "no SCG",
+    "technology": "Technology",
+    "window": "Time window",
+    "all": "All",
+    "failures": "failures",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "hideTable": "Hide table",
+    "showTable": "Show table",
+    "rrcTrack": "RRC",
+    "rrcTrackHint": "state",
+    "scgTrack": "NR SCG",
+    "scgTrackHint": "EN-DC leg",
+    "events": "Events",
+    "inView_one": "{{count}} in view",
+    "inView_other": "{{count}} in view",
+    "category": {
+      "rrc": "RRC setup / release",
+      "mobility": "mobility",
+      "scg": "SCG",
+      "failure": "failure"
+    },
+    "unknownLegend": "unknown (before the first state event)",
+    "note": "state from captured events in capture order · axis = time since capture start",
+    "col": {
+      "time": "Time",
+      "rat": "RAT",
+      "event": "Event",
+      "detail": "Detail",
+      "stateAfter": "RRC state after",
+      "seq": "Seq"
+    },
+    "na": "N/A",
+    "noEventInView": "No event in view."
   }
 }

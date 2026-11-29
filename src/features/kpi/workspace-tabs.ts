@@ -3,7 +3,7 @@
 // (1/2/3/auto colonnes). Les requêtes ne se déclenchent que sur l'onglet actif
 // (G11 perf). Pas de nouveau stockage back ; URL = source de vérité.
 export type WorkspaceLayout = "auto" | "1" | "2" | "3";
-export type SignalingPanelKind = "l3" | "timeline";
+export type SignalingPanelKind = "l3" | "timeline" | "eventStream";
 export type SignalingPanel = { id: string; kind: SignalingPanelKind; selectedSeq?: number };
 export type WorkspaceTab = {
   id: string;
@@ -91,7 +91,8 @@ export function decodeTabs(encoded: string): WorkspaceTabsState | null {
             if (!value || typeof value !== "object") return [];
             const panel = value as Record<string, unknown>;
             const kind = panel["kind"] === "signaling" ? "l3" : panel["kind"];
-            return typeof panel["id"] === "string" && (kind === "l3" || kind === "timeline")
+            return typeof panel["id"] === "string" &&
+              (kind === "l3" || kind === "timeline" || kind === "eventStream")
               ? [
                   {
                     id: panel["id"],

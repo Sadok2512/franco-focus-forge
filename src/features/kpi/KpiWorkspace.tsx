@@ -136,6 +136,11 @@ const SharedSignalingPage = lazy(() =>
   })),
 );
 
+const SharedEventStreamSection = lazy(() =>
+  import("./EventStreamSection").then(({ EventStreamSection }) => ({
+    default: EventStreamSection,
+  })),
+);
 const SharedTimelineSection = lazy(() =>
   import("./KpiSignalingSections").then(({ KpiTimelineSection }) => ({
     default: KpiTimelineSection,
@@ -313,7 +318,7 @@ function Workspace({
     persistTabs(updateTab(tabsState, tabId, { layout }));
   const setOverlay = (tabId: string, overlay: boolean) =>
     persistTabs(updateTab(tabsState, tabId, { overlay }));
-  const addSignalingPanel = (kind: "l3" | "timeline", selectedSeq?: number) => {
+  const addSignalingPanel = (kind: "l3" | "timeline" | "eventStream", selectedSeq?: number) => {
     const panel = {
       id: `${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
       kind,
@@ -1560,12 +1565,20 @@ function Workspace({
                           id={`signaling:${signalingPanel.id}`}
                           natural={panels.length + visibleGraphMetricCount + index}
                           defaultTitle={
-                            signalingPanel.kind === "timeline"
-                              ? translate("panel.timeline")
-                              : translate("panel.l3Signaling")
+                            signalingPanel.kind === "eventStream"
+                              ? translate("panel.eventStream")
+                              : signalingPanel.kind === "timeline"
+                                ? translate("panel.timeline")
+                                : translate("panel.l3Signaling")
                           }
                           defaultSpan={3}
-                          defaultHeight={signalingPanel.kind === "timeline" ? 340 : 360}
+                          defaultHeight={
+                            signalingPanel.kind === "eventStream"
+                              ? 560
+                              : signalingPanel.kind === "timeline"
+                                ? 340
+                                : 360
+                          }
                           onDuplicate={() => duplicateSignalingPanel(signalingPanel.id)}
                         >
                           {(title) => (
@@ -1607,7 +1620,23 @@ function Workspace({
                               </header>
                               <div className="kpi-signaling-panel-body">
                                 {requestedCapture &&
-                                  (signalingPanel.kind === "timeline" ? (
+                                  (signalingPanel.kind === "eventStream" ? (
+                                    <Suspense
+                                      fallback={
+                                        <p
+                                          className="p-4 text-sm text-muted-foreground"
+                                          role="status"
+                                        >
+                                          {translate("eventStream.loading")}
+                                        </p>
+                                      }
+                                    >
+                                      <SharedEventStreamSection
+                                        projectId={projectId}
+                                        captureId={requestedCapture}
+                                      />
+                                    </Suspense>
+                                  ) : signalingPanel.kind === "timeline" ? (
                                     <Suspense
                                       fallback={
                                         <p

@@ -211,6 +211,15 @@ export function KpiFilters({
               <Activity aria-hidden="true" /> {t("panel.timeline")}
             </DropdownMenuItem>
             <DropdownMenuItem
+              data-testid="kpi-add-event-stream"
+              onClick={() => {
+                setDisplayOpen(false);
+                onAddSignalingPanel?.("eventStream");
+              }}
+            >
+              <Activity aria-hidden="true" /> {t("panel.eventStream")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
               data-testid="kpi-add-radio-snapshot"
               onClick={() => {
                 setDisplayOpen(false);

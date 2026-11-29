@@ -1131,6 +1131,7 @@
     "display": "Affichage",
     "signalingView": "Vue Signaling",
     "l3Signaling": "Signalisation L3",
+    "eventStream": "Event Stream",
     "timeline": "Timeline",
     "collapse_catalogue": "Replier le catalogue",
     "expand_catalogue": "Déplier le catalogue",
@@ -1753,5 +1754,48 @@
       "evidence": "Preuve",
       "proof": "Événements sources"
     }
+  },
+  "eventStream": {
+    "title": "Event Stream",
+    "loading": "Chargement du flux d’événements…",
+    "loadError": "Le flux d’événements n’a pas pu être chargé.",
+    "empty": "Cette capture ne contient aucun événement horodaté.",
+    "summary_one": "{{count}} événement · état RRC actuel",
+    "summary_other": "{{count}} événements · état RRC actuel",
+    "unknownState": "État inconnu",
+    "noScg": "pas de SCG",
+    "technology": "Technologie",
+    "window": "Fenêtre de temps",
+    "all": "Tous",
+    "failures": "échecs",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "hideTable": "Masquer le tableau",
+    "showTable": "Afficher le tableau",
+    "rrcTrack": "RRC",
+    "rrcTrackHint": "état",
+    "scgTrack": "NR SCG",
+    "scgTrackHint": "branche EN-DC",
+    "events": "Événements",
+    "inView_one": "{{count}} visible",
+    "inView_other": "{{count}} visibles",
+    "category": {
+      "rrc": "RRC setup / release",
+      "mobility": "mobilité",
+      "scg": "SCG",
+      "failure": "échec"
+    },
+    "unknownLegend": "inconnu (avant le premier événement d’état)",
+    "note": "état déduit des événements capturés, dans l’ordre de capture · axe = temps depuis le début de la capture",
+    "col": {
+      "time": "Temps",
+      "rat": "RAT",
+      "event": "Événement",
+      "detail": "Détail",
+      "stateAfter": "État RRC après",
+      "seq": "Seq"
+    },
+    "na": "N/D",
+    "noEventInView": "Aucun événement visible."
   }
 }
