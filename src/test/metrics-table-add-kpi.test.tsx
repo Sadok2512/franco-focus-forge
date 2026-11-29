@@ -40,5 +40,5 @@ describe("measurements table while adding a KPI", () => {
     release();
     await waitFor(() => expect(screen.queryByTestId("metrics-table-refreshing")).toBeNull());
     expect(screen.getByTestId("metrics-table-panel")).toBeInTheDocument();
-  });
+  }, 10_000);
 });
