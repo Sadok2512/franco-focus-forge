@@ -97,17 +97,17 @@ export function MetricCorrelationPlot({ x, series }: { x: PlotSeries; series: Pl
                 domain={["auto", "auto"]}
                 tick={{ fontSize: 10 }}
                 width={48}
-                label={
-                  yLabel
-                    ? {
+                {...(yLabel
+                  ? {
+                      label: {
                         value: yLabel,
                         angle: -90,
                         position: "insideLeft",
                         fontSize: 11,
                         fill: "#64748b",
-                      }
-                    : undefined
-                }
+                      },
+                    }
+                  : {})}
               />
               <Tooltip
                 cursor={{ stroke: "#94a3b8", strokeDasharray: "2 2" }}
