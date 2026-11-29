@@ -221,23 +221,58 @@ export function PanelShell({
             const gap = Number.parseFloat(gridStyle?.columnGap ?? "0") || 0;
             const columnWidth = (gridWidth - gap * Math.max(0, cols - 1)) / cols;
             let resizedColumns = startColumns;
+            // Restored if the gesture is cancelled, so an interrupted drag
+            // never leaves a half-applied size on screen.
+            const previousHeight = el.style.height;
+            const previousColumn = el.style.gridColumn;
+            let frame = 0;
+            let latest: { x: number; y: number } | null = null;
             e.preventDefault();
-            const onMove = (m: PointerEvent) => {
-              el.style.height = `${clampPanelHeight(startH + m.clientY - startY, window.innerHeight)}px`;
+            el.classList.add("is-resizing");
+            document.body.classList.add("kpi-panel-resizing");
+            const apply = (x: number, y: number) => {
+              const h = clampPanelHeight(startH + y - startY, window.innerHeight);
+              el.style.height = `${h}px`;
               if (!fullRow && cols > 1 && columnWidth > 0) {
-                const requestedWidth = startRect.width + m.clientX - startX;
+                const requestedWidth = startRect.width + x - startX;
                 resizedColumns = Math.max(
                   1,
                   Math.min(cols, Math.round((requestedWidth + gap) / (columnWidth + gap))),
                 );
                 el.style.gridColumn = `span ${resizedColumns}`;
               }
+              // Live size read-out drawn by CSS next to the handle.
+              el.dataset["resizeSize"] =
+                `${fullRow ? cols : resizedColumns}/${cols} · ${Math.round(h)} px`;
               window.dispatchEvent(new CustomEvent("bc4:workspace-resize"));
+              return h;
             };
-            const onUp = (m: PointerEvent) => {
+            // One layout pass per animation frame: pointermove can fire several
+            // times per frame, and every pass makes the charts re-measure.
+            const onMove = (m: PointerEvent) => {
+              latest = { x: m.clientX, y: m.clientY };
+              if (frame) return;
+              frame = window.requestAnimationFrame(() => {
+                frame = 0;
+                if (latest) apply(latest.x, latest.y);
+              });
+            };
+            const finish = () => {
               window.removeEventListener("pointermove", onMove);
               window.removeEventListener("pointerup", onUp);
-              const h = clampPanelHeight(startH + m.clientY - startY, window.innerHeight);
+              window.removeEventListener("pointercancel", onCancel);
+              if (frame) window.cancelAnimationFrame(frame);
+              frame = 0;
+              el.classList.remove("is-resizing");
+              document.body.classList.remove("kpi-panel-resizing");
+              delete el.dataset["resizeSize"];
+            };
+            const onUp = (m: PointerEvent) => {
+              finish();
+              // Apply the release position synchronously so the saved size is
+              // exactly what the pointer ended on, even if a frame was pending.
+              const h = apply(m.clientX, m.clientY);
+              delete el.dataset["resizeSize"];
               update((p) => ({
                 ...p,
                 height: { ...p.height, [id]: h },
@@ -245,8 +280,15 @@ export function PanelShell({
               }));
               window.dispatchEvent(new CustomEvent("bc4:workspace-resize"));
             };
+            const onCancel = () => {
+              finish();
+              el.style.height = previousHeight;
+              el.style.gridColumn = previousColumn;
+              window.dispatchEvent(new CustomEvent("bc4:workspace-resize"));
+            };
             window.addEventListener("pointermove", onMove);
             window.addEventListener("pointerup", onUp);
+            window.addEventListener("pointercancel", onCancel);
           }}
         />
       )}

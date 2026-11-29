@@ -1841,15 +1841,21 @@ html.app-header-floating:not(.app-fullscreen) .kpi-workspace {
   touch-action: none;
   align-items: center;
   justify-content: center;
-  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--background) 88%, transparent);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
   color: var(--muted-foreground);
-  opacity: 0.58;
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--foreground) 10%, transparent);
+  opacity: 0.3;
+  transition:
+    opacity 140ms ease,
+    background-color 140ms ease;
+}
+.kpi-panel-shell:hover > .kpi-panel-grip {
+  opacity: 0.7;
 }
 .kpi-panel-grip:hover,
 .kpi-panel-grip:focus-visible {
+  background: var(--muted);
   color: var(--foreground);
   opacity: 1;
 }
@@ -1907,33 +1913,93 @@ html.app-header-floating:not(.app-fullscreen) .kpi-workspace {
   border-radius: 6px;
   background: #fff;
 }
+/* Resize handle: a quiet three-line corner grip inside the card, shown when
+   the panel is hovered, focused or being resized. Its hit area is larger than
+   the drawing so it stays easy to grab. */
 .kpi-panel-resize {
   position: absolute;
-  right: -3px;
-  bottom: -3px;
+  right: 3px;
+  bottom: 3px;
   z-index: 8;
-  width: 26px;
-  height: 26px;
+  width: 16px;
+  height: 16px;
   cursor: nwse-resize;
-  border-right: 2px solid color-mix(in srgb, var(--primary) 55%, var(--border));
-  border-bottom: 2px solid color-mix(in srgb, var(--primary) 55%, var(--border));
-  border-radius: 0 0 5px;
-  background: color-mix(in srgb, var(--background) 82%, transparent);
+  border-radius: 0 0 7px;
+  color: var(--muted-foreground);
+  background: linear-gradient(
+    135deg,
+    transparent 0 46%,
+    currentColor 46% 54%,
+    transparent 54% 64%,
+    currentColor 64% 72%,
+    transparent 72% 82%,
+    currentColor 82% 90%,
+    transparent 90%
+  );
+  opacity: 0;
   touch-action: none;
+  transition:
+    opacity 140ms ease,
+    color 140ms ease;
 }
-.kpi-panel-resize:hover {
-  border-color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 10%, var(--background));
-}
-.kpi-panel-resize::after {
+.kpi-panel-resize::before {
   position: absolute;
-  right: 2px;
-  bottom: 2px;
-  width: 9px;
-  height: 9px;
+  inset: -8px -5px -5px -8px;
   content: "";
-  border-right: 2px solid color-mix(in srgb, var(--primary) 70%, #64748b);
-  border-bottom: 2px solid color-mix(in srgb, var(--primary) 70%, #64748b);
+}
+.kpi-panel-shell:hover > .kpi-panel-resize,
+.kpi-panel-shell:focus-within > .kpi-panel-resize {
+  opacity: 0.45;
+}
+.kpi-panel-resize:hover,
+.kpi-panel-shell.is-resizing > .kpi-panel-resize {
+  color: var(--primary);
+  opacity: 1;
+}
+@media (hover: none) {
+  .kpi-panel-resize {
+    opacity: 0.45;
+  }
+}
+/* While a panel is being resized: a soft ring on that panel, a live size
+   read-out by the handle, and no text selection or hover work elsewhere. */
+.kpi-panel-shell {
+  transition: box-shadow 160ms ease;
+}
+.kpi-panel-shell.is-resizing {
+  z-index: 9;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--primary) 55%, transparent),
+    0 12px 28px color-mix(in srgb, var(--foreground) 14%, transparent);
+  will-change: height;
+}
+.kpi-panel-shell.is-resizing::after {
+  position: absolute;
+  right: 24px;
+  bottom: 6px;
+  z-index: 9;
+  border-radius: 6px;
+  padding: 2px 8px;
+  background: var(--foreground);
+  color: var(--background);
+  content: attr(data-resize-size);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  pointer-events: none;
+}
+body.kpi-panel-resizing {
+  cursor: nwse-resize;
+  user-select: none;
+}
+body.kpi-panel-resizing .kpi-panel-shell > :not(.kpi-panel-resize) {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpi-panel-resize,
+  .kpi-panel-shell {
+    transition: none;
+  }
 }
 
 /* 1.97.0 (Phase 2 Charts) — Events Ribbon + Charts Grid matrix. */
