@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ListFilter, Search, X } from "lucide-react";
+import { ChevronDown, ChevronRight, ListFilter, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   ALL_MESSAGE_FILTERS,
+  familyCheckState,
+  familyNameChecked,
+  familyNames,
+  toggleFamily,
+  toggleFamilyName,
   messageCategoryCounts,
   messagePreset,
   selectionForMessageFilter,
@@ -92,6 +97,8 @@ export function MessageFilterPopover({
     if (activeOpen) setDraft(filter);
   }, [activeOpen, filter]);
   const counts = useMemo(() => messageCategoryCounts(types), [types]);
+  const families = useMemo(() => familyNames(types), [types]);
+  const [expanded, setExpanded] = useState<MessageCategoryId | null>(null);
   const names = useMemo(() => {
     const byName = new Map<string, number>();
     for (const type of types) byName.set(type.name, (byName.get(type.name) ?? 0) + type.count);
@@ -103,16 +110,8 @@ export function MessageFilterPopover({
   }, [names, query]);
   const selectedKeys = selectionForMessageFilter(types, draft);
   const selectedCount = selectedKeys === null ? types.length : selectedKeys.length;
-  const toggleCategory = (id: MessageCategoryId, checked: boolean) => {
-    const current =
-      draft.categories === null
-        ? CATEGORY_IDS.filter((item) => (counts.get(item) ?? 0) > 0)
-        : draft.categories;
-    const categories = checked
-      ? [...new Set([...current, id])]
-      : current.filter((item) => item !== id);
-    setDraft({ ...draft, categories, preset: null });
-  };
+  const toggleCategory = (id: MessageCategoryId, checked: boolean) =>
+    setDraft(toggleFamily(types, draft, id, checked));
   const toggleName = (name: string, checked: boolean) => {
     const current = draft.names === null ? names.map(([item]) => item) : draft.names;
     const nextNames = checked
@@ -208,17 +207,63 @@ export function MessageFilterPopover({
               <div className="sig-category-grid">
                 {CATEGORY_IDS.map((id) => {
                   const count = counts.get(id) ?? 0;
+                  const members = families.get(id) ?? [];
+                  const open = expanded === id && members.length > 0;
                   return (
-                    <label key={id} aria-disabled={count === 0}>
-                      <Checkbox
-                        aria-label={t(`sigFilters.categoriesList.${id}`)}
-                        checked={draft.categories === null || draft.categories.includes(id)}
-                        disabled={count === 0}
-                        onCheckedChange={(value) => toggleCategory(id, value === true)}
-                      />
-                      <span>{t(`sigFilters.categoriesList.${id}`)}</span>
-                      <span className="sig-occurrence">{count.toLocaleString()}</span>
-                    </label>
+                    <div
+                      key={id}
+                      className={`sig-family${open ? " is-open" : ""}`}
+                      data-testid={`message-family-${id}`}
+                    >
+                      <div className="sig-family-head">
+                        <button
+                          type="button"
+                          className="sig-family-toggle"
+                          disabled={members.length === 0}
+                          aria-expanded={open}
+                          aria-label={t("sigFilters.showMessages", {
+                            family: t(`sigFilters.categoriesList.${id}`),
+                          })}
+                          title={t("sigFilters.showMessages", {
+                            family: t(`sigFilters.categoriesList.${id}`),
+                          })}
+                          onClick={() => setExpanded(open ? null : id)}
+                        >
+                          {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                        </button>
+                        <label aria-disabled={count === 0}>
+                          <Checkbox
+                            aria-label={t(`sigFilters.categoriesList.${id}`)}
+                            checked={familyCheckState(types, draft, id)}
+                            disabled={count === 0}
+                            onCheckedChange={(value) => toggleCategory(id, value === true)}
+                          />
+                          <span>{t(`sigFilters.categoriesList.${id}`)}</span>
+                          <span className="sig-occurrence">{count.toLocaleString()}</span>
+                        </label>
+                      </div>
+                      {open && (
+                        <div className="sig-family-names">
+                          {members.map((member) => (
+                            <label key={member.name}>
+                              <Checkbox
+                                aria-label={`${t(`sigFilters.categoriesList.${id}`)} · ${member.name}`}
+                                checked={familyNameChecked(types, draft, id, member.name)}
+                                onCheckedChange={(value) =>
+                                  setDraft(
+                                    toggleFamilyName(types, draft, id, member.name, value === true),
+                                  )
+                                }
+                              />
+                              <span title={member.name}>{member.name}</span>
+                              <span className="sig-occurrence">
+                                {member.count.toLocaleString()}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </div>

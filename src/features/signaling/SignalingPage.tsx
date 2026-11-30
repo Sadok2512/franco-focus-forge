@@ -2416,37 +2416,51 @@ export function SignalingPage({
                                 onOpenChange={(open) => setMessagePopover(open ? "filter" : null)}
                               />
                             </div>
-                            <label className="sig-filters-row">
+                            <div className="sig-filters-row is-top">
                               <span>{t("sigTable.filterLayer")}</span>
-                              <select
-                                className="sig-select"
+                              <div
+                                className="sig-layer-checks"
+                                role="group"
                                 aria-label={t("sigTable.layer")}
                                 data-testid="sig-filter-layer"
-                                value={
-                                  protocols.length === layers.length
-                                    ? ""
-                                    : protocols.length === 1
-                                      ? protocols[0]
-                                      : "__custom"
-                                }
-                                onChange={(e) => {
-                                  setProtocols(e.target.value ? [e.target.value] : layers);
-                                  resetPage();
-                                }}
                               >
-                                <option value="">{t("sigTable.allLayers")}</option>
-                                {protocols.length > 1 && protocols.length < layers.length && (
-                                  <option value="__custom" disabled>
-                                    {t("sigTable.customLayers", { n: protocols.length })}
-                                  </option>
-                                )}
+                                <label>
+                                  <input
+                                    type="checkbox"
+                                    data-testid="sig-filter-layer-all"
+                                    checked={protocols.length === layers.length}
+                                    onChange={() => {
+                                      setProtocols(layers);
+                                      resetPage();
+                                    }}
+                                  />
+                                  <span>{t("sigTable.allLayers")}</span>
+                                </label>
                                 {layers.map((l) => (
-                                  <option key={l} value={l}>
-                                    {LAYER_BADGE[l]?.label ?? l}
-                                  </option>
+                                  <label key={l}>
+                                    <input
+                                      type="checkbox"
+                                      data-testid={`sig-filter-layer-${l}`}
+                                      checked={protocols.includes(l)}
+                                      onChange={(e) => {
+                                        // Several layers can be on together; the
+                                        // last one cannot be switched off, which
+                                        // would silently empty the list.
+                                        const next = e.target.checked
+                                          ? layers.filter(
+                                              (item) => item === l || protocols.includes(item),
+                                            )
+                                          : protocols.filter((item) => item !== l);
+                                        if (next.length === 0) return;
+                                        setProtocols(next);
+                                        resetPage();
+                                      }}
+                                    />
+                                    <span>{LAYER_BADGE[l]?.label ?? l}</span>
+                                  </label>
                                 ))}
-                              </select>
-                            </label>
+                              </div>
+                            </div>
                             <label className="sig-filters-row">
                               <span>{t("sigTable.filterDirection")}</span>
                               <select

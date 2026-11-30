@@ -1356,3 +1356,86 @@ html:not(.dark) :is(.signaling-workspace, .signaling-workspace-embedded) {
     opacity: 0.6;
   }
 }
+
+/* Filters popover: layers are checkboxes (several at once). */
+.sig-filters-row.is-top {
+  align-items: start;
+}
+.sig-filters-row.is-top > span {
+  padding-top: 4px;
+}
+.sig-layer-checks {
+  display: grid;
+  gap: 1px;
+}
+.sig-layer-checks label {
+  display: flex;
+  min-height: 24px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 4px;
+  border-radius: 4px;
+  color: var(--foreground);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.sig-layer-checks label:hover {
+  background: var(--accent);
+}
+.sig-layer-checks input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--primary);
+}
+
+/* Filter Messages: a family opens onto its message names, so a filter can be
+   set per family or per message. */
+.sig-family {
+  min-width: 0;
+}
+.sig-family.is-open {
+  grid-column: 1 / -1;
+}
+.sig-family-head {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 2px;
+}
+.sig-family-toggle {
+  display: inline-flex;
+  width: 16px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  color: var(--muted-foreground);
+}
+.sig-family-toggle:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.sig-family-toggle:disabled {
+  opacity: 0.3;
+}
+.sig-family-names {
+  max-height: 200px;
+  margin: 2px 0 6px 18px;
+  padding: 2px 4px 2px 8px;
+  overflow-y: auto;
+  border-left: 2px solid var(--border);
+  scrollbar-width: thin;
+}
+.sig-family-names label {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  font-size: 11px;
+}
+.sig-family-names label span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

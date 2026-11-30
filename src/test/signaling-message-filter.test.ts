@@ -7,6 +7,13 @@ import {
   reconcileMessageSelection,
   messagePage,
   messageRowsCsv,
+  familyCheckState,
+  familyNameChecked,
+  familyNames,
+  selectionForMessageFilter,
+  toggleFamily,
+  toggleFamilyName,
+  type MessageFilterState,
 } from "@/features/signaling/message-filter";
 import { getAllSignalingRows } from "@/lib/api/signaling-message-types";
 import type { SignalingLine, SignalingRows } from "@/lib/api/signaling";
@@ -113,4 +120,66 @@ it("rejects changing capture totals", async () => {
       Number(params["page"]) === 1 ? batch(1, rows.slice(0, 2)) : batch(2, rows.slice(2), 5),
     ),
   ).rejects.toThrow("changing");
+});
+
+describe("message filter families", () => {
+  const type = (name: string, channel: string | null, technology: "LTE" | "NAS" = "LTE") => ({
+    key: JSON.stringify([technology, name]),
+    name,
+    protocol: technology === "LTE" ? "RRC LTE" : "NAS",
+    count: 2,
+    technology,
+    channel,
+    radioTechnology: "LTE",
+  });
+  const types = [
+    type("RRCConnectionRequest", "UL-CCCH"),
+    type("RRCConnectionReestablishmentRequest", "UL-CCCH"),
+    type("RRCConnectionSetup", "DL-CCCH"),
+    type("Attach request", null, "NAS"),
+  ];
+  const keys = (filter: MessageFilterState) =>
+    (selectionForMessageFilter(types, filter) ?? types.map((item) => item.key)).sort();
+
+  it("lists the message names of a family", () => {
+    expect(familyNames(types).get("UL_CCCH")).toEqual([
+      { name: "RRCConnectionReestablishmentRequest", count: 2 },
+      { name: "RRCConnectionRequest", count: 2 },
+    ]);
+  });
+
+  it("turns one message on inside an inactive family without its siblings", () => {
+    const onlyNas: MessageFilterState = { categories: ["NAS_LTE"], names: null, preset: null };
+    const next = toggleFamilyName(types, onlyNas, "UL_CCCH", "RRCConnectionRequest", true);
+    expect(keys(next)).toEqual([types[0]!.key, types[3]!.key].sort());
+    expect(familyCheckState(types, next, "UL_CCCH")).toBe("indeterminate");
+    expect(familyNameChecked(types, next, "UL_CCCH", "RRCConnectionRequest")).toBe(true);
+    expect(familyNameChecked(types, next, "UL_CCCH", "RRCConnectionReestablishmentRequest")).toBe(
+      false,
+    );
+  });
+
+  it("turns a whole family on with all its messages, and off again", () => {
+    const partial = toggleFamilyName(
+      types,
+      { categories: ["NAS_LTE"], names: null, preset: null },
+      "UL_CCCH",
+      "RRCConnectionRequest",
+      true,
+    );
+    const whole = toggleFamily(types, partial, "UL_CCCH", true);
+    expect(familyCheckState(types, whole, "UL_CCCH")).toBe(true);
+    expect(keys(whole)).toEqual([types[0]!.key, types[1]!.key, types[3]!.key].sort());
+    const off = toggleFamily(types, whole, "UL_CCCH", false);
+    expect(familyCheckState(types, off, "UL_CCCH")).toBe(false);
+    expect(keys(off)).toEqual([types[3]!.key]);
+  });
+
+  it("switches a single message off inside an active family", () => {
+    const all: MessageFilterState = { categories: null, names: null, preset: "all" };
+    const next = toggleFamilyName(types, all, "UL_CCCH", "RRCConnectionRequest", false);
+    expect(keys(next)).not.toContain(types[0]!.key);
+    expect(keys(next)).toContain(types[1]!.key);
+    expect(familyCheckState(types, next, "UL_CCCH")).toBe("indeterminate");
+  });
 });

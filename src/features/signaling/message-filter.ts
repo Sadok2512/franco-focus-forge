@@ -356,3 +356,121 @@ export function messageRowsCsv(rows: SignalingLine[]) {
     ...rows.map((row) => fields.map((key) => quote(row[key])).join(",")),
   ].join("\r\n");
 }
+
+// ── Family → message tree of the filter dialog ─────────────────────────────
+// A message name is listed under every family its types belong to. The stored
+// filter stays { categories, names }: a type is selected when one of its
+// families is active and its name is active.
+
+export type FamilyName = { name: string; count: number };
+
+/** Message names of each family, with their occurrences inside that family. */
+export function familyNames(types: readonly MessageType[]): Map<MessageCategoryId, FamilyName[]> {
+  const byFamily = new Map<MessageCategoryId, Map<string, number>>();
+  for (const type of types) {
+    for (const id of messageCategories(type)) {
+      const names = byFamily.get(id) ?? new Map<string, number>();
+      names.set(type.name, (names.get(type.name) ?? 0) + type.count);
+      byFamily.set(id, names);
+    }
+  }
+  const result = new Map<MessageCategoryId, FamilyName[]>();
+  for (const [id, names] of byFamily) {
+    result.set(
+      id,
+      [...names.entries()]
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    );
+  }
+  return result;
+}
+
+const activeFamilies = (
+  types: readonly MessageType[],
+  filter: MessageFilterState,
+): Set<MessageCategoryId> =>
+  new Set(filter.categories ?? types.flatMap((type) => messageCategories(type)));
+
+const activeNames = (types: readonly MessageType[], filter: MessageFilterState): Set<string> =>
+  new Set(filter.names ?? types.map((type) => type.name));
+
+/** Whether a message is on inside a family. */
+export function familyNameChecked(
+  types: readonly MessageType[],
+  filter: MessageFilterState,
+  id: MessageCategoryId,
+  name: string,
+): boolean {
+  return activeFamilies(types, filter).has(id) && activeNames(types, filter).has(name);
+}
+
+/** Family checkbox: on, off, or partly on when only some of its messages are. */
+export function familyCheckState(
+  types: readonly MessageType[],
+  filter: MessageFilterState,
+  id: MessageCategoryId,
+): boolean | "indeterminate" {
+  if (!activeFamilies(types, filter).has(id)) return false;
+  const names = familyNames(types).get(id) ?? [];
+  const on = activeNames(types, filter);
+  const checked = names.filter((item) => on.has(item.name)).length;
+  if (names.length === 0 || checked === names.length) return true;
+  return checked === 0 ? false : "indeterminate";
+}
+
+/** Turns a whole family on (with all its messages) or off. */
+export function toggleFamily(
+  types: readonly MessageType[],
+  filter: MessageFilterState,
+  id: MessageCategoryId,
+  checked: boolean,
+): MessageFilterState {
+  const families = activeFamilies(types, filter);
+  if (!checked) {
+    families.delete(id);
+    return { ...filter, categories: [...families], preset: null };
+  }
+  families.add(id);
+  const names =
+    filter.names === null
+      ? null
+      : [
+          ...new Set([
+            ...filter.names,
+            ...(familyNames(types).get(id) ?? []).map((item) => item.name),
+          ]),
+        ];
+  return { categories: [...families], names, preset: null };
+}
+
+/** Turns one message of a family on or off. Turning a message on inside an
+ * inactive family activates that family for this message only: its other
+ * messages stay off unless they are already shown through another family. */
+export function toggleFamilyName(
+  types: MessageType[],
+  filter: MessageFilterState,
+  id: MessageCategoryId,
+  name: string,
+  checked: boolean,
+): MessageFilterState {
+  const families = activeFamilies(types, filter);
+  const names = activeNames(types, filter);
+  if (!checked) {
+    names.delete(name);
+    return { categories: [...families], names: [...names], preset: null };
+  }
+  if (!families.has(id)) {
+    const selectedKeys = selectionForMessageFilter(types, filter);
+    const selected = selectedKeys === null ? null : new Set(selectedKeys);
+    const shown = new Set(
+      types.filter((type) => selected === null || selected.has(type.key)).map((type) => type.name),
+    );
+    for (const item of familyNames(types).get(id) ?? []) {
+      if (!shown.has(item.name)) names.delete(item.name);
+    }
+    families.add(id);
+  }
+  names.add(name);
+  return { categories: [...families], names: [...names], preset: null };
+}

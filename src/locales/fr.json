@@ -972,6 +972,7 @@
     }
   },
   "sigFilters": {
+    "showMessages": "Afficher les messages de {{family}}",
     "title": "Filtres",
     "reset": "Reset",
     "collapse": "Masquer les filtres",
