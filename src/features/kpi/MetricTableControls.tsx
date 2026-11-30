@@ -10,6 +10,8 @@ import {
   Columns3,
   EyeOff,
   MoreVertical,
+  Paintbrush,
+  Plus,
   Pin,
   PinOff,
   RotateCcw,
@@ -27,8 +29,21 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  CELL_COLORS,
+  COLOR_OPERATORS,
+  MAX_COLOR_RULES,
   arrangeColumns,
   canMoveColumn,
+  setColumnColors,
+  type ColorOperator,
+  type ColorRule,
   defaultTableLayout,
   moveColumn,
   pinColumn,
@@ -50,6 +65,7 @@ export function ColumnHeaderMenu({
   layout,
   update,
   onAutoFit,
+  onColor,
 }: {
   code: string;
   label: string;
@@ -57,6 +73,7 @@ export function ColumnHeaderMenu({
   layout: MetricTableLayout;
   update: Update;
   onAutoFit: () => void;
+  onColor: () => void;
 }) {
   const { t } = useTranslation();
   const sorted = layout.sort?.code === code ? layout.sort.direction : null;
@@ -134,6 +151,18 @@ export function ColumnHeaderMenu({
           onSelect={() => update((c) => setColumnWidth(c, code, null))}
         >
           <RotateCcw size={14} /> {t("dataGrid.resetWidth")}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          data-testid={`grid-column-color-${code}`}
+          onSelect={() => window.setTimeout(onColor, 0)}
+        >
+          <Paintbrush size={14} /> {t("dataGrid.colorCells")}
+          {(layout.colors[code]?.length ?? 0) > 0 && (
+            <span className="ml-auto text-[10px] text-muted-foreground">
+              {layout.colors[code]!.length}
+            </span>
+          )}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => update((c) => setColumnHidden(c, code, true))}>
@@ -366,5 +395,136 @@ export function TableSettings({ layout, update }: { layout: MetricTableLayout; u
         </label>
       </PopoverContent>
     </Popover>
+  );
+}
+
+const parseThreshold = (text: string): number | null => {
+  const value = Number(text.trim().replace(",", "."));
+  return text.trim() !== "" && Number.isFinite(value) ? value : null;
+};
+
+/** Colour rules of one KPI column: every value, or the values matching a
+ * condition (for example RSRP < -120 in red). Display only — applied to the
+ * rows on screen, first matching rule wins, missing values are never coloured. */
+export function ColumnColorDialog({
+  code,
+  label,
+  unit,
+  layout,
+  update,
+  onClose,
+}: {
+  code: string | null;
+  label: string;
+  unit: string;
+  layout: MetricTableLayout;
+  update: Update;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const rules = code ? (layout.colors[code] ?? []) : [];
+  const write = (next: ColorRule[]) => {
+    if (code) update((current) => setColumnColors(current, code, next));
+  };
+  const patch = (index: number, change: Partial<ColorRule>) =>
+    write(rules.map((rule, at) => (at === index ? { ...rule, ...change } : rule)));
+  return (
+    <Dialog open={code !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="kpi-grid-colors max-w-lg" data-testid="grid-color-dialog">
+        <DialogHeader>
+          <DialogTitle>{t("dataGrid.colorTitle", { column: label })}</DialogTitle>
+          <DialogDescription>{t("dataGrid.colorHint")}</DialogDescription>
+        </DialogHeader>
+        <ul className="kpi-grid-color-rules">
+          {rules.map((rule, index) => (
+            <li key={`${index}:${rules.length}`} data-testid={`grid-color-rule-${index}`}>
+              <select
+                value={rule.op}
+                aria-label={t("dataGrid.colorCondition")}
+                onChange={(event) => patch(index, { op: event.target.value as ColorOperator })}
+              >
+                {COLOR_OPERATORS.map((op) => (
+                  <option key={op} value={op}>
+                    {t(`dataGrid.colorOp.${op}`)}
+                  </option>
+                ))}
+              </select>
+              {rule.op !== "all" && (
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  defaultValue={rule.value ?? ""}
+                  key={`v-${rule.op}`}
+                  placeholder={unit || t("dataGrid.colorValue")}
+                  aria-label={t("dataGrid.colorValue")}
+                  onChange={(event) => patch(index, { value: parseThreshold(event.target.value) })}
+                />
+              )}
+              {rule.op === "between" && (
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  defaultValue={rule.value2 ?? ""}
+                  placeholder={unit || t("dataGrid.colorValue")}
+                  aria-label={t("dataGrid.colorValue2")}
+                  onChange={(event) => patch(index, { value2: parseThreshold(event.target.value) })}
+                />
+              )}
+              <span
+                className="kpi-grid-swatches"
+                role="group"
+                aria-label={t("dataGrid.colorColor")}
+              >
+                {CELL_COLORS.map((color) => (
+                  <button
+                    key={color}
+                    type="button"
+                    aria-label={color}
+                    aria-pressed={rule.color === color}
+                    style={{ backgroundColor: color }}
+                    onClick={() => patch(index, { color })}
+                  />
+                ))}
+              </span>
+              <button
+                type="button"
+                className="kpi-grid-color-remove"
+                aria-label={t("dataGrid.colorRemove")}
+                title={t("dataGrid.colorRemove")}
+                onClick={() => write(rules.filter((_, at) => at !== index))}
+              >
+                <X size={14} />
+              </button>
+            </li>
+          ))}
+          {rules.length === 0 && <li className="is-empty">{t("dataGrid.colorNone")}</li>}
+        </ul>
+        <div className="kpi-grid-color-actions">
+          <button
+            type="button"
+            disabled={rules.length >= MAX_COLOR_RULES}
+            data-testid="grid-color-add"
+            onClick={() =>
+              write([...rules, { op: "lt", value: null, value2: null, color: CELL_COLORS[0]! }])
+            }
+          >
+            <Plus size={14} /> {t("dataGrid.colorAdd")}
+          </button>
+          <button
+            type="button"
+            data-testid="grid-color-all"
+            onClick={() =>
+              write([...rules, { op: "all", value: null, value2: null, color: CELL_COLORS[5]! }])
+            }
+            disabled={rules.length >= MAX_COLOR_RULES}
+          >
+            <Paintbrush size={14} /> {t("dataGrid.colorWhole")}
+          </button>
+          <button type="button" disabled={rules.length === 0} onClick={() => write([])}>
+            <RotateCcw size={14} /> {t("dataGrid.colorClear")}
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

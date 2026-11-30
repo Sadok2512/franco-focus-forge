@@ -23,12 +23,18 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { ColumnHeaderMenu, ColumnManager, TableSettings } from "./MetricTableControls";
+import {
+  ColumnColorDialog,
+  ColumnHeaderMenu,
+  ColumnManager,
+  TableSettings,
+} from "./MetricTableControls";
 import {
   CELL_COLUMN,
   DEFAULT_PINNED_WIDTH,
   TIME_COLUMN,
   arrangeColumns,
+  cellColor,
   clampColumnWidth,
   defaultTableLayout,
   parseTableLayout,
@@ -1671,6 +1677,7 @@ export function MetricsWorkspace({
     [tableLayoutStorageKey],
   );
   const gridDropMark = useRef<HTMLElement | null>(null);
+  const [colorColumn, setColorColumn] = useState<string | null>(null);
   type LeanColumn = "time_local" | "cell" | "time_utc" | "task" | "lat" | "lon";
   const columnViewKey = `${_workspaceId ?? "metrics"}:${captureId ?? ""}:${selections.join(",")}`;
   const [visibleLeanColumns, setVisibleLeanColumns] = useState<Set<LeanColumn>>(
@@ -1971,6 +1978,7 @@ export function MetricsWorkspace({
           layout={tableLayout}
           update={updateTableLayout}
           onAutoFit={() => gridAutoFit(code)}
+          onColor={() => setColorColumn(code)}
         />
         {gridResizeHandle(code)}
       </th>
@@ -2921,12 +2929,23 @@ export function MetricsWorkspace({
                                 const cellValue = r.values[code];
                                 const numeric =
                                   typeof cellValue === "number" && Number.isFinite(cellValue);
+                                const tint = cellColor(tableLayout.colors[code], cellValue);
                                 return (
                                   <td
                                     className={`numeric${shape.empty ? " is-empty" : ""}${cellValue == null ? " is-missing" : ""}${gridPinClass(code)}`}
                                     key={code}
                                     data-col={code}
-                                    style={gridStyles.get(code)}
+                                    data-cell-color={tint ?? undefined}
+                                    style={
+                                      tint
+                                        ? {
+                                            ...gridStyles.get(code),
+                                            background: `color-mix(in srgb, ${tint} 22%, var(--grid-surface))`,
+                                            boxShadow: `inset 3px 0 0 ${tint}`,
+                                            fontWeight: 600,
+                                          }
+                                        : gridStyles.get(code)
+                                    }
                                     title={`n = ${r.counts[code] ?? "—"}${numeric ? ` · ${String(cellValue)}` : ""}`}
                                   >
                                     {c.kind === "event"
@@ -3058,6 +3077,14 @@ export function MetricsWorkspace({
                           </tbody>
                         </table>
                       </div>
+                      <ColumnColorDialog
+                        code={colorColumn}
+                        label={colorColumn ? gridLabel(colorColumn) : ""}
+                        unit={(colorColumn && gridColumnByCode.get(colorColumn)?.unit) || ""}
+                        layout={tableLayout}
+                        update={updateTableLayout}
+                        onClose={() => setColorColumn(null)}
+                      />
                       {/* V3 §8 : pagination 25/50/100 + "Showing X-Y of N rows" */}
                       <div className="kpi-metrics-table-pager" data-testid="metrics-table-pager">
                         <label>

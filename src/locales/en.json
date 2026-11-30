@@ -221,6 +221,27 @@
     }
   },
   "dataGrid": {
+    "colorCells": "Colour cells…",
+    "colorTitle": "Colour cells — {{column}}",
+    "colorHint": "Rules are read top to bottom; the first one that matches a value colours its cell. Empty cells are never coloured. Applies to the rows on screen.",
+    "colorCondition": "Condition",
+    "colorValue": "Value",
+    "colorValue2": "Upper value",
+    "colorColor": "Colour",
+    "colorRemove": "Remove rule",
+    "colorNone": "No colour rule on this column.",
+    "colorAdd": "Add a condition",
+    "colorWhole": "Colour the whole column",
+    "colorClear": "Clear all",
+    "colorOp": {
+      "all": "All values",
+      "lt": "Less than (<)",
+      "lte": "At most (≤)",
+      "gt": "Greater than (>)",
+      "gte": "At least (≥)",
+      "eq": "Equal to (=)",
+      "between": "Between"
+    },
     "allRows": "All",
     "title": "KPI Data Table",
     "rows": "{{total}} rows",

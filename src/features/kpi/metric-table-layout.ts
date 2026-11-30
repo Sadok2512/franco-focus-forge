@@ -24,7 +24,40 @@ export type MetricTableLayout = {
   naming: TableNaming;
   /** Time column fixed on the left while scrolling sideways. */
   timePinned: boolean;
+  /** Cell colouring rules by metric code; the first matching rule wins. */
+  colors: Record<string, ColorRule[]>;
 };
+
+export type ColorOperator = "all" | "lt" | "lte" | "gt" | "gte" | "eq" | "between";
+export type ColorRule = {
+  op: ColorOperator;
+  /** Threshold (lower bound for `between`); unused for `all`. */
+  value: number | null;
+  /** Upper bound for `between` only. */
+  value2: number | null;
+  color: string;
+};
+
+export const COLOR_OPERATORS: readonly ColorOperator[] = [
+  "all",
+  "lt",
+  "lte",
+  "gt",
+  "gte",
+  "eq",
+  "between",
+];
+export const CELL_COLORS: readonly string[] = [
+  "#dc2626",
+  "#ea580c",
+  "#ca8a04",
+  "#16a34a",
+  "#0891b2",
+  "#2563eb",
+  "#7c3aed",
+  "#64748b",
+];
+export const MAX_COLOR_RULES = 8;
 
 export const TIME_COLUMN = "@time";
 export const CELL_COLUMN = "@cell";
@@ -43,6 +76,7 @@ export function defaultTableLayout(): MetricTableLayout {
     precision: "original",
     naming: "display",
     timePinned: true,
+    colors: {},
   };
 }
 
@@ -55,6 +89,84 @@ const strings = (value: unknown): string[] =>
 
 export function clampColumnWidth(width: number): number {
   return Math.round(Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, width)));
+}
+
+const numberOrNull = (value: unknown): number | null =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+
+function parseColors(raw: unknown): Record<string, ColorRule[]> {
+  const colors: Record<string, ColorRule[]> = {};
+  if (!raw || typeof raw !== "object") return colors;
+  for (const [code, list] of Object.entries(raw as Record<string, unknown>)) {
+    if (!Array.isArray(list)) continue;
+    const rules: ColorRule[] = [];
+    for (const item of list.slice(0, MAX_COLOR_RULES)) {
+      if (!item || typeof item !== "object") continue;
+      const rule = item as Record<string, unknown>;
+      const op = rule["op"];
+      const color = rule["color"];
+      if (
+        typeof op !== "string" ||
+        !(COLOR_OPERATORS as readonly string[]).includes(op) ||
+        typeof color !== "string" ||
+        !/^#[0-9a-f]{6}$/i.test(color)
+      ) {
+        continue;
+      }
+      rules.push({
+        op: op as ColorOperator,
+        value: numberOrNull(rule["value"]),
+        value2: numberOrNull(rule["value2"]),
+        color,
+      });
+    }
+    if (rules.length > 0) colors[code] = rules;
+  }
+  return colors;
+}
+
+/** Whether a rule applies to a cell value. Only real finite numbers are ever
+ * coloured: a missing value matches nothing, not even "all values". */
+export function colorRuleMatches(rule: ColorRule, value: unknown): boolean {
+  if (typeof value !== "number" || !Number.isFinite(value)) return false;
+  if (rule.op === "all") return true;
+  if (rule.value === null) return false;
+  switch (rule.op) {
+    case "lt":
+      return value < rule.value;
+    case "lte":
+      return value <= rule.value;
+    case "gt":
+      return value > rule.value;
+    case "gte":
+      return value >= rule.value;
+    case "eq":
+      return value === rule.value;
+    case "between": {
+      if (rule.value2 === null) return false;
+      const low = Math.min(rule.value, rule.value2);
+      const high = Math.max(rule.value, rule.value2);
+      return value >= low && value <= high;
+    }
+  }
+}
+
+/** Colour of a cell: the first matching rule of its column, or null. */
+export function cellColor(rules: readonly ColorRule[] | undefined, value: unknown): string | null {
+  if (!rules) return null;
+  for (const rule of rules) if (colorRuleMatches(rule, value)) return rule.color;
+  return null;
+}
+
+export function setColumnColors(
+  layout: MetricTableLayout,
+  code: string,
+  rules: readonly ColorRule[],
+): MetricTableLayout {
+  const colors = { ...layout.colors };
+  if (rules.length === 0) delete colors[code];
+  else colors[code] = rules.slice(0, MAX_COLOR_RULES);
+  return { ...layout, colors };
 }
 
 /** Reads a stored layout defensively: anything malformed falls back to default. */
@@ -99,6 +211,7 @@ export function parseTableLayout(raw: string | null): MetricTableLayout {
           : "original",
       naming: root["naming"] === "technical" ? "technical" : "display",
       timePinned: root["timePinned"] !== false,
+      colors: parseColors(root["colors"]),
     };
   } catch {
     return fallback;

@@ -221,6 +221,27 @@
     }
   },
   "dataGrid": {
+    "colorCells": "Colorer les cellules…",
+    "colorTitle": "Colorer les cellules — {{column}}",
+    "colorHint": "Les règles sont lues de haut en bas ; la première qui correspond à une valeur colore sa cellule. Les cellules vides ne sont jamais colorées. S'applique aux lignes affichées.",
+    "colorCondition": "Condition",
+    "colorValue": "Valeur",
+    "colorValue2": "Valeur haute",
+    "colorColor": "Couleur",
+    "colorRemove": "Supprimer la règle",
+    "colorNone": "Aucune règle de couleur sur cette colonne.",
+    "colorAdd": "Ajouter une condition",
+    "colorWhole": "Colorer toute la colonne",
+    "colorClear": "Tout effacer",
+    "colorOp": {
+      "all": "Toutes les valeurs",
+      "lt": "Inférieur à (<)",
+      "lte": "Au plus (≤)",
+      "gt": "Supérieur à (>)",
+      "gte": "Au moins (≥)",
+      "eq": "Égal à (=)",
+      "between": "Entre"
+    },
     "allRows": "Tout",
     "title": "Table de données KPI",
     "rows": "{{total}} lignes",

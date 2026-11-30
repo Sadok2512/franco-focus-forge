@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   arrangeColumns,
   canMoveColumn,
+  cellColor,
+  setColumnColors,
   clampColumnWidth,
   defaultTableLayout,
   moveColumn,
@@ -125,6 +127,29 @@ describe("KPI data table layout", () => {
       naming: "technical",
       timePinned: false,
     });
+  });
+
+  it("colours cells by the first matching rule and never a missing value", () => {
+    const rules = [
+      { op: "lt" as const, value: -120, value2: null, color: "#dc2626" },
+      { op: "between" as const, value: -100, value2: -110, color: "#ca8a04" },
+      { op: "all" as const, value: null, value2: null, color: "#16a34a" },
+    ];
+    expect(cellColor(rules, -121.5)).toBe("#dc2626");
+    expect(cellColor(rules, -120)).toBe("#16a34a");
+    expect(cellColor(rules, -105)).toBe("#ca8a04");
+    expect(cellColor(rules, null)).toBe(null);
+    expect(cellColor(rules, "n/a")).toBe(null);
+    expect(cellColor(undefined, -130)).toBe(null);
+    expect(cellColor([{ op: "gt", value: null, value2: null, color: "#dc2626" }], 5)).toBe(null);
+
+    const layout = setColumnColors(defaultTableLayout(), "a", rules);
+    expect(parseTableLayout(JSON.stringify(layout)).colors["a"]).toEqual(rules);
+    expect(setColumnColors(layout, "a", []).colors).toEqual({});
+    expect(
+      parseTableLayout(JSON.stringify({ colors: { a: [{ op: "nope", color: "red" }], b: 4 } }))
+        .colors,
+    ).toEqual({});
   });
 
   it("writes readable titles for technical labels and leaves sentences alone", () => {
