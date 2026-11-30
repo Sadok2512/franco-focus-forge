@@ -323,25 +323,25 @@ export function ProjectRowDetails({ project, open }: { project: Project; open: b
   );
 
   return (
-    <div className="space-y-4 bg-muted/30 p-4">
+    <div className="space-y-3 px-4 pb-4 pt-3">
       {open && <DecodePanel projectId={project.id} />}
       {/* Totaux issus de Project (déjà listé) — pas de nouvelle requête. */}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-md border bg-background p-3">
+      <div className="grid gap-3 sm:grid-cols-3" data-testid="project-detail-kpis">
+        <div className="flex h-[72px] flex-col justify-center rounded-md border bg-background px-3">
           <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
             Captures ingérées
           </p>
-          <p className="mt-1 text-lg font-semibold">{nd(project.n_captures_ingest ?? null)}</p>
+          <p className="mt-0.5 text-[22px] font-semibold leading-tight tabular-nums">{nd(project.n_captures_ingest ?? null)}</p>
         </div>
-        <div className="rounded-md border bg-background p-3">
+        <div className="flex h-[72px] flex-col justify-center rounded-md border bg-background px-3">
           <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Événements</p>
-          <p className="mt-1 text-lg font-semibold">{nd(project.n_events_ingest ?? null)}</p>
+          <p className="mt-0.5 text-[22px] font-semibold leading-tight tabular-nums">{nd(project.n_events_ingest ?? null)}</p>
         </div>
-        <div className="rounded-md border bg-background p-3">
+        <div className="flex h-[72px] flex-col justify-center rounded-md border bg-background px-3">
           <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
             Couverture GPS
           </p>
-          <p className="mt-1 text-lg font-semibold">{ndPct(project.gps_coverage_pct ?? null)}</p>
+          <p className="mt-0.5 text-[22px] font-semibold leading-tight tabular-nums">{ndPct(project.gps_coverage_pct ?? null)}</p>
           <p className="text-[10px] italic text-muted-foreground">
             {project.gps_coverage_pct == null
               ? "indoor pur ou GPS absent — jamais 0 %"
@@ -350,6 +350,7 @@ export function ProjectRowDetails({ project, open }: { project: Project; open: b
         </div>
       </div>
 
+      <div className="flex flex-wrap items-start gap-x-12 gap-y-2">
       {/* Technologies — 1.6.0 : badges partagés (`TechBadge`) + count
           brut à côté, tri par count décroissant. Le composant chip est
           le MÊME que celui de la liste projets (zéro duplication). */}
@@ -399,6 +400,8 @@ export function ProjectRowDetails({ project, open }: { project: Project; open: b
         )}
       </div>
 
+      </div>
+
       {/* Fichiers importés — lazy fetch de /projects/{id}/import. */}
       <div>
         <p className="mb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
@@ -423,8 +426,8 @@ export function ProjectRowDetails({ project, open }: { project: Project; open: b
                 </p>
               )}
               <div className="overflow-x-auto rounded-md border bg-background">
-                <table className="w-full border-collapse text-xs">
-                  <thead className="bg-muted text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+                <table className="w-full border-collapse text-[12.5px] tabular-nums">
+                  <thead className="bg-muted/70 text-left text-[11.5px] font-semibold text-muted-foreground">
                     <tr>
                       {[
                         ["filename", "Fichier"],
@@ -470,9 +473,9 @@ export function ProjectRowDetails({ project, open }: { project: Project; open: b
                     {sortedRows.map((f) => {
                       const fileSummary = summaryByFilename.get(f.filename);
                       return (
-                        <tr key={f.filename} className="border-t hover:bg-muted/30">
+                        <tr key={f.filename} className="h-9 border-t hover:bg-muted/40">
                           <td
-                            className="max-w-96 truncate px-3 py-2 font-medium"
+                            className="max-w-96 truncate px-3 py-1.5 font-medium"
                             title={f.filename}
                           >
                             {f.filename}
@@ -480,10 +483,10 @@ export function ProjectRowDetails({ project, open }: { project: Project; open: b
                           <td className="px-3 py-2">
                             <StatusBadge status={f.status} />
                           </td>
-                          <td className="px-3 py-2 text-right font-mono">{nd(f.n_captures)}</td>
-                          <td className="px-3 py-2 text-right font-mono">{nd(f.n_events)}</td>
-                          <td className="px-3 py-2 text-right font-mono">{nd(f.n_gps)}</td>
-                          <td className="px-3 py-2 text-muted-foreground">
+                          <td className="px-3 py-1.5 text-right">{nd(f.n_captures)}</td>
+                          <td className="px-3 py-1.5 text-right">{nd(f.n_events)}</td>
+                          <td className="px-3 py-1.5 text-right">{nd(f.n_gps)}</td>
+                          <td className="whitespace-nowrap px-3 py-1.5 text-muted-foreground">
                             {f.decoder_version ?? "N/D"}
                           </td>
                           {SUMMARY_COLUMNS.map((code) => {
@@ -517,9 +520,12 @@ export function ProjectRowDetails({ project, open }: { project: Project; open: b
                                   key={captureId}
                                   type="button"
                                   variant="ghost"
-                                  size="sm"
-                                  className="h-7 gap-1 text-destructive hover:text-destructive"
+                                  size="icon"
+                                  className="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                                   aria-label={t("projectImport.deleteCapture.forCapture", {
+                                    captureId,
+                                  })}
+                                  title={t("projectImport.deleteCapture.forCapture", {
                                     captureId,
                                   })}
                                   onClick={() => {
@@ -527,8 +533,10 @@ export function ProjectRowDetails({ project, open }: { project: Project; open: b
                                     setPendingDelete({ filename: f.filename, captureId });
                                   }}
                                 >
-                                  <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                                  {t("projectImport.deleteCapture.action")}
+                                  <Trash2 className="h-4 w-4" aria-hidden />
+                                  <span className="sr-only">
+                                    {t("projectImport.deleteCapture.action")}
+                                  </span>
                                 </Button>
                               ))}
                             </div>

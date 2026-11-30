@@ -143,7 +143,10 @@ export function SuperstreamTree({
   );
 
   return (
-    <div className="rounded-md border bg-background p-3 text-xs" data-testid="superstream-tree">
+    <div
+      className="rounded-md border bg-background px-3 py-2 text-xs"
+      data-testid="superstream-tree"
+    >
       <p className="mb-1 flex items-center gap-1.5 font-semibold">
         <Folder className="h-3.5 w-3.5 text-primary" aria-hidden /> {projectName}
       </p>

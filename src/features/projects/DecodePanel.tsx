@@ -51,7 +51,7 @@ export function DecodePanel({
       : undefined);
   return (
     <div
-      className="rounded-md border border-border bg-muted/20 px-3 py-2 text-xs space-y-2"
+      className="rounded-md border border-border bg-background px-3 py-1.5 text-xs space-y-2"
       data-testid={captureId ? "capture-decode" : "project-decode"}
     >
       <div className="flex flex-wrap items-center gap-2">
