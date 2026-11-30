@@ -109,7 +109,12 @@ describe("graph series management", () => {
         ({ code, display, lineWidth, markerSize }) => ({ code, display, lineWidth, markerSize }),
       ),
     ).toEqual([
-      { code: base.code, display: "bar", lineWidth: 2, markerSize: 6 },
+      {
+        code: base.code,
+        display: "bar",
+        lineWidth: DEFAULT_GRAPH_LINE_WIDTH,
+        markerSize: 6,
+      },
       { code: "bler", display: "point", lineWidth: 4, markerSize: 11 },
     ]);
   });

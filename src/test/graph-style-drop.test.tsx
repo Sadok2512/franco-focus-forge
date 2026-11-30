@@ -165,7 +165,7 @@ describe("style de graphe", () => {
     const plot = await within(card).findByTestId("metric-time-plot");
 
     expect(plot.dataset["seriesRender"]).toContain("cell_rsrp@0:line");
-    expect(plot.dataset["seriesLineWidths"]).toContain("cell_rsrp@0:2");
+    expect(plot.dataset["seriesLineWidths"]).toContain("cell_rsrp@0:1.5");
     openStyleMenu(card);
 
     fireEvent.click(screen.getByTestId("metric-plot-point"));

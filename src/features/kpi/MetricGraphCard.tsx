@@ -1562,6 +1562,7 @@ export function MetricGraphCard({
           code={code}
           label={label}
           unit={unit}
+          technicalName={technicalName}
           settings={renderedSeriesSettings}
           onSettingsChange={saveSeriesSettings}
           syncId={syncId}
@@ -2216,6 +2217,7 @@ function MetricTimePlot({
   code,
   label,
   unit,
+  technicalName,
   settings,
   onSettingsChange,
   syncId,
@@ -2234,6 +2236,7 @@ function MetricTimePlot({
   code: string;
   label: string;
   unit: string;
+  technicalName: (selection: string, fallback: string) => string;
   settings: GraphSeriesSettings;
   onSettingsChange: (settings: GraphSeriesSettings) => void;
   syncId?: string | undefined;
