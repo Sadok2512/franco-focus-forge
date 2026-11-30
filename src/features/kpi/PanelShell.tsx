@@ -29,11 +29,19 @@ export function clampPanelHeight(height: number): number {
 
 /** Nearest ancestor that scrolls vertically, else the page itself. */
 function verticalScroller(element: HTMLElement): HTMLElement | null {
+  const candidates: HTMLElement[] = [];
   for (let node = element.parentElement; node; node = node.parentElement) {
     const overflow = window.getComputedStyle(node).overflowY;
-    if (overflow === "auto" || overflow === "scroll") return node;
+    if (overflow !== "auto" && overflow !== "scroll") continue;
+    candidates.push(node);
+    // `overflow-x: auto` computes overflow-y to `auto` too. Do not stop at
+    // such a non-scrolling horizontal viewport when its vertical workspace
+    // ancestor is the element that actually owns the scroll range.
+    if (node.scrollHeight > node.clientHeight + 1) return node;
   }
-  return (document.scrollingElement as HTMLElement | null) ?? null;
+  return (
+    candidates.at(-1) ?? (document.scrollingElement as HTMLElement | null) ?? null
+  );
 }
 
 import { effectivePanelSpan, panelColumns, sunkPanelOrder } from "./workspace-grid";
