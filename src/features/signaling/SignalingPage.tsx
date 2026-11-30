@@ -464,10 +464,14 @@ function CallFlowPanel({
               UE ↔ {peerLabel} · {t("sigCallFlow.nearbyCount", { n: around.length })}
             </span>
           </header>
-          <div className="grid gap-y-1 py-1" style={{ gridTemplateColumns: "60px 1fr 60px" }}>
-            <div className="pb-1 text-center font-semibold text-muted-foreground">UE</div>
-            <div></div>
-            <div className="pb-1 text-center font-semibold text-muted-foreground">{peerLabel}</div>
+          <div className="sig-flow">
+        <div className="sig-flow-head">
+          <span />
+          <span>
+            <b>UE</b>
+            <b>{peerLabel}</b>
+          </span>
+        </div>
             {around.map((row, index) => {
               const previous = index > 0 ? around[index - 1] : null;
               const dt =
@@ -549,10 +553,14 @@ function CallFlowPanel({
           </span>
         )}
       </header>
-      <div className="grid gap-y-1 py-1" style={{ gridTemplateColumns: "60px 1fr 60px" }}>
-        <div className="pb-1 text-center font-semibold text-muted-foreground">UE</div>
-        <div></div>
-        <div className="pb-1 text-center font-semibold text-muted-foreground">{peerLabel}</div>
+      <div className="sig-flow">
+        <div className="sig-flow-head">
+          <span />
+          <span>
+            <b>UE</b>
+            <b>{peerLabel}</b>
+          </span>
+        </div>
         {rows.map((r, i) => {
           const prev = i > 0 ? rows[i - 1] : null;
           const dt =
@@ -604,56 +612,46 @@ function CallFlowArrow({
   const dir = row.direction;
   const isUL = dir === "UL";
   const isDL = dir === "DL";
-  const color = isUL
-    ? "text-emerald-600 dark:text-emerald-400"
-    : isDL
-      ? "text-blue-600 dark:text-blue-400"
-      : "text-muted-foreground";
-  // Arrow direction: UL = UE → peer (right), DL = peer → UE (left).
-  const arrow = isUL ? "→" : isDL ? "←" : "—";
-  const metaLine = (
-    <>
-      <span className={`font-mono text-[10px] ${color}`}>
-        {dir ?? "—"} #{row.seq}
-      </span>
-      {row.size_bytes != null && (
-        <span className="ml-1 text-[10px] text-muted-foreground">· {row.size_bytes} B</span>
-      )}
-      {row.protocol && (
-        <span className="ml-1 text-[10px] text-muted-foreground">· {row.protocol}</span>
-      )}
-    </>
-  );
+  const ref = useRef<HTMLButtonElement>(null);
+  // Keep the selected message in view inside the Call Flow's own scroll area
+  // only — never scroll the workspace or the page.
+  useEffect(() => {
+    const element = ref.current;
+    if (!selected || !element) return;
+    const scroller = element.closest<HTMLElement>(".overflow-auto");
+    if (!scroller) return;
+    const box = element.getBoundingClientRect();
+    const view = scroller.getBoundingClientRect();
+    if (box.top >= view.top && box.bottom <= view.bottom) return;
+    scroller.scrollTop += box.top - view.top - (view.height - box.height) / 2;
+  }, [selected]);
+  const from = isUL ? "UE" : isDL ? peerLabel : "";
+  const to = isUL ? peerLabel : isDL ? "UE" : "";
   return (
-    <>
-      <div
-        className={`col-span-3 cursor-pointer rounded p-1 ${selected ? "bg-primary/15" : "hover:bg-accent"}`}
-        onClick={() => onSelect(row.seq)}
-        data-testid={`callflow-arrow-${row.seq}`}
-      >
-        <div className="grid items-center" style={{ gridTemplateColumns: "60px 1fr 60px" }}>
-          <div className="text-center text-[10px]">{isUL ? "●" : ""}</div>
-          <div className="text-center">
-            <div className={`${color} font-mono text-sm`}>{arrow}</div>
-            <div className="truncate font-semibold">{row.message_name}</div>
-          </div>
-          <div className="text-center text-[10px]">{isDL ? "●" : ""}</div>
-        </div>
-        <div className="mt-0.5 text-center">
-          {metaLine}
-          {row.t_rel_s != null && (
-            <span className="ml-1 text-[10px] text-muted-foreground">
-              · t={row.t_rel_s.toFixed(3)}s
-            </span>
-          )}
-          {dtMs != null && (
-            <span className="ml-1 text-[10px] text-muted-foreground">
-              · Δt={dtMs.toFixed(1)} ms
-            </span>
-          )}
-        </div>
-      </div>
-    </>
+    <button
+      ref={ref}
+      type="button"
+      className={`sig-flow-row${selected ? " is-selected" : ""}`}
+      data-dir={isUL ? "UL" : isDL ? "DL" : "none"}
+      aria-pressed={selected}
+      title={from ? `${row.message_name} · ${from} → ${to}` : row.message_name}
+      onClick={() => onSelect(row.seq)}
+      data-testid={`callflow-arrow-${row.seq}`}
+    >
+      <span className="sig-flow-time">
+        {row.t_rel_s != null ? `${row.t_rel_s.toFixed(3)} s` : "—"}
+        {dtMs != null && <small>+{dtMs.toFixed(0)} ms</small>}
+      </span>
+      <span className="sig-flow-lane">
+        <span className="sig-flow-name">{row.message_name}</span>
+        <span className="sig-flow-line" aria-hidden="true" />
+        <span className="sig-flow-meta">
+          {dir ?? "—"} #{row.seq}
+          {row.protocol ? ` · ${row.protocol}` : ""}
+          {row.size_bytes != null ? ` · ${row.size_bytes} B` : ""}
+        </span>
+      </span>
+    </button>
   );
 }
 

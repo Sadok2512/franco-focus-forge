@@ -1,3 +1,12 @@
+## 1.153.8 (patch) — BC4 2026-11-30 — Call Flow : vrai diagramme en échelle
+
+- Le Call Flow est redessiné en diagramme en échelle : deux lignes de vie
+  (UE à gauche, réseau à droite), une flèche pleine par message dans le sens
+  UL (vert, vers la droite) ou DL (bleu, vers la gauche), nom au-dessus,
+  détails dessous, heure et délai à gauche, lignes compactes.
+- Le message sélectionné est surligné et amené dans la zone visible du Call
+  Flow, sans faire défiler le workspace.
+
 ## 1.153.7 (patch) — BC4 2026-11-30 — Call Flow : diagramme même sans procédure
 
 - Quand le message sélectionné n'appartient à aucune procédure prouvée, le
