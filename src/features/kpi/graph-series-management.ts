@@ -21,7 +21,7 @@ export type ManagedGraphSeries = GraphSeries & {
   markerSize: number;
 };
 
-export const DEFAULT_GRAPH_LINE_WIDTH = 2;
+export const DEFAULT_GRAPH_LINE_WIDTH = 1.5;
 export const DEFAULT_GRAPH_MARKER_SIZE = 6;
 
 export type GraphAxisSettings = {

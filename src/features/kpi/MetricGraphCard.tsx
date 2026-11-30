@@ -98,6 +98,7 @@ import {
 } from "./time-axis";
 import { usePointSync } from "./point-sync";
 import { parseMetricSelection } from "./metric-selection";
+import { readableMetricName } from "./metric-table-layout";
 import {
   cdfPoints,
   filterDistributionValues,
@@ -1152,10 +1153,14 @@ export function MetricGraphCard({
   const setStyle = (next: MetricStyle) => onStyleChange?.(next);
   const seriesSettingsId = panelId ?? code;
   const seriesSettingsKey = `${workspaceId ?? "metrics"}:${seriesSettingsId}`;
-  const displayName = (selection: string, fallback: string) =>
+  // The catalogue's technical name (LTE_RSRP_SERVING_PCELL) stays available for
+  // tooltips; what the card writes is its readable form (LTE Serving RSRP).
+  const technicalName = (selection: string, fallback: string) =>
     displayNames?.get(selection) ??
     displayNames?.get(selection.split("!", 1)[0] ?? selection) ??
     fallback;
+  const displayName = (selection: string, fallback: string) =>
+    readableMetricName(technicalName(selection, fallback));
   const buildDefaultSeriesSettings = () =>
     initialGraphSeriesSettings(
       { code, label: displayName(code, label), unit, color: style.color },
@@ -1291,7 +1296,12 @@ export function MetricGraphCard({
           <div className="flex items-center gap-2">
             <h3
               title={
-                resolvedSeriesSettings.series[0]?.label ?? translate("graphSeries.noMetricsTitle")
+                resolvedSeriesSettings.series[0]
+                  ? technicalName(
+                      resolvedSeriesSettings.series[0].code,
+                      resolvedSeriesSettings.series[0].label,
+                    )
+                  : translate("graphSeries.noMetricsTitle")
               }
             >
               {resolvedSeriesSettings.series[0]
@@ -2698,7 +2708,7 @@ function MetricTimePlot({
                     <button
                       key={item.code}
                       type="button"
-                      title={`${item.label} · ${item.unit || "—"}`}
+                      title={`${technicalName(item.code, item.label)} · ${item.unit || "—"}`}
                       aria-pressed={item.visible}
                       className={`inline-flex items-center gap-1.5 ${item.visible ? "" : "opacity-45"}`}
                       onClick={() => toggleSeries(item.code)}

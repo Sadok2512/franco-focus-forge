@@ -3991,3 +3991,54 @@ body.kpi-grid-resizing {
 .kpi-panel-shell > .kpi-metrics-table-body .kpi-metrics-table-pager {
   padding-right: 24px;
 }
+
+/* BC4 design system (user brief, light theme): one set of tokens for every
+   workspace panel. New rules read these instead of repeating hex values. */
+:root {
+  --bc4-app-bg: #f4f6f9;
+  --bc4-panel-bg: #ffffff;
+  --bc4-blue: #1565d8;
+  --bc4-blue-hover: #1258bf;
+  --bc4-selected: #e8f0fe;
+  --bc4-hover: #f1f5f9;
+  --bc4-header-bg: #f8fafc;
+  --bc4-border: #dce2ea;
+  --bc4-divider: #e5eaf0;
+  --bc4-text: #172033;
+  --bc4-text-2: #64748b;
+  --bc4-text-3: #94a3b8;
+  --bc4-success: #059669;
+  --bc4-warning: #d97706;
+  --bc4-error: #dc2626;
+  --bc4-chart-grid: #e2e8f0;
+  --bc4-radius: 6px;
+}
+/* One panel container: white, hairline border, 6 px radius, no heavy shadow.
+   Light theme only; the dark theme keeps its own surfaces. */
+html:not(.dark) .kpi-panel-shell,
+html:not(.dark) .kpi-panel-shell > .kpi-graph-card,
+html:not(.dark) .kpi-panel-shell > article {
+  border-radius: var(--bc4-radius);
+}
+html:not(.dark) .kpi-panel-shell > .kpi-graph-card,
+html:not(.dark) .kpi-panel-shell > article,
+html:not(.dark) .kpi-panel-shell:has(> .kpi-metrics-table-body) {
+  border: 1px solid var(--bc4-border);
+  background: var(--bc4-panel-bg);
+  box-shadow: none;
+}
+html:not(.dark) .kpi-card-header h3 {
+  color: var(--bc4-text);
+}
+html:not(.dark) .kpi-card-header p {
+  color: var(--bc4-text-2);
+}
+/* Drag handle: only on hover or while moving. */
+.kpi-panel-shell > .kpi-panel-grip {
+  opacity: 0;
+}
+.kpi-panel-shell:hover > .kpi-panel-grip,
+.kpi-panel-shell.is-dragging > .kpi-panel-grip,
+.kpi-panel-grip:focus-visible {
+  opacity: 0.75;
+}

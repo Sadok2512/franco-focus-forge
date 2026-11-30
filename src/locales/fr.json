@@ -33,6 +33,7 @@
   "graphSeries": {
     "xAxis": "Axe X",
     "xAxisTime": "Temps",
+    "xyTitle": "{{x}} vs {{y}}",
     "xyCaption_one": "X : {{x}} · {{count}} point apparié · échantillons à moins de {{tolerance}} s",
     "xyCaption_other": "X : {{x}} · {{count}} points appariés · échantillons à moins de {{tolerance}} s",
     "xyEmpty": "Aucune paire d’échantillons à moins de {{tolerance}} s entre la métrique X et les autres séries.",

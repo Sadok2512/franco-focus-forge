@@ -25,6 +25,12 @@ type PlotSeries = {
 
 const axisLabel = (label: string, unit: string) => (unit ? `${label} (${unit})` : label);
 
+/** 3.5 px dot without outline: dense clouds stay readable. */
+const CorrelationDot = ({ cx, cy, fill }: { cx?: number; cy?: number; fill?: string }) =>
+  cx == null || cy == null ? null : (
+    <circle cx={cx} cy={cy} r={1.75} fill={fill} fillOpacity={0.7} stroke="none" />
+  );
+
 /** X-Y view: the chosen metric on the horizontal axis, every other visible
  * series on the vertical axis, one dot per pair of real samples. */
 export function MetricCorrelationPlot({ x, series }: { x: PlotSeries; series: PlotSeries[] }) {
@@ -50,6 +56,14 @@ export function MetricCorrelationPlot({ x, series }: { x: PlotSeries; series: Pl
       data-paired-points={total}
     >
       <p className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-0.5 px-3 pt-1 text-[11px] text-muted-foreground">
+        {series.length === 1 && (
+          <strong
+            className="text-[13px] font-semibold text-foreground"
+            data-testid="metric-correlation-title"
+          >
+            {t("graphSeries.xyTitle", { x: x.label, y: series[0]!.label })}
+          </strong>
+        )}
         <span>
           {t("graphSeries.xyCaption", {
             x: axisLabel(x.label, x.unit),
@@ -148,7 +162,7 @@ export function MetricCorrelationPlot({ x, series }: { x: PlotSeries; series: Pl
                   name={item.label}
                   data={item.pairs.map((pair) => ({ ...pair, label: item.label, unit: item.unit }))}
                   fill={item.color}
-                  fillOpacity={0.75}
+                  shape={<CorrelationDot />}
                   isAnimationActive={false}
                 />
               ))}
