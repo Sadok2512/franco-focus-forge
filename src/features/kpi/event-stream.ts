@@ -113,3 +113,31 @@ export function streamTicks(window: StreamWindow, target = 5): number[] {
   }
   return ticks;
 }
+
+export type StreamTask = { id: string; start: number; end: number | null; label: string };
+
+/** Task bars from the API's task events: real start and end times only. A task
+ * the API gives no end for keeps `end: null` and is drawn as a start mark. */
+export function streamTasks(
+  events: readonly Pick<RfEvent, "id" | "type" | "label" | "t_rel_s" | "t_rel_end_s">[],
+): StreamTask[] {
+  return events
+    .flatMap((event) => {
+      if (event.t_rel_s === null) return [];
+      const end =
+        event.t_rel_end_s != null && event.t_rel_end_s > event.t_rel_s ? event.t_rel_end_s : null;
+      return [{ id: event.id, start: event.t_rel_s, end, label: event.label || event.type }];
+    })
+    .sort((a, b) => a.start - b.start);
+}
+
+/** Label of the task running at `t`, or null. */
+export function taskAt(tasks: readonly StreamTask[], t: number): string | null {
+  return tasks.find((task) => task.end !== null && task.start <= t && t <= task.end)?.label ?? null;
+}
+
+/** Time under a horizontal position (0..1) of the window, clamped to it. */
+export function streamTimeAt(ratio: number, window: StreamWindow): number {
+  const clamped = Math.max(0, Math.min(1, Number.isFinite(ratio) ? ratio : 0));
+  return window[0] + clamped * (window[1] - window[0]);
+}

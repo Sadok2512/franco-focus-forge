@@ -8,6 +8,9 @@ import {
   streamPosition,
   streamTicks,
   streamWindow,
+  streamTasks,
+  streamTimeAt,
+  taskAt,
 } from "@/features/kpi/event-stream";
 import type { RfEvent } from "@/lib/api/signaling";
 
@@ -99,6 +102,23 @@ describe("Event Stream helpers", () => {
     expect(matchesRat(event({ attrs: { technology: "NR" } }), "LTE")).toBe(false);
     expect(matchesRat(event({ attrs: {} }), "LTE")).toBe(false);
     expect(matchesRat(event({ attrs: {} }), "all")).toBe(true);
+  });
+
+  it("draws tasks from published times only and reads the cursor position", () => {
+    const tasks = streamTasks([
+      event({ id: "b", label: "HTTP_UL", t_rel_s: 40, t_rel_end_s: null }),
+      event({ id: "a", label: "HTTP_DL", t_rel_s: 10, t_rel_end_s: 30 }),
+      event({ id: "c", label: "HTTP_DL", t_rel_s: null, t_rel_end_s: 5 }),
+    ]);
+    expect(tasks.map((task) => [task.id, task.start, task.end])).toEqual([
+      ["a", 10, 30],
+      ["b", 40, null],
+    ]);
+    expect(taskAt(tasks, 20)).toBe("HTTP_DL");
+    expect(taskAt(tasks, 40)).toBe(null);
+    expect(streamTimeAt(0.5, [100, 300])).toBe(200);
+    expect(streamTimeAt(-1, [100, 300])).toBe(100);
+    expect(streamTimeAt(9, [100, 300])).toBe(300);
   });
 
   it("places round axis graduations inside the window", () => {

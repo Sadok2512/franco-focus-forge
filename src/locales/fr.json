@@ -1812,6 +1812,12 @@
     }
   },
   "eventStream": {
+    "tasks": "Tâches",
+    "noTask": "Aucune tâche dans cette fenêtre",
+    "taskNoEnd": "fin non publiée",
+    "cursor": "Curseur de temps",
+    "cursorHint": "glisser pour se déplacer",
+    "cursorClear": "Effacer le curseur",
     "title": "Event Stream",
     "loading": "Chargement du flux d’événements…",
     "loadError": "Le flux d’événements n’a pas pu être chargé.",

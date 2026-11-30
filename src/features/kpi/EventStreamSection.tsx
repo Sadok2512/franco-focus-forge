@@ -1,18 +1,28 @@
-import { useMemo, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Table2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { getAllSignalingEvents, getSignaling } from "@/lib/api/client";
 import type { RfEvent } from "@/lib/api/signaling";
 import { provenStates, stateLabelKey } from "@/features/signaling/state-evidence";
+import { usePointSync } from "./point-sync";
 import {
   matchesRat,
   stateAt,
   streamEvents,
   streamExtent,
   streamPosition,
+  streamTasks,
   streamTicks,
+  streamTimeAt,
   streamWindow,
+  taskAt,
   type StreamCategory,
   type StreamInterval,
   type StreamRat,
@@ -97,6 +107,21 @@ export function EventStreamSection({
   const [windowKey, setWindowKey] = useState("all");
   const [tableVisible, setTableVisible] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Time cursor: a local reading aid. It issues no request and selects no point.
+  const [cursor, setCursor] = useState<number | null>(null);
+  const cursorLayer = useRef<HTMLDivElement>(null);
+  const pointSync = usePointSync();
+  const syncedTime =
+    pointSync.enabled &&
+    pointSync.selection?.projectId === projectId &&
+    pointSync.selection.captureId === captureId &&
+    typeof pointSync.selection.tRelS === "number"
+      ? pointSync.selection.tRelS
+      : null;
+  // With point sync on, the cursor follows the point selected in another panel.
+  useEffect(() => {
+    if (syncedTime !== null) setCursor(syncedTime);
+  }, [syncedTime]);
 
   const query = useQuery({
     queryKey: ["kpi-event-stream", projectId, captureId],
@@ -114,6 +139,11 @@ export function EventStreamSection({
     staleTime: 60_000,
   });
   const stateEvents = overview.data?.state_events;
+  // Tasks come from the same overview response (`task_events`): no extra request.
+  const tasks = useMemo(
+    () => streamTasks((overview.data?.task_events ?? []) as unknown as RfEvent[]),
+    [overview.data?.task_events],
+  );
 
   const model = useMemo(() => {
     const all = events ?? [];
@@ -169,6 +199,48 @@ export function EventStreamSection({
   const rrcNow = stateAt(rrc, extent[1] - 1e-6);
   const nrNow = stateAt(nr, extent[1] - 1e-6);
   const ticks = streamTicks(window);
+  const tasksInView = tasks.filter(
+    (task) => (task.end ?? task.start) >= window[0] && task.start <= window[1],
+  );
+  // The cursor as drawn: null when unset or outside the visible window.
+  const at = cursor !== null && cursor >= window[0] && cursor <= window[1] ? cursor : null;
+  const cursorStep = Math.max(0.001, (window[1] - window[0]) / 200);
+  const moveCursor = (clientX: number) => {
+    const box = cursorLayer.current?.getBoundingClientRect();
+    if (!box || box.width <= 0) return;
+    setCursor(streamTimeAt((clientX - box.left) / box.width, window));
+  };
+  // Scrubbing: the cursor follows the pointer, at most once per frame.
+  const startScrub = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const target = event.currentTarget;
+    target.setPointerCapture(event.pointerId);
+    moveCursor(event.clientX);
+    let frame = 0;
+    let latest = event.clientX;
+    const move = (moveEvent: PointerEvent) => {
+      latest = moveEvent.clientX;
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        moveCursor(latest);
+      });
+    };
+    const end = () => {
+      target.removeEventListener("pointermove", move);
+      target.removeEventListener("pointerup", end);
+      target.removeEventListener("pointercancel", end);
+      if (frame) cancelAnimationFrame(frame);
+      moveCursor(latest);
+    };
+    target.addEventListener("pointermove", move);
+    target.addEventListener("pointerup", end);
+    target.addEventListener("pointercancel", end);
+  };
+  // Last event at or before the cursor: marked in the table, never selected.
+  const cursorEventId =
+    at !== null ? (visible.filter((item) => item.t <= at).at(-1)?.event.id ?? null) : null;
 
   return (
     <section className="kpi-es" data-testid="kpi-event-stream-section">
@@ -231,67 +303,153 @@ export function EventStreamSection({
       </div>
 
       <div className="kpi-es-chart">
-        {rrc.length === 0 && nr.length === 0 ? (
-          <p role="status" className="kpi-es-nostate" data-testid="kpi-event-stream-no-state">
-            {t("eventStream.noState")}
+        <div className="kpi-es-plot">
+          {rrc.length === 0 && nr.length === 0 ? (
+            <p role="status" className="kpi-es-nostate" data-testid="kpi-event-stream-no-state">
+              {t("eventStream.noState")}
+            </p>
+          ) : (
+            <>
+              <StateTrack
+                title={t("eventStream.rrcTrack")}
+                subtitle={t("eventStream.rrcTrackHint")}
+                intervals={rrc}
+                window={window}
+                tone="rrc"
+                unknownLabel={t("eventStream.unknown")}
+              />
+              <StateTrack
+                title={t("eventStream.scgTrack")}
+                subtitle={t("eventStream.scgTrackHint")}
+                intervals={nr}
+                window={window}
+                tone="scg"
+                unknownLabel={t("eventStream.unknown")}
+              />
+            </>
+          )}
+          <div className="kpi-es-row is-events">
+            <div className="kpi-es-row-label">
+              <strong>{t("eventStream.events")}</strong>
+              <span>{t("eventStream.inView", { count: visible.length })}</span>
+            </div>
+            <div className="kpi-es-lane">
+              {ticks.map((tick) => (
+                <span
+                  key={tick}
+                  className="kpi-es-grid"
+                  style={{ left: `${streamPosition(tick, window)}%` }}
+                />
+              ))}
+              {visible.map((item) => (
+                <button
+                  key={item.event.id}
+                  type="button"
+                  className={`kpi-es-marker is-${item.category}${selectedId === item.event.id ? " is-selected" : ""}`}
+                  style={{ left: `${streamPosition(item.t, window)}%` }}
+                  title={`${item.event.label} · ${seconds(item.t)}`}
+                  aria-label={`${item.event.label} · ${seconds(item.t)}`}
+                  aria-pressed={selectedId === item.event.id}
+                  onClick={() => setSelectedId(item.event.id)}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="kpi-es-row" data-testid="kpi-event-stream-tasks">
+            <div className="kpi-es-row-label">
+              <strong>{t("eventStream.tasks")}</strong>
+              <span>{t("eventStream.inView", { count: tasksInView.length })}</span>
+            </div>
+            <div className="kpi-es-track is-tasks">
+              {tasksInView.map((task) => {
+                const left = streamPosition(task.start, window);
+                const right = task.end === null ? left : streamPosition(task.end, window);
+                return (
+                  <div
+                    key={task.id}
+                    className={`kpi-es-segment is-task${task.end === null ? " is-open" : ""}`}
+                    style={
+                      task.end === null
+                        ? { left: `${left}%` }
+                        : { left: `${left}%`, width: `${Math.max(0, right - left)}%` }
+                    }
+                    title={
+                      task.end === null
+                        ? `${task.label} · ${seconds(task.start)} · ${t("eventStream.taskNoEnd")}`
+                        : `${task.label} · ${seconds(task.start)} → ${seconds(task.end)}`
+                    }
+                  >
+                    {task.end !== null && <span>{task.label}</span>}
+                  </div>
+                );
+              })}
+              {tasksInView.length === 0 && (
+                <span className="kpi-es-track-empty">{t("eventStream.noTask")}</span>
+              )}
+            </div>
+          </div>
+          <div className="kpi-es-row">
+            <div className="kpi-es-row-label">
+              <span>{t("eventStream.cursorHint")}</span>
+            </div>
+            <div
+              className="kpi-es-axis is-scrub"
+              data-testid="kpi-event-stream-scrub"
+              onPointerDown={startScrub}
+            >
+              {ticks.map((tick) => (
+                <span key={tick} style={{ left: `${streamPosition(tick, window)}%` }}>
+                  {`${tick} s`}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="kpi-es-cursor-layer" ref={cursorLayer}>
+            {at !== null && (
+              <div
+                className="kpi-es-cursor"
+                style={{ left: `${streamPosition(at, window)}%` }}
+                role="slider"
+                tabIndex={0}
+                aria-label={t("eventStream.cursor")}
+                aria-valuemin={window[0]}
+                aria-valuemax={window[1]}
+                aria-valuenow={at}
+                aria-valuetext={seconds(at)}
+                data-testid="kpi-event-stream-cursor"
+                data-cursor-s={at}
+                onPointerDown={startScrub}
+                onKeyDown={(event) => {
+                  const direction =
+                    event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+                  if (!direction) return;
+                  event.preventDefault();
+                  const step = cursorStep * (event.shiftKey ? 10 : 1);
+                  setCursor(Math.max(window[0], Math.min(window[1], at + direction * step)));
+                }}
+              >
+                <span>{seconds(at)}</span>
+              </div>
+            )}
+          </div>
+        </div>
+        {at !== null && (
+          <p className="kpi-es-readout" data-testid="kpi-event-stream-readout">
+            <strong>{seconds(at)}</strong>
+            <span>
+              {t("eventStream.rrcTrack")}: {stateAt(rrc, at) ?? t("eventStream.unknown")}
+            </span>
+            <span>
+              {t("eventStream.scgTrack")}: {stateAt(nr, at) ?? t("eventStream.unknown")}
+            </span>
+            <span>
+              {t("eventStream.tasks")}: {taskAt(tasks, at) ?? "—"}
+            </span>
+            <button type="button" onClick={() => setCursor(null)}>
+              {t("eventStream.cursorClear")}
+            </button>
           </p>
-        ) : (
-          <>
-            <StateTrack
-              title={t("eventStream.rrcTrack")}
-              subtitle={t("eventStream.rrcTrackHint")}
-              intervals={rrc}
-              window={window}
-              tone="rrc"
-              unknownLabel={t("eventStream.unknown")}
-            />
-            <StateTrack
-              title={t("eventStream.scgTrack")}
-              subtitle={t("eventStream.scgTrackHint")}
-              intervals={nr}
-              window={window}
-              tone="scg"
-              unknownLabel={t("eventStream.unknown")}
-            />
-          </>
         )}
-        <div className="kpi-es-row is-events">
-          <div className="kpi-es-row-label">
-            <strong>{t("eventStream.events")}</strong>
-            <span>{t("eventStream.inView", { count: visible.length })}</span>
-          </div>
-          <div className="kpi-es-lane">
-            {ticks.map((tick) => (
-              <span
-                key={tick}
-                className="kpi-es-grid"
-                style={{ left: `${streamPosition(tick, window)}%` }}
-              />
-            ))}
-            {visible.map((item) => (
-              <button
-                key={item.event.id}
-                type="button"
-                className={`kpi-es-marker is-${item.category}${selectedId === item.event.id ? " is-selected" : ""}`}
-                style={{ left: `${streamPosition(item.t, window)}%` }}
-                title={`${item.event.label} · ${seconds(item.t)}`}
-                aria-label={`${item.event.label} · ${seconds(item.t)}`}
-                aria-pressed={selectedId === item.event.id}
-                onClick={() => setSelectedId(item.event.id)}
-              />
-            ))}
-          </div>
-        </div>
-        <div className="kpi-es-row">
-          <div className="kpi-es-row-label" />
-          <div className="kpi-es-axis">
-            {ticks.map((tick) => (
-              <span key={tick} style={{ left: `${streamPosition(tick, window)}%` }}>
-                {`${tick} s`}
-              </span>
-            ))}
-          </div>
-        </div>
         <div className="kpi-es-legend">
           {CATEGORIES.map((category) => (
             <span key={category}>
@@ -327,6 +485,7 @@ export function EventStreamSection({
                   <tr
                     key={item.event.id}
                     aria-selected={selectedId === item.event.id}
+                    data-at-cursor={cursorEventId === item.event.id ? "true" : undefined}
                     onClick={() => setSelectedId(item.event.id)}
                   >
                     <td className="num">{seconds(item.t)}</td>

@@ -1813,6 +1813,12 @@
     }
   },
   "eventStream": {
+    "tasks": "Tasks",
+    "noTask": "No task in this window",
+    "taskNoEnd": "end not published",
+    "cursor": "Time cursor",
+    "cursorHint": "drag to move in time",
+    "cursorClear": "Clear cursor",
     "title": "Event Stream",
     "loading": "Loading the event stream…",
     "loadError": "The event stream could not be loaded.",
