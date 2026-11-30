@@ -1,3 +1,10 @@
+## 1.153.3 (patch) — BC4 2026-11-30 — L3 Signaling (workspace KPI) : inspecteur sous la liste
+
+- Dans le panneau L3 Signaling d'un workspace KPI, l'inspecteur (Payload,
+  Paramètres, Call Flow) est placé sous la liste des messages au lieu d'être
+  à droite ; la séparation reste réglable à la souris. La page Signaling
+  garde sa disposition côte à côte.
+
 ## 1.153.2 (patch) — BC4 2026-11-30 — L3 Signaling : ajout d'une colonne métrique
 
 - Correctif : dans « Add a metric column », un clic sur une métrique ouvrait

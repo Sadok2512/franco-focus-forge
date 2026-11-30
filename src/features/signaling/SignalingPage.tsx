@@ -1128,7 +1128,9 @@ export function SignalingPage({
   const { t } = useTranslation();
   const pointSync = usePointSync();
   const workspaceStorageId = `${projectId}.${persistenceId ?? "standalone"}`;
-  const inspectionLayoutKey = `bc4.signaling.inspection-layout.v1.${projectId}.${persistenceId ?? "standalone"}`;
+  // v2: the embedded panel stacks the message list above the inspector, so a
+  // layout stored for the former side-by-side arrangement is not reused.
+  const inspectionLayoutKey = `bc4.signaling.inspection-layout.v2.${projectId}.${persistenceId ?? "standalone"}`;
   const messageFilterKey = `bc4.signaling.message-filter.v2.${workspaceStorageId}`;
   const messageColorKey = `bc4.signaling.message-colors.v1.${workspaceStorageId}`;
   const columnsStorageKey = `${COLUMNS_STORAGE_KEY}.${workspaceStorageId}`;
@@ -2332,10 +2334,11 @@ export function SignalingPage({
                 data-testid="signaling-inspection-panel"
               >
                 <Group
-                  orientation={narrow ? "vertical" : "horizontal"}
+                  orientation={embedded || narrow ? "vertical" : "horizontal"}
+                  data-stacked={embedded || narrow ? "true" : undefined}
                   id={
                     embedded
-                      ? `signaling-inspection-${persistenceId ?? "embedded"}`
+                      ? `signaling-inspection-v2-${persistenceId ?? "embedded"}`
                       : "signaling-inspection"
                   }
                   defaultLayout={inspectionLayout}
@@ -2348,7 +2351,11 @@ export function SignalingPage({
                     }
                   }}
                 >
-                  <Panel id="messages" defaultSize="70%" minSize={narrow ? 220 : "35%"}>
+                  <Panel
+                    id="messages"
+                    defaultSize={embedded ? "58%" : "70%"}
+                    minSize={embedded ? 140 : narrow ? 220 : "35%"}
+                  >
                     <section
                       className="sig-messages signaling-pane flex flex-col overflow-hidden rounded-lg border bg-card"
                       aria-label={t("sigTable.title")}
@@ -2910,7 +2917,11 @@ export function SignalingPage({
                     className="signaling-separator"
                     aria-label="Taille de la liste et du décodeur"
                   />
-                  <Panel id="details" defaultSize="30%" minSize={narrow ? 300 : 360}>
+                  <Panel
+                    id="details"
+                    defaultSize={embedded ? "42%" : "30%"}
+                    minSize={embedded ? 120 : narrow ? 300 : 360}
+                  >
                     <section
                       className="sig-inspector signaling-pane flex flex-col rounded-lg border bg-card text-xs"
                       aria-label="Inspecteur de message"
