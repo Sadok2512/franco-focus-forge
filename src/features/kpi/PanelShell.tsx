@@ -19,8 +19,8 @@ const MIN_PANEL_HEIGHT = 180;
 // only rejects a corrupt stored height (older builds could persist millions of
 // pixels); it is not a layout limit.
 export const MAX_PANEL_HEIGHT = 8000;
-const RESIZE_SCROLL_EDGE = 48;
-const RESIZE_SCROLL_STEP = 18;
+const RESIZE_SCROLL_EDGE = 36;
+const RESIZE_SCROLL_STEP = 9;
 
 export function clampPanelHeight(height: number): number {
   if (!Number.isFinite(height)) return MIN_PANEL_HEIGHT;
@@ -255,16 +255,20 @@ export function PanelShell({
             let latest: { x: number; y: number } | null = null;
             // Growing past the bottom of the screen: the workspace scrolls with
             // the pointer and the scrolled distance counts as drag distance.
+            // Only the distance scrolled by this gesture's own auto-scroll is
+            // counted. Reading the scroller's position instead made a panel at
+            // the bottom of the workspace collapse: shrinking it shortens the
+            // page, the browser pulls the scroll position back, and that pull
+            // was mistaken for more dragging.
             const scroller = verticalScroller(el);
-            const startScroll = scroller?.scrollTop ?? 0;
+            let autoScrolled = 0;
             e.preventDefault();
             el.classList.add("is-resizing");
             document.body.classList.add("kpi-panel-resizing");
             const apply = (x: number, y: number) => {
-              const scrolled = (scroller?.scrollTop ?? 0) - startScroll;
               const h = Math.max(
                 minHeight ?? 0,
-                clampPanelHeight(startH + y - startY + scrolled),
+                clampPanelHeight(startH + y - startY + autoScrolled),
               );
               el.style.height = `${h}px`;
               if (!fullRow && cols > 1 && columnWidth > 0) {
@@ -289,13 +293,25 @@ export function PanelShell({
               apply(latest.x, latest.y);
               // Held near the bottom edge: keep scrolling (and growing) without
               // needing further pointer movement.
-              if (scroller && latest.y > window.innerHeight - RESIZE_SCROLL_EDGE) {
+              // The bottom edge that matters is the scrolling area's own (the
+              // workspace sits above the tab bar), not only the window's.
+              const edge =
+                scroller && scroller !== document.scrollingElement
+                  ? Math.min(window.innerHeight, scroller.getBoundingClientRect().bottom)
+                  : window.innerHeight;
+              if (scroller && latest.y > edge - RESIZE_SCROLL_EDGE) {
+                // Grow first so the page has room to scroll, then follow it.
+                autoScrolled += RESIZE_SCROLL_STEP;
+                apply(latest.x, latest.y);
                 const before = scroller.scrollTop;
                 scroller.scrollTop = before + RESIZE_SCROLL_STEP;
-                if (scroller.scrollTop !== before) {
+                const moved = scroller.scrollTop - before;
+                if (moved !== RESIZE_SCROLL_STEP) {
+                  // The page did not scroll that far: count only what it did.
+                  autoScrolled += moved - RESIZE_SCROLL_STEP;
                   apply(latest.x, latest.y);
-                  frame = window.requestAnimationFrame(step);
                 }
+                if (moved > 0) frame = window.requestAnimationFrame(step);
               }
             };
             const onMove = (m: PointerEvent) => {

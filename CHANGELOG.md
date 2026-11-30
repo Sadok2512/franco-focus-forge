@@ -1,3 +1,12 @@
+## 1.153.5 (patch) — BC4 2026-11-30 — Redimensionnement des panneaux en bas du workspace
+
+- Correctif : réduire la hauteur d'un panneau situé en bas du workspace (cas
+  du L3 Signaling) le faisait s'effondrer à sa hauteur minimale. Le défilement
+  de la page provoqué par le rétrécissement était compté comme un déplacement
+  de la souris. Seul le défilement automatique du geste est désormais compté.
+- Le défilement automatique pendant l'agrandissement vers le bas de l'écran
+  est deux fois plus lent, pour garder la main sur la hauteur.
+
 ## 1.153.4 (patch) — BC4 2026-11-30 — L3 Signaling : hauteur du panneau
 
 - Le panneau L3 Signaling s'ouvre à 640 px (au lieu de 360) pour afficher la
