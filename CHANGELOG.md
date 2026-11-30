@@ -1,3 +1,9 @@
+## 1.153.6 (patch) — BC4 2026-11-30 — L3 Signaling (workspace KPI) : Call Flow à côté du Payload
+
+- Dans le panneau L3 Signaling d'un workspace KPI, le Call Flow est affiché en
+  permanence à droite du Payload / Paramètres au lieu d'être un onglet. La
+  page Signaling garde ses trois onglets.
+
 ## 1.153.5 (patch) — BC4 2026-11-30 — Redimensionnement des panneaux en bas du workspace
 
 - Correctif : réduire la hauteur d'un panneau situé en bas du workspace (cas

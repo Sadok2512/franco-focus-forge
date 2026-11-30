@@ -1439,3 +1439,37 @@ html:not(.dark) :is(.signaling-workspace, .signaling-workspace-embedded) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Embedded inspector: payload / parameters on the left, Call Flow always
+   visible on the right. */
+.sig-inspector-split {
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1.25fr) minmax(260px, 1fr);
+}
+.sig-inspector-main {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+.sig-inspector-flow {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  border-left: 1px solid var(--border);
+}
+.sig-inspector-flow > h4 {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--sig-table-text, var(--foreground));
+  font-size: 11px;
+  font-weight: 600;
+}
+.sig-inspector-flow > div {
+  padding: 8px 10px;
+}

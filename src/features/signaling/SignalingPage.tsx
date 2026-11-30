@@ -1726,6 +1726,13 @@ export function SignalingPage({
     !!range ||
     protocols.length !== layers.length;
   const inspectorTabs: InspectorTab[] = ["Payload", "Paramètres", "Call Flow"];
+  // Embedded (KPI workspace): the Call Flow is always shown beside the payload,
+  // so it is not a tab there.
+  const shownInspectorTabs = embedded
+    ? inspectorTabs.filter((name) => name !== "Call Flow")
+    : inspectorTabs;
+  const shownInspectorTab: InspectorTab =
+    embedded && inspectorTab === "Call Flow" ? "Payload" : inspectorTab;
   useEffect(() => {
     if (inspectorTab === "Hexadécimal" && details.data && !details.data.hex)
       setInspectorTab("Payload");
@@ -2980,17 +2987,18 @@ export function SignalingPage({
                           {t("sigTable.selectHint")}
                         </p>
                       ) : (
-                        <>
+                        <div className={embedded ? "sig-inspector-split" : "contents"}>
+                          <div className={embedded ? "sig-inspector-main" : "contents"}>
                           <div
                             role="tablist"
                             className="sig-tabs flex shrink-0 gap-1 border-b px-3"
                             data-testid="inspector-tabs"
                           >
-                            {inspectorTabs.map((name) => (
+                            {shownInspectorTabs.map((name) => (
                               <button
                                 role="tab"
                                 type="button"
-                                aria-selected={inspectorTab === name}
+                                aria-selected={shownInspectorTab === name}
                                 key={name}
                                 onClick={() => setInspectorTab(name)}
                                 data-testid={`inspector-tab-${name.toLowerCase().replace(/[^a-z]/g, "")}`}
@@ -3021,7 +3029,7 @@ export function SignalingPage({
                                     {t(`sigPayload.${payloadStatus(details.data)}`)}
                                   </span>
                                 </div>
-                                {inspectorTab === "Payload" ? (
+                                {shownInspectorTab === "Payload" ? (
                                   details.data.parameters.length ? (
                                     <div className="min-h-0 flex-1">
                                       <DecoderTree
@@ -3041,7 +3049,7 @@ export function SignalingPage({
                                       <DecodePanel projectId={projectId} captureId={capture} />
                                     </div>
                                   )
-                                ) : inspectorTab === "Hexadécimal" ? (
+                                ) : shownInspectorTab === "Hexadécimal" ? (
                                   <div className="min-h-0 flex-1 overflow-auto">
                                     <pre
                                       className="whitespace-pre-wrap break-all font-mono text-xs"
@@ -3050,7 +3058,7 @@ export function SignalingPage({
                                       {details.data.hex}
                                     </pre>
                                   </div>
-                                ) : inspectorTab === "Paramètres" ? (
+                                ) : shownInspectorTab === "Paramètres" ? (
                                   <div className="min-h-0 flex-1 overflow-auto">
                                     {details.data.parameters.length ? (
                                       <table
@@ -3089,7 +3097,7 @@ export function SignalingPage({
                                       </p>
                                     )}
                                   </div>
-                                ) : inspectorTab === "Call Flow" ? (
+                                ) : shownInspectorTab === "Call Flow" ? (
                                   <div className="min-h-0 flex-1 overflow-auto">
                                     <CallFlowPanel
                                       projectId={projectId}
@@ -3117,7 +3125,27 @@ export function SignalingPage({
                               </div>
                             )
                           )}
-                        </>
+                          </div>
+                          {embedded && (
+                            <aside
+                              className="sig-inspector-flow"
+                              aria-label="Call Flow"
+                              data-testid="inspector-callflow-side"
+                            >
+                              <h4>Call Flow</h4>
+                              <div className="min-h-0 flex-1 overflow-auto">
+                                <CallFlowPanel
+                                  projectId={projectId}
+                                  captureId={capture}
+                                  selected={selected}
+                                  procedures={listing.data?.procedures ?? []}
+                                  onSelect={chooseSeq}
+                                  seq={seq}
+                                />
+                              </div>
+                            </aside>
+                          )}
+                        </div>
                       )}
                     </section>
                   </Panel>
