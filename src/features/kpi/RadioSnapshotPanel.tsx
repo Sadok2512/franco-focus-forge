@@ -577,6 +577,23 @@ export function RadioSnapshotPanel({
                                     maximumFractionDigits: 1,
                                   })}
                                   {unit ? <small> {unit}</small> : null}
+                                  <span
+                                    className="rs-bar"
+                                    role="img"
+                                    aria-label={t("radioSnapshot.rangePosition")}
+                                  >
+                                    <span
+                                      style={{
+                                        width: `${snapshotBarPosition(value, defaultSnapshotThreshold(code))}%`,
+                                        backgroundColor: fresh
+                                          ? snapshotValueColor(
+                                              value,
+                                              defaultSnapshotThreshold(code),
+                                            )
+                                          : "#cbd5e1",
+                                      }}
+                                    />
+                                  </span>
                                 </>
                               )}
                             </td>

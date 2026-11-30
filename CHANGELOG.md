@@ -1,3 +1,9 @@
+## 1.152.1 (patch) — BC4 2026-11-30 — Radio Snapshot : barres de niveau
+
+- Blocs fixes LTE / NR : une barre de niveau colorée sous chaque valeur RSRP,
+  RSRQ et SINR (mêmes seuils et couleurs que les barres de « Mes métriques ») ;
+  barre grise quand l'échantillon est ancien.
+
 ## 1.152.0 (minor) — BC4 2026-11-30 — Passe UI/UX workspace, table de données, filtres L3, page projets
 
 - KPI Data Table : grille de données (menu ⋮ par colonne, tri de page,

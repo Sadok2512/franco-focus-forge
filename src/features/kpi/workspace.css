@@ -4421,3 +4421,25 @@ html.dark .rs-block > header {
 .rs-user-head strong {
   font-weight: 600;
 }
+
+/* Radio Snapshot fixed blocks: level bar under each RSRP / RSRQ / SINR value. */
+.rs-block tbody td.rs-value {
+  min-width: 96px;
+  height: 34px;
+  padding-top: 3px;
+  padding-bottom: 4px;
+  line-height: 1.25;
+}
+.rs-bar {
+  display: block;
+  height: 5px;
+  margin-top: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--muted-foreground) 16%, transparent);
+}
+.rs-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
