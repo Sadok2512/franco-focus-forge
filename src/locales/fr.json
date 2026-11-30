@@ -284,6 +284,8 @@
     "pinTime": "Garder Time épinglé à gauche"
   },
   "markers": {
+    "rowFlagOn": "Ligne marquée — cliquer pour retirer, clic droit pour les couleurs",
+    "rowFlagOff": "Marquer cette ligne (clic droit pour les couleurs)",
     "title": "Marqueurs",
     "add": "Ajouter un marqueur",
     "doubleClick": "Double-clic",

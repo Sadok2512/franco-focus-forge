@@ -2956,6 +2956,25 @@ function MetricTimePlot({
                 className="kpi-point-sync-line"
               />
             )}
+            {graphMarkers.map((marker) => (
+              <ReferenceLine
+                key={marker.id}
+                yAxisId="left"
+                x={marker.t}
+                stroke={marker.color}
+                strokeWidth={marker.id === selectedMarker ? 2.5 : 1.25}
+                strokeDasharray="4 3"
+                ifOverflow="hidden"
+                className="kpi-user-marker"
+                label={{
+                  value: marker.id === selectedMarker ? `● ${marker.id}` : marker.id,
+                  position: "insideTopLeft",
+                  fontSize: 10,
+                  fontWeight: 700,
+                  fill: marker.color,
+                }}
+              />
+            ))}
             {points.length > 50 ? (
               <Brush
                 dataKey="t_rel_s"

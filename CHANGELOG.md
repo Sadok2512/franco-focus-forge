@@ -1,3 +1,11 @@
+## 1.153.1 (patch) — BC4 2026-11-30 — Marqueurs : trait visible sur les graphes, drapeau de ligne
+
+- Correctif : les traits des marqueurs (M1, M2…) n'étaient dessinés que sur
+  les graphes de séries catégorielles ; ils le sont maintenant sur les
+  graphes numériques (cas courant).
+- KPI Data Table : un drapeau au début de chaque ligne (visible au survol)
+  marque ou démarque la ligne d'un clic, en plus du menu du clic droit.
+
 ## 1.153.0 (minor) — BC4 2026-11-30 — Marqueurs dans les graphes et lignes marquées
 
 - Graphes KPI : double-clic = marqueur vertical pointillé (M1, M2…, rouge par

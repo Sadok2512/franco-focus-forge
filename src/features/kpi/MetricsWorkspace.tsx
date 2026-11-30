@@ -3091,16 +3091,35 @@ export function MetricsWorkspace({
                                       style={gridTimeStyle}
                                       title={`seq ${r.seq_first}–${r.seq_last} · t_rel ${r.t_rel_s}s`}
                                     >
-                                      {rowMark && (
+                                      <button
+                                        type="button"
+                                        className={`kpi-row-flag${rowMark ? " is-marked" : ""}`}
+                                        style={rowMark ? { color: rowMark } : undefined}
+                                        aria-pressed={Boolean(rowMark)}
+                                        aria-label={translate(
+                                          rowMark ? "markers.removeRow" : "markers.markRow",
+                                        )}
+                                        title={translate(
+                                          rowMark ? "markers.rowFlagOn" : "markers.rowFlagOff",
+                                        )}
+                                        data-testid="grid-row-flag"
+                                        onClick={(event) => {
+                                          // Marks or unmarks this row; never selects it.
+                                          event.stopPropagation();
+                                          updateMarkerState((current) =>
+                                            rowMark
+                                              ? unmarkRow(current, rowKey)
+                                              : markRow(current, rowKey, current.nextColor),
+                                          );
+                                          setActiveMarkedRow(rowMark ? null : rowKey);
+                                        }}
+                                      >
                                         <Flag
                                           size={11}
-                                          className="kpi-row-flag"
-                                          style={{ color: rowMark }}
-                                          fill="currentColor"
-                                          aria-label={translate("markers.rowMarked")}
-                                          data-testid="grid-row-flag"
+                                          fill={rowMark ? "currentColor" : "none"}
+                                          aria-hidden="true"
                                         />
-                                      )}
+                                      </button>
                                       {r.time_local ?? r.time_label}
                                       {rowTimeMarkers.map((marker) => (
                                         <span

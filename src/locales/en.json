@@ -284,6 +284,8 @@
     "pinTime": "Keep Time pinned left"
   },
   "markers": {
+    "rowFlagOn": "Marked row — click to remove, right-click for colours",
+    "rowFlagOff": "Mark this row (right-click for colours)",
     "title": "Markers",
     "add": "Add marker",
     "doubleClick": "Double-click",
