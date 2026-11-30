@@ -1,3 +1,10 @@
+## 1.153.7 (patch) — BC4 2026-11-30 — Call Flow : diagramme même sans procédure
+
+- Quand le message sélectionné n'appartient à aucune procédure prouvée, le
+  Call Flow affiche le diagramme UE ↔ réseau des vrais messages UL/DL listés
+  autour de lui (12 avant, 12 après, page courante), avec la mention que ce
+  n'est pas une procédure. Avec une procédure prouvée, rien ne change.
+
 ## 1.153.6 (patch) — BC4 2026-11-30 — L3 Signaling (workspace KPI) : Call Flow à côté du Payload
 
 - Dans le panneau L3 Signaling d'un workspace KPI, le Call Flow est affiché en

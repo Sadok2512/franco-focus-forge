@@ -1001,6 +1001,11 @@
       "source": "Source"
     }
   },
+  "sigCallFlow": {
+    "nearbyTitle": "Messages around #{{seq}}",
+    "nearbyCount": "{{n}} UL/DL messages, list order",
+    "nearbyNote": "This message belongs to no proven procedure. The ladder shows the real UL/DL messages listed around it on the current page, in chronological order — it is not a procedure. Δt comes from the messages' own times."
+  },
   "sigFilters": {
     "showMessages": "Show the messages of {{family}}",
     "title": "Filters",

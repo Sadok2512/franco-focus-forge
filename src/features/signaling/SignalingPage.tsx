@@ -384,6 +384,18 @@ function DetailsPanel({
 // comme telle. » Ici j'affiche l'appartenance stricte ; la fenêtre
 // chronologique reste accessible via la liste principale et sera
 // ajoutée explicitement si demandé (pas d'invention).
+/** Messages drawn on each side of the selected one in the chronological ladder. */
+const CALLFLOW_NEARBY = 12;
+type CallFlowRow = {
+  seq: number;
+  t_rel_s: number | null;
+  direction: string | null;
+  layer?: string | undefined;
+  protocol?: string | undefined;
+  message_name: string;
+  size_bytes: number | null;
+};
+
 function CallFlowPanel({
   projectId,
   captureId,
@@ -412,7 +424,11 @@ function CallFlowPanel({
   }[];
   onSelect: (seq: number) => void;
   seq: number;
+  /** Rows of the list page on screen: used for the chronological ladder shown
+   * when the selected message belongs to no proven procedure. */
+  nearby?: CallFlowRow[] | undefined;
 }) {
+  const { t } = useTranslation();
   const procedureId = selected?.procedure_ids?.[0] ?? null;
   const procedure = procedures.find((p) => p.id === procedureId) ?? null;
   const technology = selected?.technology ?? procedure?.technology ?? null;
@@ -431,6 +447,51 @@ function CallFlowPanel({
   });
 
   if (!procedureId) {
+    // No proven procedure: draw the real UL/DL messages listed around this one,
+    // in list order, and say plainly that it is not a procedure.
+    const directed = (nearby ?? [])
+      .filter((row) => row.direction === "UL" || row.direction === "DL")
+      .sort((a, b) => a.seq - b.seq);
+    const at = directed.findIndex((row) => row.seq === seq);
+    const around =
+      at < 0 ? [] : directed.slice(Math.max(0, at - CALLFLOW_NEARBY), at + CALLFLOW_NEARBY + 1);
+    if (around.length > 1) {
+      return (
+        <div className="space-y-2 text-xs" data-testid="callflow-nearby">
+          <header className="flex flex-wrap items-center gap-2 border-b pb-2">
+            <span className="font-semibold">{t("sigCallFlow.nearbyTitle", { seq })}</span>
+            <span className="text-muted-foreground">
+              UE ↔ {peerLabel} · {t("sigCallFlow.nearbyCount", { n: around.length })}
+            </span>
+          </header>
+          <div className="grid gap-y-1 py-1" style={{ gridTemplateColumns: "60px 1fr 60px" }}>
+            <div className="pb-1 text-center font-semibold text-muted-foreground">UE</div>
+            <div></div>
+            <div className="pb-1 text-center font-semibold text-muted-foreground">{peerLabel}</div>
+            {around.map((row, index) => {
+              const previous = index > 0 ? around[index - 1] : null;
+              const dt =
+                previous && previous.t_rel_s != null && row.t_rel_s != null
+                  ? (row.t_rel_s - previous.t_rel_s) * 1000
+                  : null;
+              return (
+                <CallFlowArrow
+                  key={row.seq}
+                  row={row}
+                  peerLabel={peerLabel}
+                  dtMs={dt}
+                  selected={row.seq === seq}
+                  onSelect={onSelect}
+                />
+              );
+            })}
+          </div>
+          <footer className="border-t pt-2 text-[10px] text-muted-foreground">
+            {t("sigCallFlow.nearbyNote")}
+          </footer>
+        </div>
+      );
+    }
     return (
       <div className="rounded bg-muted p-3 text-xs" data-testid="callflow-no-procedure">
         <strong>Pas de procédure prouvée pour ce message.</strong>
@@ -3106,6 +3167,7 @@ export function SignalingPage({
                                       procedures={listing.data?.procedures ?? []}
                                       onSelect={chooseSeq}
                                       seq={seq}
+                                      nearby={listing.data?.rows}
                                     />
                                   </div>
                                 ) : (
@@ -3141,6 +3203,7 @@ export function SignalingPage({
                                   procedures={listing.data?.procedures ?? []}
                                   onSelect={chooseSeq}
                                   seq={seq}
+                                  nearby={listing.data?.rows}
                                 />
                               </div>
                             </aside>

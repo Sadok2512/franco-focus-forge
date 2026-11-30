@@ -1001,6 +1001,11 @@
       "source": "Source"
     }
   },
+  "sigCallFlow": {
+    "nearbyTitle": "Messages autour de #{{seq}}",
+    "nearbyCount": "{{n}} messages UL/DL, ordre de la liste",
+    "nearbyNote": "Ce message n'appartient à aucune procédure prouvée. Le diagramme montre les vrais messages UL/DL listés autour de lui sur la page courante, dans l'ordre chronologique — ce n'est pas une procédure. Les Δt viennent des temps des messages."
+  },
   "sigFilters": {
     "showMessages": "Afficher les messages de {{family}}",
     "title": "Filtres",
