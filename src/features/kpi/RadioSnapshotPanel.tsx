@@ -5,14 +5,20 @@ import { useTranslation } from "react-i18next";
 import { getMetricAnalysis } from "@/lib/api/client";
 import type { MetricInfo } from "@/lib/api/metrics-schemas";
 import type { KpiQueryFilters } from "@/lib/api/project-kpi-schemas";
-import {
-  DropdownMenuCheckboxItem,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { WorkspacePanelMenu } from "./WorkspacePanelMenu";
 import { MAP_METRIC_MIME, readMapMetric } from "./map-metric-drop";
 import { usePointSync } from "./point-sync";
+import {
+  CARRIER_FRESH_S,
+  CARRIER_MEASURES,
+  carrierFresh,
+  carrierLabel,
+  componentCarriers,
+  radioMode,
+  snapshotCarriers,
+  type SnapshotCarrier,
+} from "./radio-snapshot-carriers";
 
 export type SnapshotThreshold = {
   min: number;
@@ -284,18 +290,40 @@ export function RadioSnapshotPanel({
   // at the same sequences: a metric shows its last real sample at or before
   // the target sequence, and that sample's own sequence stays visible.
   const targetSeq = selectedPoint?.seq;
+  // Fixed LTE / NR blocks: serving carriers recognised from the API's metric
+  // names. They are always read and cannot be removed; the user's own list
+  // below holds every other metric.
+  const fixedCarriers = useMemo(
+    () =>
+      snapshotCarriers(
+        catalog.filter(snapshotMetricAvailable),
+        (code, fallback) => displayNames?.get(code) ?? fallback,
+      ),
+    [catalog, displayNames],
+  );
+  const fixedCodes = useMemo(
+    () =>
+      new Set(
+        fixedCarriers.flatMap((carrier) =>
+          CARRIER_MEASURES.flatMap((measure) => carrier.codes[measure] ?? []),
+        ),
+      ),
+    [fixedCarriers],
+  );
+  const userMetrics = configuration.metrics.filter((code) => !fixedCodes.has(code));
+  const queryCodes = unique([...fixedCodes, ...userMetrics]);
   const samples = useQuery({
     queryKey: [
       "radio-snapshot-samples",
       projectId,
       captureId,
       targetSeq ?? null,
-      configuration.metrics,
+      queryCodes,
       filters,
     ],
     queryFn: ({ signal }) =>
       Promise.all(
-        configuration.metrics.map(async (code) => {
+        queryCodes.map(async (code) => {
           const range = targetSeq == null ? {} : { from_seq: 0, to_seq: targetSeq };
           const first = await getMetricAnalysis(
             projectId,
@@ -334,7 +362,7 @@ export function RadioSnapshotPanel({
           return { code, row, column: last.columns.find((column) => column.code === code) };
         }),
       ),
-    enabled: configuration.metrics.length > 0,
+    enabled: queryCodes.length > 0,
     staleTime: 60_000,
     retry: false,
   });
@@ -347,21 +375,30 @@ export function RadioSnapshotPanel({
   const populatedRows = (samples.data ?? [])
     .flatMap((sample) => (sample.row ? [sample.row] : []))
     .sort((a, b) => b.seq_last - a.seq_last);
-  const systems = unique(populatedRows.map((row) => row.cell_system));
-  const cells = unique(populatedRows.map((row) => row.cell_label));
-  const serving = populatedRows.find((row) => row.cell_pci != null);
-  const anchors = unique(
-    populatedRows.map((row) => {
-      if (row.cell_system === "LTE") return `LTE (${row.cell_label ?? "PCell"})`;
-      if (row.cell_system === "NR") return `NR (${row.cell_label ?? "PSCell"})`;
-      return null;
-    }),
-  );
   const timeRow = populatedRows[0];
-  const loading = samples.isPending && configuration.metrics.length > 0;
+  const loading = samples.isPending && queryCodes.length > 0;
+  // Snapshot instant: the clicked point, else the newest sample read.
+  const targetTime =
+    selectedPoint?.tRelS ??
+    populatedRows.reduce<number | null>(
+      (latest, row) => (latest === null || row.t_rel_s > latest ? row.t_rel_s : latest),
+      null,
+    );
+  /** Newest sample row of a carrier: carries its PCI / ARFCN as published. */
+  const carrierRow = (carrier: SnapshotCarrier) =>
+    CARRIER_MEASURES.flatMap((measure) => {
+      const code = carrier.codes[measure];
+      const row = code ? sampleByCode.get(code)?.row : undefined;
+      return row ? [row] : [];
+    }).sort((a, b) => b.seq_last - a.seq_last)[0];
+  // A carrier is present when one of its samples is recent enough.
+  const present = fixedCarriers.filter((carrier) =>
+    carrierFresh(carrierRow(carrier)?.t_rel_s, targetTime),
+  );
+  const mode = radioMode(present);
   const error = samples.error;
   const choices = availableMetrics.filter((metric) => {
-    if (configuration.metrics.includes(metric.code)) return false;
+    if (configuration.metrics.includes(metric.code) || fixedCodes.has(metric.code)) return false;
     const query = metricSearch.trim().toLocaleLowerCase();
     return (
       !query ||
@@ -409,15 +446,12 @@ export function RadioSnapshotPanel({
           <DropdownMenuItem onSelect={() => setAddOpen(true)}>
             <Plus size={14} /> {t("radioSnapshot.addMetric")}
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setConfiguredMetric(configuration.metrics[0] ?? null)}>
+          <DropdownMenuItem
+            disabled={userMetrics.length === 0}
+            onSelect={() => setConfiguredMetric(userMetrics[0] ?? null)}
+          >
             <Settings2 size={14} /> {t("radioSnapshot.configure")}
           </DropdownMenuItem>
-          <DropdownMenuCheckboxItem
-            checked={configuration.showBadges}
-            onCheckedChange={(checked) => save({ ...configuration, showBadges: checked === true })}
-          >
-            {t("radioSnapshot.showBadges")}
-          </DropdownMenuCheckboxItem>
           <DropdownMenuItem
             onSelect={() => save(defaultSnapshotConfiguration(catalog, initialMetric))}
           >
@@ -430,28 +464,136 @@ export function RadioSnapshotPanel({
         </WorkspacePanelMenu>
       </header>
 
-      {configuration.showBadges && (
-        <div className="radio-snapshot-badges" data-testid="radio-snapshot-badges">
-          <span className="is-blue">
-            {t("radioSnapshot.servingCell")}:{" "}
-            {serving?.cell_pci != null ? `PCI ${serving.cell_pci}` : t("radioSnapshot.na")}
-          </span>
-          <span className="is-violet">
-            {t("radioSnapshot.tech")}:{" "}
-            {systems.length ? systems.join(" + ") : t("radioSnapshot.na")}
-          </span>
-          <span className="is-green" title={t("radioSnapshot.rrcUnavailableHint")}>
-            {t("radioSnapshot.rrcState")}: {t("radioSnapshot.na")}
-          </span>
-          <span className="is-blue">
-            {t("radioSnapshot.anchor")}:{" "}
-            {anchors.length ? anchors.join(" · ") : t("radioSnapshot.na")}
-          </span>
-          <span className="is-violet">
-            {t("radioSnapshot.cell")}: {cells.length ? cells.join(" · ") : t("radioSnapshot.na")}
-          </span>
-        </div>
-      )}
+      <div className="rs-mode" data-testid="radio-snapshot-mode" data-mode={mode ?? "unknown"}>
+        <span>{t("radioSnapshot.mode")}</span>
+        <strong title={t("radioSnapshot.modeHint", { seconds: CARRIER_FRESH_S })}>
+          {mode ? t(`radioSnapshot.modes.${mode}`) : t("radioSnapshot.na")}
+        </strong>
+      </div>
+      {(["LTE", "NR"] as const).map((tech) => {
+        const rows = fixedCarriers.filter((carrier) => carrier.tech === tech);
+        const active = present.filter((carrier) => carrier.tech === tech);
+        const carriersOn = componentCarriers(present, tech);
+        return (
+          <section
+            key={tech}
+            className="rs-block"
+            data-testid={`radio-snapshot-block-${tech}`}
+            data-carriers={carriersOn}
+          >
+            <header>
+              <strong>{tech}</strong>
+              <span>
+                {t("radioSnapshot.caMode")}:{" "}
+                <b>
+                  {carriersOn === 0
+                    ? t("radioSnapshot.na")
+                    : carriersOn === 1
+                      ? t("radioSnapshot.caNone")
+                      : t("radioSnapshot.caCarriers", { n: carriersOn })}
+                </b>
+              </span>
+              <span className="rs-block-config">
+                {t("radioSnapshot.caConfig")}:{" "}
+                <b>
+                  {active.length
+                    ? active
+                        .map((carrier) => {
+                          const arfcn = carrierRow(carrier)?.cell_arfcn;
+                          return `${carrierLabel(carrier.id)}${arfcn != null ? ` ${arfcn}` : ""}`;
+                        })
+                        .join(" + ")
+                    : t("radioSnapshot.na")}
+                </b>
+              </span>
+            </header>
+            {rows.length === 0 ? (
+              <p className="rs-block-empty">{t("radioSnapshot.noCarrier", { tech })}</p>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    <th>{t("radioSnapshot.carrier")}</th>
+                    <th>PCI</th>
+                    <th>ARFCN</th>
+                    <th>RSRP</th>
+                    <th>RSRQ</th>
+                    <th>SINR</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((carrier) => {
+                    const identity = carrierRow(carrier);
+                    const on = present.includes(carrier);
+                    return (
+                      <tr
+                        key={carrier.id}
+                        className={on ? "" : "is-absent"}
+                        data-testid={`radio-snapshot-carrier-${tech}-${carrier.id}`}
+                        data-present={on ? "true" : "false"}
+                      >
+                        <th scope="row">{carrierLabel(carrier.id)}</th>
+                        <td>{identity?.cell_pci ?? "—"}</td>
+                        <td>{identity?.cell_arfcn ?? "—"}</td>
+                        {CARRIER_MEASURES.map((measure) => {
+                          const code = carrier.codes[measure];
+                          const row = code ? sampleByCode.get(code)?.row : undefined;
+                          const raw = code ? row?.values[code] : undefined;
+                          const value =
+                            typeof raw === "number" && Number.isFinite(raw) ? raw : null;
+                          const fresh = carrierFresh(row?.t_rel_s, targetTime);
+                          const unit = code
+                            ? (columns.get(code)?.unit ?? metricByCode.get(code)?.unit ?? "")
+                            : "";
+                          return (
+                            <td
+                              key={measure}
+                              className={`rs-value${value != null && !fresh ? " is-stale" : ""}`}
+                              data-snapshot-code={code}
+                              data-sample-seq={row?.seq_last}
+                              title={
+                                row
+                                  ? t("radioSnapshot.sampleAt", {
+                                      seq: row.seq_last,
+                                      time: row.time_local ?? row.time_label,
+                                    })
+                                  : undefined
+                              }
+                            >
+                              {value == null || !code ? (
+                                t("radioSnapshot.na")
+                              ) : (
+                                <>
+                                  <i
+                                    aria-hidden="true"
+                                    style={{
+                                      backgroundColor: fresh
+                                        ? snapshotValueColor(value, defaultSnapshotThreshold(code))
+                                        : "#cbd5e1",
+                                    }}
+                                  />
+                                  {value.toLocaleString(undefined, {
+                                    minimumFractionDigits: 1,
+                                    maximumFractionDigits: 1,
+                                  })}
+                                  {unit ? <small> {unit}</small> : null}
+                                </>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </section>
+        );
+      })}
+      <div className="rs-user-head">
+        <strong>{t("radioSnapshot.userMetrics")}</strong>
+      </div>
 
       {addOpen && (
         <section className="radio-snapshot-picker" data-testid="radio-snapshot-picker">
@@ -497,12 +639,9 @@ export function RadioSnapshotPanel({
           {t("radioSnapshot.loading")}
         </p>
       )}
-      {!loading && !error && configuration.metrics.length === 0 && (
-        <p className="radio-snapshot-state">{t("radioSnapshot.empty")}</p>
-      )}
-      {!error && configuration.metrics.length > 0 && (
+      {!error && userMetrics.length > 0 && (
         <div className="radio-snapshot-metrics" aria-busy={loading}>
-          {configuration.metrics.map((code) => {
+          {userMetrics.map((code) => {
             const info = metricByCode.get(code);
             const column = columns.get(code);
             const row = sampleByCode.get(code)?.row;

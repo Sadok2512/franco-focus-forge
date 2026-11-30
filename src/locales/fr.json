@@ -1740,6 +1740,20 @@
     "saveHint": "Enregistre les graphes, cartes et tableau actuels avec leurs réglages."
   },
   "radioSnapshot": {
+    "mode": "Technologie",
+    "modeHint": "Lu sur les porteuses de service ayant un échantillon réel au plus {{seconds}} s avant cet instant.",
+    "modes": {
+      "LTE": "LTE seul",
+      "NSA": "NSA (EN-DC)",
+      "SA": "SA (NR autonome)"
+    },
+    "caMode": "CA",
+    "caNone": "Pas de CA (1 CC)",
+    "caCarriers": "{{n}} CC",
+    "caConfig": "Config",
+    "carrier": "Porteuse",
+    "noCarrier": "Aucune métrique de service {{tech}} dans ce projet.",
+    "userMetrics": "Mes métriques",
     "title": "Radio Snapshot",
     "menuLabel": "Radio Snapshot",
     "panelMenu": "Menu Radio Snapshot",

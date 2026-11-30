@@ -4299,3 +4299,125 @@ html:not(.dark) .kpi-card-header p {
 .kpi-grid-color-actions button:disabled {
   opacity: 0.45;
 }
+
+/* Radio Snapshot — fixed LTE / NR blocks (cannot be removed) above the user's
+   own metric list. */
+.rs-mode {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+.rs-mode strong {
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.rs-block {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.rs-block > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bc4-header-bg, #f8fafc);
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+html.dark .rs-block > header {
+  background: color-mix(in oklab, var(--muted) 60%, var(--card));
+}
+.rs-block > header strong {
+  min-width: 30px;
+  color: var(--bc4-blue, #1565d8);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.rs-block > header b {
+  color: var(--foreground);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.rs-block-config {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rs-block-empty {
+  margin: 0;
+  padding: 7px 10px;
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+}
+.rs-block table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.rs-block thead th {
+  height: 22px;
+  padding: 0 10px;
+  color: var(--muted-foreground);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-align: right;
+}
+.rs-block thead th:first-child,
+.rs-block tbody th {
+  text-align: left;
+}
+.rs-block tbody th,
+.rs-block tbody td {
+  height: 26px;
+  padding: 0 10px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  text-align: right;
+  white-space: nowrap;
+}
+.rs-block tbody th {
+  font-weight: 600;
+}
+.rs-block tbody tr.is-absent th {
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+.rs-value {
+  font-weight: 600;
+}
+.rs-value i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+.rs-value small {
+  color: var(--muted-foreground);
+  font-size: 10.5px;
+  font-weight: 400;
+}
+.rs-value.is-stale {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+.rs-user-head {
+  margin-top: 2px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.rs-user-head strong {
+  font-weight: 600;
+}

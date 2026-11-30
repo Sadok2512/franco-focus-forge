@@ -1741,6 +1741,20 @@
     "saveHint": "Saves the current graphs, maps and table with their settings."
   },
   "radioSnapshot": {
+    "mode": "Technology",
+    "modeHint": "Read from the serving carriers with a real sample at most {{seconds}} s before this instant.",
+    "modes": {
+      "LTE": "LTE only",
+      "NSA": "NSA (EN-DC)",
+      "SA": "SA (NR standalone)"
+    },
+    "caMode": "CA",
+    "caNone": "No CA (1 CC)",
+    "caCarriers": "{{n}} CC",
+    "caConfig": "Config",
+    "carrier": "Carrier",
+    "noCarrier": "No {{tech}} serving metric in this project.",
+    "userMetrics": "My metrics",
     "title": "Radio Snapshot",
     "menuLabel": "Radio Snapshot",
     "panelMenu": "Radio Snapshot menu",
