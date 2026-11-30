@@ -8,10 +8,11 @@ import { loadLayout } from "@/features/kpi/panel-layout";
 describe("panel drag-to-move control", () => {
   beforeEach(() => localStorage.clear());
 
-  it("clamps a runaway persisted Timeline height back inside the viewport", () => {
-    expect(clampPanelHeight(33_554_416, 1_000)).toBe(720);
-    expect(clampPanelHeight(120, 1_000)).toBe(180);
-    expect(clampPanelHeight(420, 1_000)).toBe(420);
+  it("rejects a runaway persisted height but lets a panel exceed the viewport", () => {
+    expect(clampPanelHeight(33_554_416)).toBe(8000);
+    expect(clampPanelHeight(120)).toBe(180);
+    expect(clampPanelHeight(420)).toBe(420);
+    expect(clampPanelHeight(2_400)).toBe(2_400);
   });
 
   it("renders a common drag handle on a graph panel", () => {

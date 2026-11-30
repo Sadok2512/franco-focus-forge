@@ -220,6 +220,7 @@
     }
   },
   "dataGrid": {
+    "allRows": "Tout",
     "title": "Table de données KPI",
     "rows": "{{total}} lignes",
     "kpis": "{{shown}} KPI",

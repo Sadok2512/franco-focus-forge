@@ -3966,3 +3966,28 @@ body.kpi-grid-resizing {
 .kpi-grid-danger svg {
   color: #b91c1c !important;
 }
+
+/* KPI Data Table as a regular panel: moved by its grip and resized by its
+   corner like graphs and maps. The card is as wide as its columns (never wider
+   than its grid span) so no blank area trails the last column. */
+.kpi-panel-shell:has(> .kpi-metrics-table-body) {
+  width: fit-content;
+  max-width: 100%;
+  justify-self: start;
+  border: 1px solid var(--border);
+  background: var(--card);
+  overflow: hidden;
+}
+.kpi-panel-shell > .kpi-metrics-table-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 0;
+}
+.kpi-panel-shell[data-sized="true"] > .kpi-metrics-table-body .kpi-table-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+.kpi-panel-shell > .kpi-metrics-table-body .kpi-metrics-table-pager {
+  padding-right: 24px;
+}

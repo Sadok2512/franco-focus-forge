@@ -15,13 +15,25 @@ export const MapPanelWidthContext = createContext<{
 import { useTranslation } from "react-i18next";
 
 const MIN_PANEL_HEIGHT = 180;
-// Reserve the application header, KPI controls and the fixed Workspace bar so
-// the bottom-right resize handle never lands underneath another control.
-const PANEL_VIEWPORT_MARGIN = 280;
+// A panel may be taller than the viewport (the workspace scrolls). The ceiling
+// only rejects a corrupt stored height (older builds could persist millions of
+// pixels); it is not a layout limit.
+export const MAX_PANEL_HEIGHT = 8000;
+const RESIZE_SCROLL_EDGE = 48;
+const RESIZE_SCROLL_STEP = 18;
 
-export function clampPanelHeight(height: number, viewportHeight: number): number {
-  const maximum = Math.max(MIN_PANEL_HEIGHT, viewportHeight - PANEL_VIEWPORT_MARGIN);
-  return Math.max(MIN_PANEL_HEIGHT, Math.min(Math.round(height), maximum));
+export function clampPanelHeight(height: number): number {
+  if (!Number.isFinite(height)) return MIN_PANEL_HEIGHT;
+  return Math.max(MIN_PANEL_HEIGHT, Math.min(Math.round(height), MAX_PANEL_HEIGHT));
+}
+
+/** Nearest ancestor that scrolls vertically, else the page itself. */
+function verticalScroller(element: HTMLElement): HTMLElement | null {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const overflow = window.getComputedStyle(node).overflowY;
+    if (overflow === "auto" || overflow === "scroll") return node;
+  }
+  return (document.scrollingElement as HTMLElement | null) ?? null;
 }
 
 import { effectivePanelSpan, panelColumns, sunkPanelOrder } from "./workspace-grid";
@@ -51,7 +63,7 @@ export function PanelShell({
   natural: number;
   defaultTitle: string;
   fullRow?: boolean;
-  defaultSpan?: PanelSpan;
+  defaultSpan?: PanelSpan | "full";
   defaultHeight?: number;
   perRow?: 1 | 2 | 3;
   onDuplicate?: (() => void) | undefined;
@@ -81,13 +93,10 @@ export function PanelShell({
   );
   const collapsed = !!s.collapsed[id];
   const storedHeight = s.height[id] ?? defaultHeight;
-  const viewportHeight = typeof window === "undefined" ? 1080 : window.innerHeight;
-  const height =
-    storedHeight === undefined ? undefined : clampPanelHeight(storedHeight, viewportHeight);
+  const height = storedHeight === undefined ? undefined : clampPanelHeight(storedHeight);
   // Older Timeline builds could persist a runaway height (tens of millions
-  // of pixels). Normalise it once so the resize handle returns inside the
-  // viewport instead of leaving an apparently empty, impossible-to-resize
-  // panel on every reload.
+  // of pixels). Normalise it once so the panel does not stay an apparently
+  // empty, impossible-to-resize block on every reload.
   useEffect(() => {
     if (storedHeight === undefined || height === undefined || storedHeight === height) return;
     update((previous) => ({
@@ -103,6 +112,7 @@ export function PanelShell({
       className={`kpi-panel-shell kpi-panel-enter${dragging ? " is-dragging" : ""}${collapsed ? " is-collapsed" : ""}`}
       data-panel-id={id}
       data-testid={`panel-${id}`}
+      data-sized={!collapsed && height ? "true" : undefined}
       style={{
         order: sunkPanelOrder(!!fullRow, panelOrder(s, id, natural)),
         gridColumn: fullRow ? "1 / -1" : `span ${panelColumns(span, cols)}`,
@@ -227,11 +237,16 @@ export function PanelShell({
             const previousColumn = el.style.gridColumn;
             let frame = 0;
             let latest: { x: number; y: number } | null = null;
+            // Growing past the bottom of the screen: the workspace scrolls with
+            // the pointer and the scrolled distance counts as drag distance.
+            const scroller = verticalScroller(el);
+            const startScroll = scroller?.scrollTop ?? 0;
             e.preventDefault();
             el.classList.add("is-resizing");
             document.body.classList.add("kpi-panel-resizing");
             const apply = (x: number, y: number) => {
-              const h = clampPanelHeight(startH + y - startY, window.innerHeight);
+              const scrolled = (scroller?.scrollTop ?? 0) - startScroll;
+              const h = clampPanelHeight(startH + y - startY + scrolled);
               el.style.height = `${h}px`;
               if (!fullRow && cols > 1 && columnWidth > 0) {
                 const requestedWidth = startRect.width + x - startX;
@@ -249,13 +264,24 @@ export function PanelShell({
             };
             // One layout pass per animation frame: pointermove can fire several
             // times per frame, and every pass makes the charts re-measure.
+            const step = () => {
+              frame = 0;
+              if (!latest) return;
+              apply(latest.x, latest.y);
+              // Held near the bottom edge: keep scrolling (and growing) without
+              // needing further pointer movement.
+              if (scroller && latest.y > window.innerHeight - RESIZE_SCROLL_EDGE) {
+                const before = scroller.scrollTop;
+                scroller.scrollTop = before + RESIZE_SCROLL_STEP;
+                if (scroller.scrollTop !== before) {
+                  apply(latest.x, latest.y);
+                  frame = window.requestAnimationFrame(step);
+                }
+              }
+            };
             const onMove = (m: PointerEvent) => {
               latest = { x: m.clientX, y: m.clientY };
-              if (frame) return;
-              frame = window.requestAnimationFrame(() => {
-                frame = 0;
-                if (latest) apply(latest.x, latest.y);
-              });
+              if (!frame) frame = window.requestAnimationFrame(step);
             };
             const finish = () => {
               window.removeEventListener("pointermove", onMove);

@@ -58,14 +58,18 @@ describe("measurements table position", () => {
       </QueryClientProvider>,
     );
     const table = await screen.findByTestId("metrics-table-panel");
-    const workspace = table.parentElement;
-    expect(Number(table.style.order)).toBe(TABLE_PANEL_ORDER);
+    // The table is a regular panel: below the graphs until the user moves it.
+    const shell = table.closest<HTMLElement>(".kpi-panel-shell");
+    expect(shell).not.toBeNull();
+    const workspace = shell!.parentElement;
+    expect(Number(shell!.style.order)).toBeGreaterThanOrEqual(TABLE_PANEL_ORDER);
     const cards = Array.from(
       document.querySelectorAll<HTMLElement>('[data-panel-id^="legacy:"]'),
     );
     expect(cards).toHaveLength(2);
     for (const card of cards) {
       expect(card.style.gridColumn).toBe("span 1");
+      expect(Number(card.style.order)).toBeLessThan(Number(shell!.style.order));
     }
     await removeTable();
     expect(screen.queryByTestId("metrics-table-panel")).toBeNull();

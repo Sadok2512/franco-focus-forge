@@ -167,6 +167,10 @@ function fmtLatLng(v: number | null | undefined): string {
   return v == null ? "" : v.toFixed(6);
 }
 const GRID_COLUMN_MIME = "application/x-bc4-table-column";
+// "All": the largest page the table API accepts (page_size ≤ 5000). A longer
+// capture still pages, and the pager keeps saying so.
+const ALL_ROWS_PAGE_SIZE = 5000;
+type TablePageSize = 25 | 50 | 100 | typeof ALL_ROWS_PAGE_SIZE;
 const COLORS = ["#60a5fa", "#34d399", "#fbbf24", "#c084fc", "#fb7185", "#22d3ee", "#fb923c"];
 function metricClassRange(item: MetricClass): string {
   if (item.min === -Infinity && item.max === Infinity) return "all";
@@ -1608,7 +1612,7 @@ export function MetricsWorkspace({
     onCardPanelCountChange?.(cardPanels.length);
   }, [cardPanels.length, onCardPanelCountChange]);
   const [search, setSearch] = useState("");
-  const [pageSize, setPageSize] = useState<25 | 50 | 100>(25);
+  const [pageSize, setPageSize] = useState<TablePageSize>(25);
   const [page, setPage] = useState(1);
   const [cellPciFilter, setCellPciFilter] = useState("");
   const [cellArfcnFilter, setCellArfcnFilter] = useState("");
@@ -2643,420 +2647,457 @@ export function MetricsWorkspace({
             )}
             {data.rows.length > 0 &&
               (view === "table" ? (
-                <div
-                  className="kpi-data-table kpi-metrics-table-body kpi-panel-enter relative"
-                  data-testid="metrics-table-panel"
-                  aria-busy={refreshing}
-                  ref={tablePanelRef}
-                  style={{ order: TABLE_PANEL_ORDER }}
+                <PanelShell
+                  workspaceId={_workspaceId ?? "metrics"}
+                  id={`metrics-table${panelIdSuffix}`}
+                  natural={TABLE_PANEL_ORDER}
+                  defaultTitle={translate("dataGrid.title")}
+                  defaultSpan="full"
+                  bare
                 >
-                  {refreshing && (
-                    <div className="kpi-panel-veil" data-testid="metrics-table-refreshing">
-                      <span className="kpi-measurements-refresh-label" role="status">
-                        {translate("metrics.eb724a908f1f")}
-                      </span>
+                  {() => (
+                    <div
+                      className="kpi-data-table kpi-metrics-table-body relative"
+                      data-testid="metrics-table-panel"
+                      aria-busy={refreshing}
+                      ref={tablePanelRef}
+                    >
+                      {refreshing && (
+                        <div className="kpi-panel-veil" data-testid="metrics-table-refreshing">
+                          <span className="kpi-measurements-refresh-label" role="status">
+                            {translate("metrics.eb724a908f1f")}
+                          </span>
+                          <div
+                            className="kpi-measurements-progress kpi-measurements-progress-overlay"
+                            role="progressbar"
+                            aria-label={translate("metrics.eb724a908f1f")}
+                          >
+                            <span />
+                          </div>
+                        </div>
+                      )}
                       <div
-                        className="kpi-measurements-progress kpi-measurements-progress-overlay"
-                        role="progressbar"
-                        aria-label={translate("metrics.eb724a908f1f")}
+                        className="kpi-metrics-table-head kpi-grid-toolbar"
+                        data-testid="grid-toolbar"
                       >
-                        <span />
+                        <div className="kpi-grid-title">
+                          <Table2 size={15} aria-hidden="true" />
+                          <strong>{translate("dataGrid.title")}</strong>
+                          <small data-testid="grid-counts">
+                            {translate("dataGrid.rows", {
+                              total: (data.total_rows ?? data.rows.length).toLocaleString(
+                                gridLocale,
+                              ),
+                            })}
+                            {" · "}
+                            {translate("dataGrid.kpis", { shown: gridArranged.visible.length })}
+                          </small>
+                        </div>
+                        <div className="kpi-grid-tools">
+                          <ColumnManager
+                            codes={gridCodes}
+                            labelOf={gridLabel}
+                            layout={tableLayout}
+                            update={updateTableLayout}
+                          />
+                          <TableSettings layout={tableLayout} update={updateTableLayout} />
+                          <WorkspacePanelMenu label={translate("panel.actions")}>
+                            {(
+                              [
+                                "time_local",
+                                "cell",
+                                "time_utc",
+                                "task",
+                                "lat",
+                                "lon",
+                              ] as LeanColumn[]
+                            ).map((column) => (
+                              <DropdownMenuCheckboxItem
+                                key={column}
+                                checked={visibleLeanColumns.has(column)}
+                                onSelect={(event) => event.preventDefault()}
+                                onCheckedChange={() => toggleLeanColumn(column)}
+                              >
+                                <Columns3 size={14} /> {translate(`metrics.tableColumns.${column}`)}
+                              </DropdownMenuCheckboxItem>
+                            ))}
+                            <DropdownMenuSeparator />
+                            <div
+                              className="grid grid-cols-2 gap-2 px-2 py-1.5"
+                              onKeyDown={(event) => event.stopPropagation()}
+                            >
+                              <label className="text-[10px] text-muted-foreground">
+                                {translate("metrics.cellFilters.pci")}
+                                <input
+                                  className="mt-1 w-full rounded border bg-background px-1.5 py-1 text-xs text-foreground"
+                                  inputMode="numeric"
+                                  value={cellPciFilter}
+                                  onChange={(event) =>
+                                    setCellPciFilter(event.target.value.replace(/\D/g, ""))
+                                  }
+                                  onClick={(event) => event.stopPropagation()}
+                                  data-testid="metrics-cell-pci-filter"
+                                />
+                              </label>
+                              <label className="text-[10px] text-muted-foreground">
+                                {translate("metrics.cellFilters.arfcn")}
+                                <input
+                                  className="mt-1 w-full rounded border bg-background px-1.5 py-1 text-xs text-foreground"
+                                  inputMode="numeric"
+                                  value={cellArfcnFilter}
+                                  onChange={(event) =>
+                                    setCellArfcnFilter(event.target.value.replace(/\D/g, ""))
+                                  }
+                                  onClick={(event) => event.stopPropagation()}
+                                  data-testid="metrics-cell-arfcn-filter"
+                                />
+                              </label>
+                            </div>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              data-testid="metrics-table-export"
+                              disabled={!data.csv}
+                              onSelect={() =>
+                                downloadCsv(
+                                  canonicalizeMetricsCsv(
+                                    data.csv,
+                                    data.columns,
+                                    metricDisplayNames,
+                                  ),
+                                  `metrics_${data.capture_id}`,
+                                )
+                              }
+                            >
+                              <Download size={14} /> {translate("panel.export_csv")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              data-testid="metrics-table-fullscreen"
+                              onSelect={() => void tablePanelRef.current?.requestFullscreen?.()}
+                            >
+                              <Maximize2 size={14} /> {translate("panel.fullscreen")}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              data-testid="metrics-table-remove"
+                              onSelect={closeTablePanel}
+                            >
+                              <X size={14} /> {translate("panel.remove")}
+                            </DropdownMenuItem>
+                          </WorkspacePanelMenu>
+                        </div>
+                      </div>
+                      <div className="kpi-table-scroll">
+                        <table>
+                          <thead>
+                            <tr>
+                              {visibleLeanColumns.has("time_local") && (
+                                <th
+                                  className={`col-time${gridTimeSticky ? " is-pinned is-pinned-left" : ""}`}
+                                  data-col={TIME_COLUMN}
+                                  style={gridTimeStyle}
+                                >
+                                  {translate("metrics.tableColumns.time_local")}
+                                  <small className="block">
+                                    {captureDate ?? "—"} · hh:mm:ss.sss
+                                  </small>
+                                  {gridResizeHandle(TIME_COLUMN)}
+                                </th>
+                              )}
+                              {gridArranged.left.map(gridHeaderCell)}
+                              {visibleLeanColumns.has("cell") && (
+                                <th
+                                  className="col-cell"
+                                  data-col={CELL_COLUMN}
+                                  style={gridCellStyle}
+                                >
+                                  {translate("metrics.tableColumns.cell")}
+                                  {gridResizeHandle(CELL_COLUMN)}
+                                </th>
+                              )}
+                              {visibleLeanColumns.has("time_utc") && (
+                                <th className="col-time">
+                                  {translate("metrics.tableColumns.time_utc")}
+                                  <small className="block">
+                                    {captureDate ?? "—"}
+                                    {data.utc_offset_min != null
+                                      ? ` · UTC${data.utc_offset_min >= 0 ? "+" : "−"}${Math.abs(data.utc_offset_min / 60)}h`
+                                      : " · offset —"}
+                                  </small>
+                                </th>
+                              )}
+                              {visibleLeanColumns.has("lat") && (
+                                <th className="col-geo numeric">
+                                  {translate("metrics.tableColumns.lat")}
+                                  <small className="block">°</small>
+                                </th>
+                              )}
+                              {visibleLeanColumns.has("lon") && (
+                                <th className="col-geo numeric">
+                                  {translate("metrics.tableColumns.lon")}
+                                  <small className="block">°</small>
+                                </th>
+                              )}
+                              {visibleLeanColumns.has("task") && (
+                                <th
+                                  className="col-task"
+                                  title="CMDREQ → CMDCOMP par (capture_id, seq ≤)"
+                                >
+                                  {translate("metrics.tableColumns.task")}
+                                  <small className="block">name [index]</small>
+                                </th>
+                              )}
+                              {gridArranged.center.map(gridHeaderCell)}
+                              {gridArranged.right.map(gridHeaderCell)}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {gridRows.map((r, rowIndex) => {
+                              const rowReason = reasonLabel(r.reason);
+                              const cellOf = (row: typeof r) =>
+                                cellSummary([
+                                  row.cell_label ?? data.columns[0]?.cell_label,
+                                  row.cell_system ?? data.columns[0]?.cell_system,
+                                  row.cell_pci != null ? `PCI ${row.cell_pci}` : null,
+                                  row.cell_arfcn != null ? `ARFCN ${row.cell_arfcn}` : null,
+                                ]);
+                              const cellText = cellOf(r);
+                              const previousRow = rowIndex > 0 ? gridRows[rowIndex - 1] : undefined;
+                              // The cell is written on every row; a repeat is muted so a
+                              // serving-cell change stands out without any ditto mark.
+                              const cellRepeated =
+                                previousRow !== undefined && cellOf(previousRow) === cellText;
+                              const cellChanged = previousRow !== undefined && !cellRepeated;
+                              const utcMissing = r.time_utc == null;
+                              const utcTooltip =
+                                utcMissing && rowReason
+                                  ? rowReason
+                                  : `seq ${r.seq_first}–${r.seq_last} · t_rel ${r.t_rel_s}s`;
+                              const gpsTooltip =
+                                r.lat == null
+                                  ? (rowReason ?? "—")
+                                  : r.gps_source === "previous_fix" && r.gps_age_s != null
+                                    ? `previous fix · Δt ${r.gps_age_s.toFixed(1)}s`
+                                    : "exact fix";
+                              const rowEvents = eventsAt(activeEvents.active, captureId, r.t_rel_s);
+                              const hit = rowEvents[0];
+                              const rowSelected =
+                                pointSync.enabled &&
+                                pointMatchesRange(
+                                  pointSync.selection,
+                                  projectId,
+                                  captureId,
+                                  r.seq_first,
+                                  r.seq_last,
+                                  r.t_rel_s,
+                                );
+                              const gridValueCell = (code: string) => {
+                                const c = gridColumnByCode.get(code);
+                                if (!c) return null;
+                                const shape = columnShape(data.rows, code);
+                                const cellValue = r.values[code];
+                                const numeric =
+                                  typeof cellValue === "number" && Number.isFinite(cellValue);
+                                return (
+                                  <td
+                                    className={`numeric${shape.empty ? " is-empty" : ""}${cellValue == null ? " is-missing" : ""}${gridPinClass(code)}`}
+                                    key={code}
+                                    data-col={code}
+                                    style={gridStyles.get(code)}
+                                    title={`n = ${r.counts[code] ?? "—"}${numeric ? ` · ${String(cellValue)}` : ""}`}
+                                  >
+                                    {c.kind === "event"
+                                      ? cellValue === 1
+                                        ? "1"
+                                        : ""
+                                      : cellValue == null
+                                        ? "—"
+                                        : numeric
+                                          ? formatFixed(
+                                              cellValue as number,
+                                              tableLayout.precision === "original"
+                                                ? shape.digits
+                                                : tableLayout.precision,
+                                              gridLocale,
+                                            )
+                                          : fmt(cellValue)}
+                                  </td>
+                                );
+                              };
+                              return (
+                                <tr
+                                  key={`${r.seq_first}:${r.cell_arfcn ?? ""}:${r.cell_pci ?? ""}`}
+                                  data-second={r.second}
+                                  data-event-active={
+                                    hit ? rowEvents.map((e) => e.id).join(" ") : undefined
+                                  }
+                                  title={
+                                    hit ? rowEvents.map((e) => e.label).join(" · ") : undefined
+                                  }
+                                  aria-selected={rowSelected}
+                                  data-point-selected={rowSelected ? "true" : undefined}
+                                  data-seq-first={r.seq_first}
+                                  data-seq-last={r.seq_last}
+                                  onClick={() => {
+                                    if (!pointSync.enabled) return;
+                                    if (rowSelected) {
+                                      pointSync.select(null);
+                                      return;
+                                    }
+                                    pointSync.select({
+                                      projectId,
+                                      workspaceId: _workspaceId ?? "metrics",
+                                      captureId,
+                                      seq: r.seq_first,
+                                      seqLast: r.seq_last,
+                                      tRelS: r.t_rel_s,
+                                      ...(r.lat != null ? { lat: r.lat } : {}),
+                                      ...(r.lon != null ? { lng: r.lon } : {}),
+                                      source: "table",
+                                    });
+                                  }}
+                                  style={
+                                    hit && !rowSelected
+                                      ? {
+                                          boxShadow: `inset 3px 0 0 ${hit.color}`,
+                                          background: `color-mix(in srgb, ${hit.color} 9%, transparent)`,
+                                        }
+                                      : undefined
+                                  }
+                                >
+                                  {visibleLeanColumns.has("time_local") && (
+                                    <td
+                                      className={`col-time font-mono text-[11px]${gridTimeSticky ? " is-pinned is-pinned-left" : ""}`}
+                                      data-col={TIME_COLUMN}
+                                      style={gridTimeStyle}
+                                      title={`seq ${r.seq_first}–${r.seq_last} · t_rel ${r.t_rel_s}s`}
+                                    >
+                                      {r.time_local ?? r.time_label}
+                                    </td>
+                                  )}
+                                  {gridArranged.left.map(gridValueCell)}
+                                  {visibleLeanColumns.has("cell") && (
+                                    <td
+                                      className={`col-cell${cellRepeated ? " is-repeat" : ""}${cellChanged ? " is-change" : ""}`}
+                                      title={cellText ?? undefined}
+                                      data-col={CELL_COLUMN}
+                                      style={gridCellStyle}
+                                      data-cell-changed={cellChanged ? "true" : undefined}
+                                    >
+                                      {cellText ?? "—"}
+                                    </td>
+                                  )}
+                                  {visibleLeanColumns.has("time_utc") && (
+                                    <td
+                                      className={`col-time font-mono text-[11px] ${utcMissing ? "text-muted-foreground opacity-60" : ""}`}
+                                      title={utcTooltip}
+                                    >
+                                      {r.time_utc ?? "—"}
+                                    </td>
+                                  )}
+                                  {visibleLeanColumns.has("lat") && (
+                                    <td
+                                      className={`col-geo numeric font-mono text-[11px] ${r.lat == null ? "text-muted-foreground opacity-60" : ""}`}
+                                      title={gpsTooltip}
+                                    >
+                                      {r.lat == null ? "—" : fmtLatLng(r.lat)}
+                                    </td>
+                                  )}
+                                  {visibleLeanColumns.has("lon") && (
+                                    <td
+                                      className={`col-geo numeric font-mono text-[11px] ${r.lon == null ? "text-muted-foreground opacity-60" : ""}`}
+                                      title={gpsTooltip}
+                                    >
+                                      {r.lon == null ? "—" : fmtLatLng(r.lon)}
+                                    </td>
+                                  )}
+                                  {visibleLeanColumns.has("task") && (
+                                    <td
+                                      className={`col-task font-mono text-[11px] ${r.task_name == null ? "text-muted-foreground opacity-60" : ""}`}
+                                      title={
+                                        r.task_name == null
+                                          ? "hors tâche"
+                                          : `CMDREQ seq ≤ ${r.seq_last}`
+                                      }
+                                    >
+                                      {r.task_name == null
+                                        ? "—"
+                                        : r.task_index != null
+                                          ? `${r.task_name} [${r.task_index}]`
+                                          : r.task_name}
+                                    </td>
+                                  )}
+                                  {gridArranged.center.map(gridValueCell)}
+                                  {gridArranged.right.map(gridValueCell)}
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                      {/* V3 §8 : pagination 25/50/100 + "Showing X-Y of N rows" */}
+                      <div className="kpi-metrics-table-pager" data-testid="metrics-table-pager">
+                        <label>
+                          Rows per page
+                          <select
+                            value={pageSize}
+                            onChange={(e) => {
+                              setPageSize(Number(e.target.value) as TablePageSize);
+                              setPage(1);
+                            }}
+                          >
+                            <option value={25}>25</option>
+                            <option value={50}>50</option>
+                            <option value={100}>100</option>
+                            <option value={ALL_ROWS_PAGE_SIZE}>
+                              {translate("dataGrid.allRows")}
+                            </option>
+                          </select>
+                        </label>
+                        <span>
+                          {translate("metrics.tableShowing", {
+                            from: Math.min(
+                              (page - 1) * pageSize + 1,
+                              data.total_rows ?? data.rows.length,
+                            ),
+                            to: Math.min(page * pageSize, data.total_rows ?? data.rows.length),
+                            total: data.total_rows ?? data.rows.length,
+                          })}
+                        </span>
+                        <span className="kpi-grid-status" data-testid="grid-status">
+                          {translate("dataGrid.kpisShown", {
+                            shown: gridArranged.visible.length,
+                            total: gridCodes.length,
+                          })}
+                          {gridArranged.hidden.length + gridArranged.removed.length > 0 &&
+                            ` · ${translate("dataGrid.hiddenColumns", {
+                              hidden: gridArranged.hidden.length + gridArranged.removed.length,
+                            })}`}
+                          {tableLayout.sort &&
+                            gridCodes.includes(tableLayout.sort.code) &&
+                            ` · ${translate("dataGrid.sortedPage", {
+                              column: gridLabel(tableLayout.sort.code),
+                            })}`}
+                        </span>
+                        <span className="pager-nav">
+                          <button
+                            className="kpi-button"
+                            disabled={page <= 1}
+                            onClick={() => setPage((p) => Math.max(1, p - 1))}
+                          >
+                            Prev
+                          </button>
+                          <button
+                            className="kpi-button"
+                            disabled={page >= data.total_pages}
+                            onClick={() => setPage((p) => p + 1)}
+                          >
+                            Next
+                          </button>
+                        </span>
                       </div>
                     </div>
                   )}
-                  <div
-                    className="kpi-metrics-table-head kpi-grid-toolbar"
-                    data-testid="grid-toolbar"
-                  >
-                    <div className="kpi-grid-title">
-                      <Table2 size={15} aria-hidden="true" />
-                      <strong>{translate("dataGrid.title")}</strong>
-                      <small data-testid="grid-counts">
-                        {translate("dataGrid.rows", {
-                          total: (data.total_rows ?? data.rows.length).toLocaleString(gridLocale),
-                        })}
-                        {" · "}
-                        {translate("dataGrid.kpis", { shown: gridArranged.visible.length })}
-                      </small>
-                    </div>
-                    <div className="kpi-grid-tools">
-                      <ColumnManager
-                        codes={gridCodes}
-                        labelOf={gridLabel}
-                        layout={tableLayout}
-                        update={updateTableLayout}
-                      />
-                      <TableSettings layout={tableLayout} update={updateTableLayout} />
-                      <WorkspacePanelMenu label={translate("panel.actions")}>
-                        {(
-                          ["time_local", "cell", "time_utc", "task", "lat", "lon"] as LeanColumn[]
-                        ).map((column) => (
-                          <DropdownMenuCheckboxItem
-                            key={column}
-                            checked={visibleLeanColumns.has(column)}
-                            onSelect={(event) => event.preventDefault()}
-                            onCheckedChange={() => toggleLeanColumn(column)}
-                          >
-                            <Columns3 size={14} /> {translate(`metrics.tableColumns.${column}`)}
-                          </DropdownMenuCheckboxItem>
-                        ))}
-                        <DropdownMenuSeparator />
-                        <div
-                          className="grid grid-cols-2 gap-2 px-2 py-1.5"
-                          onKeyDown={(event) => event.stopPropagation()}
-                        >
-                          <label className="text-[10px] text-muted-foreground">
-                            {translate("metrics.cellFilters.pci")}
-                            <input
-                              className="mt-1 w-full rounded border bg-background px-1.5 py-1 text-xs text-foreground"
-                              inputMode="numeric"
-                              value={cellPciFilter}
-                              onChange={(event) =>
-                                setCellPciFilter(event.target.value.replace(/\D/g, ""))
-                              }
-                              onClick={(event) => event.stopPropagation()}
-                              data-testid="metrics-cell-pci-filter"
-                            />
-                          </label>
-                          <label className="text-[10px] text-muted-foreground">
-                            {translate("metrics.cellFilters.arfcn")}
-                            <input
-                              className="mt-1 w-full rounded border bg-background px-1.5 py-1 text-xs text-foreground"
-                              inputMode="numeric"
-                              value={cellArfcnFilter}
-                              onChange={(event) =>
-                                setCellArfcnFilter(event.target.value.replace(/\D/g, ""))
-                              }
-                              onClick={(event) => event.stopPropagation()}
-                              data-testid="metrics-cell-arfcn-filter"
-                            />
-                          </label>
-                        </div>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          data-testid="metrics-table-export"
-                          disabled={!data.csv}
-                          onSelect={() =>
-                            downloadCsv(
-                              canonicalizeMetricsCsv(data.csv, data.columns, metricDisplayNames),
-                              `metrics_${data.capture_id}`,
-                            )
-                          }
-                        >
-                          <Download size={14} /> {translate("panel.export_csv")}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          data-testid="metrics-table-fullscreen"
-                          onSelect={() => void tablePanelRef.current?.requestFullscreen?.()}
-                        >
-                          <Maximize2 size={14} /> {translate("panel.fullscreen")}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          data-testid="metrics-table-remove"
-                          onSelect={closeTablePanel}
-                        >
-                          <X size={14} /> {translate("panel.remove")}
-                        </DropdownMenuItem>
-                      </WorkspacePanelMenu>
-                    </div>
-                  </div>
-                  <div className="kpi-table-scroll">
-                    <table>
-                      <thead>
-                        <tr>
-                          {visibleLeanColumns.has("time_local") && (
-                            <th
-                              className={`col-time${gridTimeSticky ? " is-pinned is-pinned-left" : ""}`}
-                              data-col={TIME_COLUMN}
-                              style={gridTimeStyle}
-                            >
-                              {translate("metrics.tableColumns.time_local")}
-                              <small className="block">{captureDate ?? "—"} · hh:mm:ss.sss</small>
-                              {gridResizeHandle(TIME_COLUMN)}
-                            </th>
-                          )}
-                          {gridArranged.left.map(gridHeaderCell)}
-                          {visibleLeanColumns.has("cell") && (
-                            <th className="col-cell" data-col={CELL_COLUMN} style={gridCellStyle}>
-                              {translate("metrics.tableColumns.cell")}
-                              {gridResizeHandle(CELL_COLUMN)}
-                            </th>
-                          )}
-                          {visibleLeanColumns.has("time_utc") && (
-                            <th className="col-time">
-                              {translate("metrics.tableColumns.time_utc")}
-                              <small className="block">
-                                {captureDate ?? "—"}
-                                {data.utc_offset_min != null
-                                  ? ` · UTC${data.utc_offset_min >= 0 ? "+" : "−"}${Math.abs(data.utc_offset_min / 60)}h`
-                                  : " · offset —"}
-                              </small>
-                            </th>
-                          )}
-                          {visibleLeanColumns.has("lat") && (
-                            <th className="col-geo numeric">
-                              {translate("metrics.tableColumns.lat")}
-                              <small className="block">°</small>
-                            </th>
-                          )}
-                          {visibleLeanColumns.has("lon") && (
-                            <th className="col-geo numeric">
-                              {translate("metrics.tableColumns.lon")}
-                              <small className="block">°</small>
-                            </th>
-                          )}
-                          {visibleLeanColumns.has("task") && (
-                            <th
-                              className="col-task"
-                              title="CMDREQ → CMDCOMP par (capture_id, seq ≤)"
-                            >
-                              {translate("metrics.tableColumns.task")}
-                              <small className="block">name [index]</small>
-                            </th>
-                          )}
-                          {gridArranged.center.map(gridHeaderCell)}
-                          {gridArranged.right.map(gridHeaderCell)}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {gridRows.map((r, rowIndex) => {
-                          const rowReason = reasonLabel(r.reason);
-                          const cellOf = (row: typeof r) =>
-                            cellSummary([
-                              row.cell_label ?? data.columns[0]?.cell_label,
-                              row.cell_system ?? data.columns[0]?.cell_system,
-                              row.cell_pci != null ? `PCI ${row.cell_pci}` : null,
-                              row.cell_arfcn != null ? `ARFCN ${row.cell_arfcn}` : null,
-                            ]);
-                          const cellText = cellOf(r);
-                          const previousRow = rowIndex > 0 ? gridRows[rowIndex - 1] : undefined;
-                          // The cell is written on every row; a repeat is muted so a
-                          // serving-cell change stands out without any ditto mark.
-                          const cellRepeated =
-                            previousRow !== undefined && cellOf(previousRow) === cellText;
-                          const cellChanged = previousRow !== undefined && !cellRepeated;
-                          const utcMissing = r.time_utc == null;
-                          const utcTooltip =
-                            utcMissing && rowReason
-                              ? rowReason
-                              : `seq ${r.seq_first}–${r.seq_last} · t_rel ${r.t_rel_s}s`;
-                          const gpsTooltip =
-                            r.lat == null
-                              ? (rowReason ?? "—")
-                              : r.gps_source === "previous_fix" && r.gps_age_s != null
-                                ? `previous fix · Δt ${r.gps_age_s.toFixed(1)}s`
-                                : "exact fix";
-                          const rowEvents = eventsAt(activeEvents.active, captureId, r.t_rel_s);
-                          const hit = rowEvents[0];
-                          const rowSelected =
-                            pointSync.enabled &&
-                            pointMatchesRange(
-                              pointSync.selection,
-                              projectId,
-                              captureId,
-                              r.seq_first,
-                              r.seq_last,
-                              r.t_rel_s,
-                            );
-                          const gridValueCell = (code: string) => {
-                            const c = gridColumnByCode.get(code);
-                            if (!c) return null;
-                            const shape = columnShape(data.rows, code);
-                            const cellValue = r.values[code];
-                            const numeric =
-                              typeof cellValue === "number" && Number.isFinite(cellValue);
-                            return (
-                              <td
-                                className={`numeric${shape.empty ? " is-empty" : ""}${cellValue == null ? " is-missing" : ""}${gridPinClass(code)}`}
-                                key={code}
-                                data-col={code}
-                                style={gridStyles.get(code)}
-                                title={`n = ${r.counts[code] ?? "—"}${numeric ? ` · ${String(cellValue)}` : ""}`}
-                              >
-                                {c.kind === "event"
-                                  ? cellValue === 1
-                                    ? "1"
-                                    : ""
-                                  : cellValue == null
-                                    ? "—"
-                                    : numeric
-                                      ? formatFixed(
-                                          cellValue as number,
-                                          tableLayout.precision === "original"
-                                            ? shape.digits
-                                            : tableLayout.precision,
-                                          gridLocale,
-                                        )
-                                      : fmt(cellValue)}
-                              </td>
-                            );
-                          };
-                          return (
-                            <tr
-                              key={`${r.seq_first}:${r.cell_arfcn ?? ""}:${r.cell_pci ?? ""}`}
-                              data-second={r.second}
-                              data-event-active={
-                                hit ? rowEvents.map((e) => e.id).join(" ") : undefined
-                              }
-                              title={hit ? rowEvents.map((e) => e.label).join(" · ") : undefined}
-                              aria-selected={rowSelected}
-                              data-point-selected={rowSelected ? "true" : undefined}
-                              data-seq-first={r.seq_first}
-                              data-seq-last={r.seq_last}
-                              onClick={() => {
-                                if (!pointSync.enabled) return;
-                                if (rowSelected) {
-                                  pointSync.select(null);
-                                  return;
-                                }
-                                pointSync.select({
-                                  projectId,
-                                  workspaceId: _workspaceId ?? "metrics",
-                                  captureId,
-                                  seq: r.seq_first,
-                                  seqLast: r.seq_last,
-                                  tRelS: r.t_rel_s,
-                                  ...(r.lat != null ? { lat: r.lat } : {}),
-                                  ...(r.lon != null ? { lng: r.lon } : {}),
-                                  source: "table",
-                                });
-                              }}
-                              style={
-                                hit && !rowSelected
-                                  ? {
-                                      boxShadow: `inset 3px 0 0 ${hit.color}`,
-                                      background: `color-mix(in srgb, ${hit.color} 9%, transparent)`,
-                                    }
-                                  : undefined
-                              }
-                            >
-                              {visibleLeanColumns.has("time_local") && (
-                                <td
-                                  className={`col-time font-mono text-[11px]${gridTimeSticky ? " is-pinned is-pinned-left" : ""}`}
-                                  data-col={TIME_COLUMN}
-                                  style={gridTimeStyle}
-                                  title={`seq ${r.seq_first}–${r.seq_last} · t_rel ${r.t_rel_s}s`}
-                                >
-                                  {r.time_local ?? r.time_label}
-                                </td>
-                              )}
-                              {gridArranged.left.map(gridValueCell)}
-                              {visibleLeanColumns.has("cell") && (
-                                <td
-                                  className={`col-cell${cellRepeated ? " is-repeat" : ""}${cellChanged ? " is-change" : ""}`}
-                                  title={cellText ?? undefined}
-                                  data-col={CELL_COLUMN}
-                                  style={gridCellStyle}
-                                  data-cell-changed={cellChanged ? "true" : undefined}
-                                >
-                                  {cellText ?? "—"}
-                                </td>
-                              )}
-                              {visibleLeanColumns.has("time_utc") && (
-                                <td
-                                  className={`col-time font-mono text-[11px] ${utcMissing ? "text-muted-foreground opacity-60" : ""}`}
-                                  title={utcTooltip}
-                                >
-                                  {r.time_utc ?? "—"}
-                                </td>
-                              )}
-                              {visibleLeanColumns.has("lat") && (
-                                <td
-                                  className={`col-geo numeric font-mono text-[11px] ${r.lat == null ? "text-muted-foreground opacity-60" : ""}`}
-                                  title={gpsTooltip}
-                                >
-                                  {r.lat == null ? "—" : fmtLatLng(r.lat)}
-                                </td>
-                              )}
-                              {visibleLeanColumns.has("lon") && (
-                                <td
-                                  className={`col-geo numeric font-mono text-[11px] ${r.lon == null ? "text-muted-foreground opacity-60" : ""}`}
-                                  title={gpsTooltip}
-                                >
-                                  {r.lon == null ? "—" : fmtLatLng(r.lon)}
-                                </td>
-                              )}
-                              {visibleLeanColumns.has("task") && (
-                                <td
-                                  className={`col-task font-mono text-[11px] ${r.task_name == null ? "text-muted-foreground opacity-60" : ""}`}
-                                  title={
-                                    r.task_name == null
-                                      ? "hors tâche"
-                                      : `CMDREQ seq ≤ ${r.seq_last}`
-                                  }
-                                >
-                                  {r.task_name == null
-                                    ? "—"
-                                    : r.task_index != null
-                                      ? `${r.task_name} [${r.task_index}]`
-                                      : r.task_name}
-                                </td>
-                              )}
-                              {gridArranged.center.map(gridValueCell)}
-                              {gridArranged.right.map(gridValueCell)}
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                  {/* V3 §8 : pagination 25/50/100 + "Showing X-Y of N rows" */}
-                  <div className="kpi-metrics-table-pager" data-testid="metrics-table-pager">
-                    <label>
-                      Rows per page
-                      <select
-                        value={pageSize}
-                        onChange={(e) => {
-                          setPageSize(Number(e.target.value) as 25 | 50 | 100);
-                          setPage(1);
-                        }}
-                      >
-                        <option value={25}>25</option>
-                        <option value={50}>50</option>
-                        <option value={100}>100</option>
-                      </select>
-                    </label>
-                    <span>
-                      {translate("metrics.tableShowing", {
-                        from: Math.min((page - 1) * pageSize + 1, data.total_rows ?? data.rows.length),
-                        to: Math.min(page * pageSize, data.total_rows ?? data.rows.length),
-                        total: data.total_rows ?? data.rows.length,
-                      })}
-                    </span>
-                    <span className="kpi-grid-status" data-testid="grid-status">
-                      {translate("dataGrid.kpisShown", {
-                        shown: gridArranged.visible.length,
-                        total: gridCodes.length,
-                      })}
-                      {gridArranged.hidden.length + gridArranged.removed.length > 0 &&
-                        ` · ${translate("dataGrid.hiddenColumns", {
-                          hidden: gridArranged.hidden.length + gridArranged.removed.length,
-                        })}`}
-                      {tableLayout.sort &&
-                        gridCodes.includes(tableLayout.sort.code) &&
-                        ` · ${translate("dataGrid.sortedPage", {
-                          column: gridLabel(tableLayout.sort.code),
-                        })}`}
-                    </span>
-                    <span className="pager-nav">
-                      <button
-                        className="kpi-button"
-                        disabled={page <= 1}
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      >
-                        Prev
-                      </button>
-                      <button
-                        className="kpi-button"
-                        disabled={page >= data.total_pages}
-                        onClick={() => setPage((p) => p + 1)}
-                      >
-                        Next
-                      </button>
-                    </span>
-                  </div>
-                </div>
+                </PanelShell>
               ) : view === "map" ? (
                 <MetricMap
                   data={data as unknown as MetricMapData}
