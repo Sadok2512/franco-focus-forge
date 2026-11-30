@@ -175,6 +175,22 @@ describe("message filter families", () => {
     expect(keys(off)).toEqual([types[3]!.key]);
   });
 
+  it("restores one child as a partial family after switching the family off from all", () => {
+    const all: MessageFilterState = { categories: null, names: null, preset: "all" };
+    const off = toggleFamily(types, all, "UL_CCCH", false);
+    expect(familyCheckState(types, off, "UL_CCCH")).toBe(false);
+    expect(keys(off)).not.toContain(types[0]!.key);
+    expect(keys(off)).not.toContain(types[1]!.key);
+    const one = toggleFamilyName(types, off, "UL_CCCH", "RRCConnectionRequest", true);
+    expect(familyCheckState(types, one, "UL_CCCH")).toBe("indeterminate");
+    expect(familyNameChecked(types, one, "UL_CCCH", "RRCConnectionRequest")).toBe(true);
+    expect(familyNameChecked(types, one, "UL_CCCH", "RRCConnectionReestablishmentRequest")).toBe(
+      false,
+    );
+    expect(keys(one)).toContain(types[0]!.key);
+    expect(keys(one)).not.toContain(types[1]!.key);
+  });
+
   it("switches a single message off inside an active family", () => {
     const all: MessageFilterState = { categories: null, names: null, preset: "all" };
     const next = toggleFamilyName(types, all, "UL_CCCH", "RRCConnectionRequest", false);
