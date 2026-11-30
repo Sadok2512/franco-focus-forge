@@ -35,3 +35,7 @@ No hardcoded UI strings: use `t('key')`. Add each new key to both `src/locales/e
 ## Subdirectory rules
 Subdirectories have their own `AGENTS.md` to read before changing files there: `src/features/signaling/`, `src/features/kpi/`, `src/features/dictionary/`, `src/features/assistant/`.
 - AI features call Lovable AI Gateway only from server code (`src/lib/ai/*.server.ts` behind `createServerFn` in `*.functions.ts`); the RSRP diagnosis sends only app-observed status plus technician-entered metadata and the prompt forbids inventing values.
+
+## Version
+The header shows `package.json` `version` (`src/lib/version.ts`). Raise it in every pushed change set — patch for a fix or visual tweak, minor for a feature — and add the matching entry at the top of `CHANGELOG.md`, so the user can tell from the header which build is deployed.
+

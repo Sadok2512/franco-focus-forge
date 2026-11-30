@@ -1,3 +1,20 @@
+## 1.152.0 (minor) — BC4 2026-11-30 — Passe UI/UX workspace, table de données, filtres L3, page projets
+
+- KPI Data Table : grille de données (menu ⋮ par colonne, tri de page,
+  déplacement, épinglage, redimensionnement, masquage / retrait local, noms
+  lisibles, décimales, règles de couleur par colonne, pagination « Tout »),
+  panneau déplaçable et redimensionnable comme les graphes.
+- Panneaux : hauteur sans limite d'écran (défilement pendant le
+  redimensionnement), jetons de design `--bc4-*`.
+- Graphes : noms lisibles, légende toujours sous le graphique et le slider,
+  nuage X-Y affiné.
+- Event Stream : ligne Tâches et curseur de temps.
+- L3 Signaling : couches en multi-sélection, messages listés sous chaque
+  famille du filtre.
+- Radio Snapshot : blocs fixes LTE / NR (porteuses, CA), liste « Mes
+  métriques » libre, pastilles supprimées.
+- Page « Mes projets » : passe UI compacte (aucun changement fonctionnel).
+
 ## 1.151.0 (minor) — BC4 2026-11-28 — Arbre Métriques = registre Vega RB (Agent BC1)
 
 - L'onglet Métriques construit son arbre depuis `GET /metrics/registry`
