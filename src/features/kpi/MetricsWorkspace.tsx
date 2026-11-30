@@ -2680,7 +2680,31 @@ export function MetricsWorkspace({
                         className="kpi-metrics-table-head kpi-grid-toolbar"
                         data-testid="grid-toolbar"
                       >
-                        <div className="kpi-grid-title">
+                        <div
+                          className="kpi-grid-title"
+                          title={translate("panel.move")}
+                          data-testid="grid-move-handle"
+                          onPointerDown={(event) => {
+                            // The title bar moves the panel: hand the gesture to
+                            // the shell's own grip so both behave identically.
+                            if (event.button !== 0) return;
+                            const grip = event.currentTarget
+                              .closest(".kpi-panel-shell")
+                              ?.querySelector<HTMLElement>(":scope > .kpi-panel-grip");
+                            if (!grip) return;
+                            event.preventDefault();
+                            grip.dispatchEvent(
+                              new PointerEvent("pointerdown", {
+                                bubbles: true,
+                                cancelable: true,
+                                button: 0,
+                                pointerId: event.pointerId,
+                                clientX: event.clientX,
+                                clientY: event.clientY,
+                              }),
+                            );
+                          }}
+                        >
                           <Table2 size={15} aria-hidden="true" />
                           <strong>{translate("dataGrid.title")}</strong>
                           <small data-testid="grid-counts">

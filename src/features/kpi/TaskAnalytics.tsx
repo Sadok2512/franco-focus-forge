@@ -206,7 +206,7 @@ export const TaskAnalytics = forwardRef<
                       label={{ value: unit, angle: -90, position: "insideLeft" }}
                     />
                     <Tooltip />
-                    <Legend verticalAlign="top" />
+                    <Legend verticalAlign="bottom" align="center" wrapperStyle={{ fontSize: 11 }} />
                     {(selected ? (["value"] as const) : (["p10", "p50", "p90"] as const)).map(
                       (key) => (
                         <Line

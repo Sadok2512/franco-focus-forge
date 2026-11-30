@@ -10,7 +10,6 @@ import {
   Brush,
   CartesianGrid,
   ComposedChart,
-  Legend,
   Line,
   LabelList,
   ReferenceLine,
@@ -246,7 +245,9 @@ export function metricTimelineRows(
   const rows = new Map<number, Record<string, number> & { seq: number; t_rel_s: number }>();
   for (const item of series) {
     for (const point of sortedMetricPoints(item.points)) {
-      const row: Record<string, number> & { seq: number; t_rel_s: number } = rows.get(point.t_rel_s) ?? { seq: point.seq, t_rel_s: point.t_rel_s };
+      const row: Record<string, number> & { seq: number; t_rel_s: number } = rows.get(
+        point.t_rel_s,
+      ) ?? { seq: point.seq, t_rel_s: point.t_rel_s };
       row[item.code] = point.value;
       rows.set(point.t_rel_s, row);
     }
@@ -2634,165 +2635,161 @@ function MetricTimePlot({
           />
         </div>
       )}
-      <ResponsiveContainer
-        width="100%"
-        height="100%"
-        className={statisticsActive || correlationX ? "invisible pointer-events-none" : ""}
+      <div
+        className={`kpi-metric-time-canvas${statisticsActive || correlationX ? " invisible pointer-events-none" : ""}`}
       >
-        <ComposedChart
-          data={rows}
-          margin={{ top: 8, right: 10, left: 4, bottom: 18 }}
-          onClick={selectChartPoint}
-          {...(syncId ? { syncId } : {})}
-        >
-          <CartesianGrid stroke="#e2e8f0" vertical={false} />
-          <XAxis
-            type="number"
-            dataKey="t_rel_s"
-            domain={[synchronizedXMin, synchronizedXMax]}
-            allowDataOverflow
-            tickCount={6}
-            tick={{ fontSize: 10, fill: "#64748b" }}
-            tickFormatter={(v: number) =>
-              typeof v === "number" ? formatTimeTick(v, mode, timeMeta) : String(v)
-            }
-          />
-          <YAxis
-            yAxisId="left"
-            width={64}
-            hide={!settings.axes.left.visible}
-            domain={graphAxisDomain(settings.axes.left)}
-            stroke={settings.axes.left.color}
-            tick={{ fontSize: 10, fill: settings.axes.left.color }}
-            {...(settings.axes.left.unit
-              ? {
-                  label: {
-                    value: settings.axes.left.unit,
-                    angle: -90,
-                    position: "insideLeft",
-                    fill: settings.axes.left.color,
-                  },
-                }
-              : {})}
-          />
-          {rightAxis && (
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart
+            data={rows}
+            margin={{ top: 8, right: 10, left: 4, bottom: 4 }}
+            onClick={selectChartPoint}
+            {...(syncId ? { syncId } : {})}
+          >
+            <CartesianGrid stroke="#e2e8f0" vertical={false} />
+            <XAxis
+              type="number"
+              dataKey="t_rel_s"
+              domain={[synchronizedXMin, synchronizedXMax]}
+              allowDataOverflow
+              tickCount={6}
+              tick={{ fontSize: 10, fill: "#64748b" }}
+              tickFormatter={(v: number) =>
+                typeof v === "number" ? formatTimeTick(v, mode, timeMeta) : String(v)
+              }
+            />
             <YAxis
-              yAxisId="right"
-              orientation="right"
+              yAxisId="left"
               width={64}
-              hide={!settings.axes.right.visible}
-              domain={graphAxisDomain(settings.axes.right)}
-              stroke={settings.axes.right.color}
-              tick={{ fontSize: 10, fill: settings.axes.right.color }}
-              {...(settings.axes.right.unit
+              hide={!settings.axes.left.visible}
+              domain={graphAxisDomain(settings.axes.left)}
+              stroke={settings.axes.left.color}
+              tick={{ fontSize: 10, fill: settings.axes.left.color }}
+              {...(settings.axes.left.unit
                 ? {
                     label: {
-                      value: settings.axes.right.unit,
-                      angle: 90,
-                      position: "insideRight",
-                      fill: settings.axes.right.color,
+                      value: settings.axes.left.unit,
+                      angle: -90,
+                      position: "insideLeft",
+                      fill: settings.axes.left.color,
                     },
                   }
                 : {})}
             />
-          )}
-          {seriesList.length > 1 && (
-            <Legend
-              layout="horizontal"
-              align="center"
-              verticalAlign="bottom"
-              wrapperStyle={{ fontSize: 11, bottom: 14 }}
-              content={() => (
-                <div
-                  className="kpi-series-legend flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-1"
-                  data-testid="metric-series-legend"
-                >
-                  {seriesList.map((item) => (
-                    <button
-                      key={item.code}
-                      type="button"
-                      title={`${technicalName(item.code, item.label)} · ${item.unit || "—"}`}
-                      aria-pressed={item.visible}
-                      className={`inline-flex items-center gap-1.5 ${item.visible ? "" : "opacity-45"}`}
-                      onClick={() => toggleSeries(item.code)}
-                      onContextMenu={(event) => {
-                        event.preventDefault();
-                        const article = event.currentTarget.closest("article");
-                        article
-                          ?.querySelector<HTMLButtonElement>('[data-testid="workspace-panel-menu"]')
-                          ?.click();
-                        requestAnimationFrame(() =>
-                          document
-                            .querySelector<HTMLButtonElement>(
-                              '[data-testid="metric-manage-series-trigger"]',
-                            )
-                            ?.click(),
-                        );
-                      }}
-                    >
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: item.color }}
-                      />
-                      <span>{item.label}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
+            {rightAxis && (
+              <YAxis
+                yAxisId="right"
+                orientation="right"
+                width={64}
+                hide={!settings.axes.right.visible}
+                domain={graphAxisDomain(settings.axes.right)}
+                stroke={settings.axes.right.color}
+                tick={{ fontSize: 10, fill: settings.axes.right.color }}
+                {...(settings.axes.right.unit
+                  ? {
+                      label: {
+                        value: settings.axes.right.unit,
+                        angle: 90,
+                        position: "insideRight",
+                        fill: settings.axes.right.color,
+                      },
+                    }
+                  : {})}
+              />
+            )}
+            <Tooltip
+              shared={false}
+              cursor={{ stroke: "#94a3b8", strokeDasharray: "2 2" }}
+              contentStyle={{
+                fontSize: 11,
+                padding: "4px 8px",
+                background: "#ffffff",
+                border: "1px solid #dce2ea",
+                borderRadius: 6,
+                boxShadow: "0 2px 8px rgb(23 32 51 / 8%)",
+                fontVariantNumeric: "tabular-nums",
+              }}
+              formatter={(value: number, name: string) => {
+                const found = seriesList.find((s) => s.label === name);
+                const u = found?.unit ?? unit;
+                return [`${value}${u ? " " + u : ""}`, name];
+              }}
+              labelFormatter={(l: number) => {
+                if (typeof l !== "number") return String(l);
+                const trip = tooltipTriple(l, timeMeta);
+                // 1.99.1 — tooltip montre les 3 valeurs + seq (si disponible).
+                const parts = [
+                  trip.local ? `Local ${trip.local}` : null,
+                  trip.utc ? `UTC ${trip.utc}` : null,
+                  `${trip.capture}`,
+                ].filter(Boolean) as string[];
+                return parts.join(" · ");
+              }}
             />
-          )}
-          <Tooltip
-            shared={false}
-            cursor={{ stroke: "#94a3b8", strokeDasharray: "2 2" }}
-            contentStyle={{
-              fontSize: 11,
-              padding: "4px 8px",
-              background: "#ffffff",
-              border: "1px solid #dce2ea",
-              borderRadius: 6,
-              boxShadow: "0 2px 8px rgb(23 32 51 / 8%)",
-              fontVariantNumeric: "tabular-nums",
-            }}
-            formatter={(value: number, name: string) => {
-              const found = seriesList.find((s) => s.label === name);
-              const u = found?.unit ?? unit;
-              return [`${value}${u ? " " + u : ""}`, name];
-            }}
-            labelFormatter={(l: number) => {
-              if (typeof l !== "number") return String(l);
-              const trip = tooltipTriple(l, timeMeta);
-              // 1.99.1 — tooltip montre les 3 valeurs + seq (si disponible).
-              const parts = [
-                trip.local ? `Local ${trip.local}` : null,
-                trip.utc ? `UTC ${trip.utc}` : null,
-                `${trip.capture}`,
-              ].filter(Boolean) as string[];
-              return parts.join(" · ");
-            }}
-          />
-          {seriesList.flatMap((s) => {
-            const numericPoints = s.points.filter(
-              (point): point is MetricPlotPoint & { value: number } => point.value !== null,
-            );
-            if (s.renderMode === "point") {
-              return [
-                <Scatter
-                  key={s.code}
-                  yAxisId={s.axis}
-                  data={numericPoints}
-                  dataKey="value"
-                  name={s.label}
-                  fill={s.color}
-                  shape={<MetricPointShape radius={s.markerSize / 2} color={s.color} />}
-                  hide={!s.visible}
-                  isAnimationActive={false}
-                />,
-              ];
-            }
-            if (s.renderMode === "point-line") {
+            {seriesList.flatMap((s) => {
+              const numericPoints = s.points.filter(
+                (point): point is MetricPlotPoint & { value: number } => point.value !== null,
+              );
+              if (s.renderMode === "point") {
+                return [
+                  <Scatter
+                    key={s.code}
+                    yAxisId={s.axis}
+                    data={numericPoints}
+                    dataKey="value"
+                    name={s.label}
+                    fill={s.color}
+                    shape={<MetricPointShape radius={s.markerSize / 2} color={s.color} />}
+                    hide={!s.visible}
+                    isAnimationActive={false}
+                  />,
+                ];
+              }
+              if (s.renderMode === "point-line") {
+                return [
+                  <Line
+                    key={`${s.code}:line`}
+                    yAxisId={s.axis}
+                    type="linear"
+                    data={s.points}
+                    dataKey="value"
+                    name={s.label}
+                    stroke={s.color}
+                    strokeWidth={s.lineWidth}
+                    {...GRAPH_LINE_MARKERS}
+                    connectNulls={false}
+                    hide={!s.visible}
+                    isAnimationActive={false}
+                  />,
+                  <Scatter
+                    key={`${s.code}:points`}
+                    yAxisId={s.axis}
+                    data={numericPoints}
+                    dataKey="value"
+                    name={s.label}
+                    fill={s.color}
+                    shape={<MetricPointShape radius={s.markerSize / 2} color={s.color} />}
+                    hide={!s.visible}
+                    isAnimationActive={false}
+                  />,
+                ];
+              }
+              if (s.renderMode === "bar") {
+                return [
+                  <Bar
+                    key={s.code}
+                    yAxisId={s.axis}
+                    data={numericPoints}
+                    dataKey="value"
+                    name={s.label}
+                    fill={s.color}
+                    hide={!s.visible}
+                    isAnimationActive={false}
+                  />,
+                ];
+              }
               return [
                 <Line
-                  key={`${s.code}:line`}
+                  key={s.code}
                   yAxisId={s.axis}
                   type="linear"
                   data={s.points}
@@ -2805,100 +2802,99 @@ function MetricTimePlot({
                   hide={!s.visible}
                   isAnimationActive={false}
                 />,
-                <Scatter
-                  key={`${s.code}:points`}
-                  yAxisId={s.axis}
-                  data={numericPoints}
-                  dataKey="value"
-                  name={s.label}
-                  fill={s.color}
-                  shape={<MetricPointShape radius={s.markerSize / 2} color={s.color} />}
-                  hide={!s.visible}
-                  isAnimationActive={false}
-                />,
               ];
-            }
-            if (s.renderMode === "bar") {
-              return [
-                <Bar
-                  key={s.code}
-                  yAxisId={s.axis}
-                  data={numericPoints}
-                  dataKey="value"
-                  name={s.label}
-                  fill={s.color}
-                  hide={!s.visible}
-                  isAnimationActive={false}
-                />,
-              ];
-            }
-            return [
-              <Line
-                key={s.code}
-                yAxisId={s.axis}
-                type="linear"
-                data={s.points}
-                dataKey="value"
-                name={s.label}
-                stroke={s.color}
-                strokeWidth={s.lineWidth}
-                {...GRAPH_LINE_MARKERS}
-                connectNulls={false}
-                hide={!s.visible}
-                isAnimationActive={false}
-              />,
-            ];
-          })}
-          {activeEvents
-            .filter(
-              (e) =>
-                e.captureId === captureId && (!eventsCaptureId || e.captureId === eventsCaptureId),
-            )
-            .map((e) => (
+            })}
+            {activeEvents
+              .filter(
+                (e) =>
+                  e.captureId === captureId &&
+                  (!eventsCaptureId || e.captureId === eventsCaptureId),
+              )
+              .map((e) => (
+                <ReferenceLine
+                  key={e.id}
+                  yAxisId="left"
+                  x={e.t_rel_s}
+                  stroke={e.color}
+                  strokeWidth={2}
+                  ifOverflow="hidden"
+                  className="kpi-event-line"
+                  label={{ value: e.label, position: "insideTopRight", fontSize: 9, fill: e.color }}
+                />
+              ))}
+            {typeof selectedTime === "number" && (
               <ReferenceLine
-                key={e.id}
                 yAxisId="left"
-                x={e.t_rel_s}
-                stroke={e.color}
-                strokeWidth={2}
-                ifOverflow="hidden"
-                className="kpi-event-line"
-                label={{ value: e.label, position: "insideTopRight", fontSize: 9, fill: e.color }}
+                x={selectedTime}
+                stroke="#2563eb"
+                strokeWidth={1.5}
+                strokeDasharray="5 4"
+                className="kpi-point-sync-line"
               />
-            ))}
-          {typeof selectedTime === "number" && (
-            <ReferenceLine
-              yAxisId="left"
-              x={selectedTime}
-              stroke="#2563eb"
-              strokeWidth={1.5}
-              strokeDasharray="5 4"
-              className="kpi-point-sync-line"
-            />
-          )}
-          {points.length > 50 ? (
-            <Brush
-              dataKey="t_rel_s"
-              height={12}
-              travellerWidth={6}
-              stroke="#cbd5e1"
-              fill="#f1f5f9"
-              startIndex={effectiveZoom?.startIndex ?? 0}
-              endIndex={effectiveZoom?.endIndex ?? rows.length - 1}
-              onChange={(window) => {
-                if (typeof window.startIndex !== "number" || typeof window.endIndex !== "number")
-                  return;
-                onZoomChange(
-                  normalizeMetricZoom(
-                    { startIndex: window.startIndex, endIndex: window.endIndex },
-                    rows.length,
-                  ),
+            )}
+            {points.length > 50 ? (
+              <Brush
+                dataKey="t_rel_s"
+                height={12}
+                travellerWidth={6}
+                stroke="#cbd5e1"
+                fill="#f1f5f9"
+                startIndex={effectiveZoom?.startIndex ?? 0}
+                endIndex={effectiveZoom?.endIndex ?? rows.length - 1}
+                onChange={(window) => {
+                  if (typeof window.startIndex !== "number" || typeof window.endIndex !== "number")
+                    return;
+                  onZoomChange(
+                    normalizeMetricZoom(
+                      { startIndex: window.startIndex, endIndex: window.endIndex },
+                      rows.length,
+                    ),
+                  );
+                }}
+              />
+            ) : null}
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+      {/* Series legend: always under the plot and its zoom slider, centred,
+          wrapping onto more rows when needed — never beside the plot. */}
+      {seriesList.length > 0 && !statisticsActive && !correlationX && (
+        <div
+          className="kpi-series-legend flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-1"
+          data-testid="metric-series-legend"
+        >
+          {seriesList.map((item) => (
+            <button
+              key={item.code}
+              type="button"
+              title={`${technicalName(item.code, item.label)} · ${item.unit || "—"}`}
+              aria-pressed={item.visible}
+              className={`inline-flex items-center gap-1.5 ${item.visible ? "" : "opacity-45"}`}
+              onClick={() => toggleSeries(item.code)}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                const article = event.currentTarget.closest("article");
+                article
+                  ?.querySelector<HTMLButtonElement>('[data-testid="workspace-panel-menu"]')
+                  ?.click();
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLButtonElement>(
+                      '[data-testid="metric-manage-series-trigger"]',
+                    )
+                    ?.click(),
                 );
               }}
-            />
-          ) : null}
-        </ComposedChart>
-      </ResponsiveContainer>
+            >
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: item.color }}
+              />
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
