@@ -1,3 +1,9 @@
+## 1.153.2 (patch) — BC4 2026-11-30 — L3 Signaling : ajout d'une colonne métrique
+
+- Correctif : dans « Add a metric column », un clic sur une métrique ouvrait
+  sa fiche d'information au lieu de l'ajouter. Le clic ajoute (ou retire) la
+  colonne ; la fiche reste accessible par le menu ⋮ de la métrique.
+
 ## 1.153.1 (patch) — BC4 2026-11-30 — Marqueurs : trait visible sur les graphes, drapeau de ligne
 
 - Correctif : les traits des marqueurs (M1, M2…) n'étaient dessinés que sur

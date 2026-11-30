@@ -1128,8 +1128,16 @@ export function MetricsCatalogSidebar({
           <button
             type="button"
             className="kpi-tree-leaf-main flex items-center gap-2 border-0 bg-transparent p-0 text-left"
-            onClick={() => setInfo(node)}
+            onClick={() => {
+              // Used as a picker (no visualisation menu, e.g. "Add a metric
+              // column" in L3 Signaling): a click selects or deselects the
+              // metric. In the KPI workspace, where the ⋮ menu adds panels,
+              // a click keeps opening the metric's information.
+              if (!onVisualization && node.selection && canToggle) onToggle(node.selection);
+              else setInfo(node);
+            }}
             disabled={disabled}
+            data-pick-mode={!onVisualization ? "true" : undefined}
             aria-pressed={isSelected}
             aria-label={t("metrics.46d8d72f28dd", { v0: label })}
             data-testid={`metric-label-${node.node_id}`}
