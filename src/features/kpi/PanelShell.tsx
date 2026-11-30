@@ -121,6 +121,7 @@ export function PanelShell({
       data-panel-id={id}
       data-testid={`panel-${id}`}
       data-sized={!collapsed && height ? "true" : undefined}
+      data-spanned={s.span[id] !== undefined ? "true" : undefined}
       style={{
         order: sunkPanelOrder(!!fullRow, panelOrder(s, id, natural)),
         gridColumn: fullRow ? "1 / -1" : `span ${panelColumns(span, cols)}`,

@@ -4085,3 +4085,12 @@ html:not(.dark) .kpi-card-header p {
 .kpi-panel-shell:has(> .kpi-metrics-table-body) > .kpi-panel-grip {
   opacity: 0.55;
 }
+
+/* Table panel width: as wide as its columns until the user sets a width with
+   the corner; from then on (and during the gesture) it fills the chosen grid
+   span like any other panel. */
+.kpi-panel-shell[data-spanned="true"]:has(> .kpi-metrics-table-body),
+.kpi-panel-shell.is-resizing:has(> .kpi-metrics-table-body) {
+  width: 100%;
+  justify-self: stretch;
+}
