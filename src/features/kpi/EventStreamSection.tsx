@@ -12,6 +12,7 @@ import { getAllSignalingEvents, getSignaling } from "@/lib/api/client";
 import type { RfEvent } from "@/lib/api/signaling";
 import { provenStates, stateLabelKey } from "@/features/signaling/state-evidence";
 import { usePointSync } from "./point-sync";
+import { markersKey, sharedTimeMarkers, useMarkers } from "./markers";
 import {
   matchesRat,
   stateAt,
@@ -97,11 +98,16 @@ function StateTrack({
 export function EventStreamSection({
   projectId,
   captureId,
+  workspaceId,
 }: {
   projectId: string;
   captureId: string;
+  workspaceId?: string | undefined;
 }) {
   const { t } = useTranslation();
+  // Markers shared by the workspace (placed on a graph with Sync ON).
+  const [markerState] = useMarkers(markersKey(projectId, captureId, workspaceId ?? "metrics"));
+  const sharedMarkers = useMemo(() => sharedTimeMarkers(markerState), [markerState]);
   const [rat, setRat] = useState<StreamRat>("all");
   const [failuresOnly, setFailuresOnly] = useState(false);
   const [windowKey, setWindowKey] = useState("all");
@@ -405,6 +411,21 @@ export function EventStreamSection({
             </div>
           </div>
           <div className="kpi-es-cursor-layer" ref={cursorLayer}>
+            {sharedMarkers
+              .filter((marker) => marker.t >= window[0] && marker.t <= window[1])
+              .map((marker) => (
+                <button
+                  key={marker.id}
+                  type="button"
+                  className="kpi-es-marker-line"
+                  style={{ left: `${streamPosition(marker.t, window)}%`, color: marker.color }}
+                  title={`${marker.id} · ${seconds(marker.t)}`}
+                  data-testid={`kpi-event-stream-marker-${marker.id}`}
+                  onClick={() => setCursor(marker.t)}
+                >
+                  <span>{marker.id}</span>
+                </button>
+              ))}
             {at !== null && (
               <div
                 className="kpi-es-cursor"

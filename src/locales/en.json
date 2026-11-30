@@ -283,6 +283,34 @@
     "precisionOriginal": "Original",
     "pinTime": "Keep Time pinned left"
   },
+  "markers": {
+    "title": "Markers",
+    "add": "Add marker",
+    "doubleClick": "Double-click",
+    "color": "Marker color",
+    "deleteSelected": "Delete selected marker",
+    "deleteKey": "Del",
+    "clearAll": "Clear all markers",
+    "list": "Marker list ({{count}})",
+    "none": "No marker. Double-click on the plot to add one.",
+    "deleteOne": "Delete {{id}}",
+    "delete": "Delete marker",
+    "changeColor": "Change color",
+    "markRow": "Mark row",
+    "removeRow": "Remove marker",
+    "clearRows": "Clear all row markers",
+    "rowMarked": "Marked row",
+    "colors": {
+      "red": "Red",
+      "blue": "Blue",
+      "green": "Green",
+      "orange": "Orange",
+      "violet": "Violet",
+      "turquoise": "Turquoise",
+      "yellow": "Yellow",
+      "grey": "Grey"
+    }
+  },
   "metrics": {
     "tableColumns": {
       "time_local": "Time",

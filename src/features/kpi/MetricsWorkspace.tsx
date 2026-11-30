@@ -148,6 +148,17 @@ import {
 import { parseMetricSelection } from "./metric-selection";
 import { MAP_METRIC_MIME, readMapMetric } from "./map-metric-drop";
 import { pointMatchesRange, usePointSync, type SyncedPoint } from "./point-sync";
+import { Flag } from "lucide-react";
+import { MarkerContextMenu, MarkerMenuItem, MarkerPalette } from "./MarkerControls";
+import {
+  clearRowMarkers,
+  markRow,
+  markersKey,
+  rowMarkerColor,
+  sharedTimeMarkers,
+  unmarkRow,
+  useMarkers,
+} from "./markers";
 import { openAuthenticatedTab } from "@/lib/api/http";
 import { cellSummary, columnShape, formatFixed } from "./metric-table-format";
 import { RadioSnapshotPanel } from "./RadioSnapshotPanel";
@@ -1678,6 +1689,38 @@ export function MetricsWorkspace({
   );
   const gridDropMark = useRef<HTMLElement | null>(null);
   const [colorColumn, setColorColumn] = useState<string | null>(null);
+  // Row markers and shared time markers (see markers.ts): presentation only.
+  const [markerState, updateMarkerState] = useMarkers(
+    captureId ? markersKey(projectId, captureId, _workspaceId ?? "metrics") : null,
+  );
+  const sharedMarkers = useMemo(() => sharedTimeMarkers(markerState), [markerState]);
+  const [rowMenu, setRowMenu] = useState<{ key: string; x: number; y: number } | null>(null);
+  const closeRowMenu = useCallback(() => setRowMenu(null), []);
+  // Marked row last clicked: Delete removes its marker (never the data row).
+  const [activeMarkedRow, setActiveMarkedRow] = useState<string | null>(null);
+  useEffect(() => {
+    if (!activeMarkedRow) return;
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== "Delete") return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))
+        return;
+      event.preventDefault();
+      updateMarkerState((current) => unmarkRow(current, activeMarkedRow));
+      setActiveMarkedRow(null);
+    };
+    const press = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (target?.closest?.("[data-row-key], .kpi-marker-menu")) return;
+      setActiveMarkedRow(null);
+    };
+    window.addEventListener("keydown", key);
+    window.addEventListener("pointerdown", press);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("pointerdown", press);
+    };
+  }, [activeMarkedRow, updateMarkerState]);
   type LeanColumn = "time_local" | "cell" | "time_utc" | "task" | "lat" | "lon";
   const columnViewKey = `${_workspaceId ?? "metrics"}:${captureId ?? ""}:${selections.join(",")}`;
   const [visibleLeanColumns, setVisibleLeanColumns] = useState<Set<LeanColumn>>(
@@ -2966,9 +3009,39 @@ export function MetricsWorkspace({
                                   </td>
                                 );
                               };
+                              // Stable record id (never the display index).
+                              const rowKey = `${r.seq_first}:${r.cell_arfcn ?? ""}:${r.cell_pci ?? ""}`;
+                              const rowMark = rowMarkerColor(markerState, rowKey);
+                              const rowTimeMarkers = sharedMarkers.filter((marker) =>
+                                pointMatchesRange(
+                                  {
+                                    projectId,
+                                    workspaceId: _workspaceId ?? "metrics",
+                                    captureId,
+                                    seq: marker.seq ?? -1,
+                                    tRelS: marker.t,
+                                    source: "graph",
+                                  },
+                                  projectId,
+                                  captureId,
+                                  r.seq_first,
+                                  r.seq_last,
+                                  r.t_rel_s,
+                                ),
+                              );
                               return (
                                 <tr
-                                  key={`${r.seq_first}:${r.cell_arfcn ?? ""}:${r.cell_pci ?? ""}`}
+                                  key={rowKey}
+                                  data-row-key={rowKey}
+                                  data-row-mark={rowMark ?? undefined}
+                                  data-row-mark-active={
+                                    rowMark && activeMarkedRow === rowKey ? "true" : undefined
+                                  }
+                                  onContextMenu={(event) => {
+                                    event.preventDefault();
+                                    if (rowMark) setActiveMarkedRow(rowKey);
+                                    setRowMenu({ key: rowKey, x: event.clientX, y: event.clientY });
+                                  }}
                                   data-second={r.second}
                                   data-event-active={
                                     hit ? rowEvents.map((e) => e.id).join(" ") : undefined
@@ -2981,6 +3054,7 @@ export function MetricsWorkspace({
                                   data-seq-first={r.seq_first}
                                   data-seq-last={r.seq_last}
                                   onClick={() => {
+                                    setActiveMarkedRow(rowMark ? rowKey : null);
                                     if (!pointSync.enabled) return;
                                     if (rowSelected) {
                                       pointSync.select(null);
@@ -2998,14 +3072,17 @@ export function MetricsWorkspace({
                                       source: "table",
                                     });
                                   }}
-                                  style={
-                                    hit && !rowSelected
+                                  style={{
+                                    ...(hit && !rowSelected
                                       ? {
                                           boxShadow: `inset 3px 0 0 ${hit.color}`,
                                           background: `color-mix(in srgb, ${hit.color} 9%, transparent)`,
                                         }
-                                      : undefined
-                                  }
+                                      : {}),
+                                    ...(rowMark
+                                      ? ({ "--row-mark": rowMark } as CSSProperties)
+                                      : {}),
+                                  }}
                                 >
                                   {visibleLeanColumns.has("time_local") && (
                                     <td
@@ -3014,7 +3091,28 @@ export function MetricsWorkspace({
                                       style={gridTimeStyle}
                                       title={`seq ${r.seq_first}–${r.seq_last} · t_rel ${r.t_rel_s}s`}
                                     >
+                                      {rowMark && (
+                                        <Flag
+                                          size={11}
+                                          className="kpi-row-flag"
+                                          style={{ color: rowMark }}
+                                          fill="currentColor"
+                                          aria-label={translate("markers.rowMarked")}
+                                          data-testid="grid-row-flag"
+                                        />
+                                      )}
                                       {r.time_local ?? r.time_label}
+                                      {rowTimeMarkers.map((marker) => (
+                                        <span
+                                          key={marker.id}
+                                          className="kpi-row-time-marker"
+                                          style={{ color: marker.color, borderColor: marker.color }}
+                                          title={`${marker.id} · ${marker.t.toFixed(3)} s`}
+                                          data-testid={`grid-row-marker-${marker.id}`}
+                                        >
+                                          {marker.id}
+                                        </span>
+                                      ))}
                                     </td>
                                   )}
                                   {gridArranged.left.map(gridValueCell)}
@@ -3077,6 +3175,64 @@ export function MetricsWorkspace({
                           </tbody>
                         </table>
                       </div>
+                      {rowMenu && (
+                        <MarkerContextMenu
+                          x={rowMenu.x}
+                          y={rowMenu.y}
+                          onClose={closeRowMenu}
+                          testId="grid-row-menu"
+                        >
+                          {!rowMarkerColor(markerState, rowMenu.key) && (
+                            <MarkerMenuItem
+                              testId="grid-row-mark"
+                              onSelect={() => {
+                                updateMarkerState((current) =>
+                                  markRow(current, rowMenu.key, current.nextColor),
+                                );
+                                setActiveMarkedRow(rowMenu.key);
+                                setRowMenu(null);
+                              }}
+                            >
+                              <Flag size={14} /> {translate("markers.markRow")}
+                            </MarkerMenuItem>
+                          )}
+                          <div className="kpi-marker-menu-row">
+                            <span>{translate("markers.changeColor")}</span>
+                            <MarkerPalette
+                              value={rowMarkerColor(markerState, rowMenu.key)}
+                              label={translate("markers.changeColor")}
+                              onPick={(color) => {
+                                updateMarkerState((current) =>
+                                  markRow(current, rowMenu.key, color),
+                                );
+                                setActiveMarkedRow(rowMenu.key);
+                                setRowMenu(null);
+                              }}
+                            />
+                          </div>
+                          <MarkerMenuItem
+                            testId="grid-row-unmark"
+                            disabled={!rowMarkerColor(markerState, rowMenu.key)}
+                            onSelect={() => {
+                              updateMarkerState((current) => unmarkRow(current, rowMenu.key));
+                              setRowMenu(null);
+                            }}
+                          >
+                            <X size={14} /> {translate("markers.removeRow")}
+                          </MarkerMenuItem>
+                          <MarkerMenuItem
+                            danger
+                            testId="grid-row-clear"
+                            disabled={markerState.rows.length === 0}
+                            onSelect={() => {
+                              updateMarkerState(clearRowMarkers);
+                              setRowMenu(null);
+                            }}
+                          >
+                            <X size={14} /> {translate("markers.clearRows")}
+                          </MarkerMenuItem>
+                        </MarkerContextMenu>
+                      )}
                       <ColumnColorDialog
                         code={colorColumn}
                         label={colorColumn ? gridLabel(colorColumn) : ""}

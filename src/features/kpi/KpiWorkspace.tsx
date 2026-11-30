@@ -1621,6 +1621,7 @@ function Workspace({
                                       <SharedEventStreamSection
                                         projectId={projectId}
                                         captureId={requestedCapture}
+                                        workspaceId={currentTab.id}
                                       />
                                     </Suspense>
                                   ) : (

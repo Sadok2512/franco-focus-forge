@@ -1,3 +1,18 @@
+## 1.153.0 (minor) — BC4 2026-11-30 — Marqueurs dans les graphes et lignes marquées
+
+- Graphes KPI : double-clic = marqueur vertical pointillé (M1, M2…, rouge par
+  défaut) posé sur l'échantillon réel ; sélection au clic, Suppr pour
+  supprimer, clic droit (couleur / supprimer), menu compact « Marqueurs »
+  dans l'en-tête, légende des marqueurs sous le graphique.
+- Sync ON : marqueurs partagés par les graphes du workspace, visibles dans
+  l'Event Stream et sur la ligne correspondante de la KPI Data Table ;
+  Sync OFF : marqueurs locaux au graphe.
+- KPI Data Table : clic droit sur une ligne = marquer / changer la couleur /
+  retirer / tout effacer ; fond teinté + drapeau, conservé après tri,
+  pagination, filtre et rechargement.
+- Persistance par projet, fichier source et workspace. Aucun changement des
+  données ni des calculs.
+
 ## 1.152.1 (patch) — BC4 2026-11-30 — Radio Snapshot : barres de niveau
 
 - Blocs fixes LTE / NR : une barre de niveau colorée sous chaque valeur RSRP,

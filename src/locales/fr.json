@@ -283,6 +283,34 @@
     "precisionOriginal": "Origine",
     "pinTime": "Garder Time épinglé à gauche"
   },
+  "markers": {
+    "title": "Marqueurs",
+    "add": "Ajouter un marqueur",
+    "doubleClick": "Double-clic",
+    "color": "Couleur des marqueurs",
+    "deleteSelected": "Supprimer le marqueur sélectionné",
+    "deleteKey": "Suppr",
+    "clearAll": "Effacer tous les marqueurs",
+    "list": "Liste des marqueurs ({{count}})",
+    "none": "Aucun marqueur. Double-cliquez sur le graphique pour en ajouter un.",
+    "deleteOne": "Supprimer {{id}}",
+    "delete": "Supprimer le marqueur",
+    "changeColor": "Changer la couleur",
+    "markRow": "Marquer la ligne",
+    "removeRow": "Retirer le marquage",
+    "clearRows": "Effacer tous les marquages de lignes",
+    "rowMarked": "Ligne marquée",
+    "colors": {
+      "red": "Rouge",
+      "blue": "Bleu",
+      "green": "Vert",
+      "orange": "Orange",
+      "violet": "Violet",
+      "turquoise": "Turquoise",
+      "yellow": "Jaune",
+      "grey": "Gris"
+    }
+  },
   "metrics": {
     "tableColumns": {
       "time_local": "Heure",

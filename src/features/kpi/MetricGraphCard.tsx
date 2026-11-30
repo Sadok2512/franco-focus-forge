@@ -2,7 +2,25 @@ import { formatNumber } from "@/lib/i18n";
 import { ChartSpinner } from "./ChartSpinner";
 import { useTranslation } from "react-i18next";
 import i18n from "@/lib/i18n";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Trash2 as MarkerTrash } from "lucide-react";
+import {
+  GraphMarkersMenu,
+  MarkerContextMenu,
+  MarkerMenuItem,
+  MarkerPalette,
+} from "./MarkerControls";
+import {
+  addTimeMarker,
+  clearTimeMarkers,
+  markersKey,
+  removeTimeMarker,
+  setNextMarkerColor,
+  setTimeMarkerColor,
+  useMarkers,
+  visibleTimeMarkers,
+} from "./markers";
 import { useQuery } from "@tanstack/react-query";
 import type { ECharts, EChartsOption } from "echarts";
 import {
@@ -1121,6 +1139,7 @@ export function MetricGraphCard({
   onPrefetchedSeriesRetry?: (() => void) | undefined;
 }) {
   const { t: translate } = useTranslation();
+  const [markersHost, setMarkersHost] = useState<HTMLElement | null>(null);
   const [localView, setLocalView] = useState<MetricView>("histogram");
   const view = viewProp ?? localView;
   const setView = (v: MetricView) => {
@@ -1315,6 +1334,7 @@ export function MetricGraphCard({
           </p>
         </div>
         <div className="flex gap-0.5 shrink-0 items-center">
+          <span ref={setMarkersHost} className="kpi-markers-host" />
           <WorkspacePanelMenu label={`Actions ${label}`}>
             <DropdownMenuLabel>{translate("panel.visualization")}</DropdownMenuLabel>
             {(Object.keys(METRIC_VIEW_LABELS) as MetricView[])
@@ -1577,6 +1597,7 @@ export function MetricGraphCard({
           prefetchedSeriesPending={prefetchedSeriesPending}
           prefetchedSeriesError={prefetchedSeriesError}
           onPrefetchedSeriesRetry={onPrefetchedSeriesRetry}
+          markersHost={markersHost}
         />
       ) : view === "table" ? (
         <MetricAggregateTable
@@ -2232,7 +2253,9 @@ function MetricTimePlot({
   prefetchedSeriesPending,
   prefetchedSeriesError,
   onPrefetchedSeriesRetry,
+  markersHost,
 }: {
+  markersHost?: HTMLElement | null;
   projectId: string;
   code: string;
   label: string;
@@ -2383,7 +2406,76 @@ function MetricTimePlot({
   }, [seriesData]);
   const timeMeta: TimeAxisMeta | undefined = timeAxisMetaFromPayload(seriesData);
   const mode: TimeAxisMode = effectiveTimeAxisMode(timeAxisMode, timeMeta);
-  const selectChartPoint = (state: unknown) => {
+  // ── User markers: permanent vertical marks, kept per project / capture /
+  // workspace. Created with Sync ON they are shared by the workspace; with
+  // Sync OFF they stay on this graph. They never touch the series or the zoom.
+  const [markerState, updateMarkerState] = useMarkers(
+    captureId ? markersKey(projectId, captureId, workspaceId ?? "metrics") : null,
+  );
+  const graphMarkers = useMemo(() => visibleTimeMarkers(markerState, code), [markerState, code]);
+  const [selectedMarker, setSelectedMarker] = useState<string | null>(null);
+  const [markerMenu, setMarkerMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  const closeMarkerMenu = useCallback(() => setMarkerMenu(null), []);
+  const markerTime = (t: number) => {
+    const trip = tooltipTriple(t, timeMeta);
+    return trip.local ?? trip.capture;
+  };
+  /** The real sample under the pointer, as Recharts reports it. */
+  const chartSample = (state: unknown) => {
+    const payload = (
+      state as { activePayload?: Array<{ payload?: { seq?: unknown; t_rel_s?: unknown } }> } | null
+    )?.activePayload?.[0]?.payload;
+    const t = Number(payload?.t_rel_s);
+    const seq = Number(payload?.seq);
+    return payload && Number.isFinite(t) ? { t, seq: Number.isFinite(seq) ? seq : null } : null;
+  };
+  const markerAtSample = (state: unknown) => {
+    const sample = chartSample(state);
+    return sample ? (graphMarkers.find((marker) => marker.t === sample.t) ?? null) : null;
+  };
+  const addMarkerAt = (state: unknown) => {
+    const sample = chartSample(state);
+    if (!sample) return;
+    updateMarkerState((current) =>
+      addTimeMarker(current, sample.t, sample.seq, pointSync.enabled ? null : code),
+    );
+  };
+  const deleteMarker = (id: string) => {
+    updateMarkerState((current) => removeTimeMarker(current, id));
+    setSelectedMarker((current) => (current === id ? null : current));
+  };
+  useEffect(() => {
+    if (!selectedMarker) return;
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== "Delete") return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))
+        return;
+      event.preventDefault();
+      updateMarkerState((current) => removeTimeMarker(current, selectedMarker));
+      setSelectedMarker(null);
+    };
+    // A press outside this graph (and outside the marker menus) deselects.
+    const press = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (plotRef.current?.contains(target)) return;
+      if (target?.closest?.(".kpi-marker-menu, .kpi-markers-menu, .kpi-markers-trigger")) return;
+      setSelectedMarker(null);
+    };
+    window.addEventListener("keydown", key);
+    window.addEventListener("pointerdown", press);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("pointerdown", press);
+    };
+  }, [selectedMarker, updateMarkerState]);
+  const selectChartPoint = (state: unknown, event?: { detail?: number }) => {
+    // Second click of a double-click: the marker is added by onDoubleClick.
+    if ((event?.detail ?? 1) > 1) return;
+    // A click on a marked sample selects that marker; anywhere else deselects.
+    const hitMarker = markerAtSample(state);
+    setSelectedMarker(hitMarker?.id ?? null);
+    if (hitMarker) return;
     if (!pointSync.enabled || !captureId) return;
     const active = state as {
       activePayload?: Array<{ payload?: { seq?: unknown; t_rel_s?: unknown } }>;
@@ -2579,6 +2671,25 @@ function MetricTimePlot({
                 className="kpi-point-sync-line"
               />
             )}
+            {graphMarkers.map((marker) => (
+              <ReferenceLine
+                key={marker.id}
+                yAxisId="left"
+                x={marker.t}
+                stroke={marker.color}
+                strokeWidth={marker.id === selectedMarker ? 2.5 : 1.25}
+                strokeDasharray="4 3"
+                ifOverflow="hidden"
+                className="kpi-user-marker"
+                label={{
+                  value: marker.id === selectedMarker ? `● ${marker.id}` : marker.id,
+                  position: "insideTopLeft",
+                  fontSize: 10,
+                  fontWeight: 700,
+                  fill: marker.color,
+                }}
+              />
+            ))}
           </ScatterChart>
         </ResponsiveContainer>
       </div>
@@ -2643,6 +2754,19 @@ function MetricTimePlot({
             data={rows}
             margin={{ top: 8, right: 10, left: 4, bottom: 4 }}
             onClick={selectChartPoint}
+            onDoubleClick={addMarkerAt}
+            onContextMenu={(state: unknown, event: unknown) => {
+              const hitMarker = markerAtSample(state);
+              const mouse = event as {
+                preventDefault?: () => void;
+                clientX?: number;
+                clientY?: number;
+              };
+              if (!hitMarker || typeof mouse?.clientX !== "number") return;
+              mouse.preventDefault?.();
+              setSelectedMarker(hitMarker.id);
+              setMarkerMenu({ id: hitMarker.id, x: mouse.clientX, y: mouse.clientY ?? 0 });
+            }}
             {...(syncId ? { syncId } : {})}
           >
             <CartesianGrid stroke="#e2e8f0" vertical={false} />
@@ -2895,6 +3019,81 @@ function MetricTimePlot({
           ))}
         </div>
       )}
+      {/* Marker legend: compact, under the series legend — never on the side. */}
+      {graphMarkers.length > 0 && !statisticsActive && !correlationX && (
+        <div className="kpi-marker-legend" data-testid="metric-marker-legend">
+          {graphMarkers.map((marker) => (
+            <button
+              key={marker.id}
+              type="button"
+              className={marker.id === selectedMarker ? "is-selected" : undefined}
+              data-testid={`metric-marker-${marker.id}`}
+              data-marker-t={marker.t}
+              title={`${marker.id} · ${markerTime(marker.t)} · ${marker.t.toFixed(3)} s`}
+              aria-pressed={marker.id === selectedMarker}
+              onClick={() => setSelectedMarker(marker.id === selectedMarker ? null : marker.id)}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                setSelectedMarker(marker.id);
+                setMarkerMenu({ id: marker.id, x: event.clientX, y: event.clientY });
+              }}
+            >
+              <i style={{ backgroundColor: marker.color }} aria-hidden="true" />
+              <strong>{marker.id}</strong>
+              <span>{markerTime(marker.t)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {markerMenu && (
+        <MarkerContextMenu
+          x={markerMenu.x}
+          y={markerMenu.y}
+          onClose={closeMarkerMenu}
+          testId="graph-marker-context"
+        >
+          <div className="kpi-marker-menu-row">
+            <span>{translate("markers.changeColor")}</span>
+            <MarkerPalette
+              value={graphMarkers.find((marker) => marker.id === markerMenu.id)?.color ?? null}
+              label={translate("markers.changeColor")}
+              onPick={(color) => {
+                updateMarkerState((current) => setTimeMarkerColor(current, markerMenu.id, color));
+                setMarkerMenu(null);
+              }}
+            />
+          </div>
+          <MarkerMenuItem
+            danger
+            testId="graph-marker-delete"
+            onSelect={() => {
+              deleteMarker(markerMenu.id);
+              setMarkerMenu(null);
+            }}
+          >
+            <MarkerTrash size={14} /> {translate("markers.delete")}
+          </MarkerMenuItem>
+        </MarkerContextMenu>
+      )}
+      {markersHost &&
+        createPortal(
+          <GraphMarkersMenu
+            markers={graphMarkers}
+            nextColor={markerState.nextColor}
+            selectedId={selectedMarker}
+            formatTime={markerTime}
+            onNextColor={(color) =>
+              updateMarkerState((current) => setNextMarkerColor(current, color))
+            }
+            onSelect={setSelectedMarker}
+            onDelete={deleteMarker}
+            onClear={() => {
+              updateMarkerState((current) => clearTimeMarkers(current, code));
+              setSelectedMarker(null);
+            }}
+          />,
+          markersHost,
+        )}
     </div>
   );
 }

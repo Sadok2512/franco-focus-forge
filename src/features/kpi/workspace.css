@@ -4443,3 +4443,262 @@ html.dark .rs-block > header {
   height: 100%;
   border-radius: 3px;
 }
+
+/* ── User markers (graphs, data table rows, Event Stream) ─────────────────── */
+.kpi-markers-host {
+  display: inline-flex;
+  align-items: center;
+}
+.kpi-markers-trigger {
+  display: inline-flex;
+  height: 24px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1;
+}
+.kpi-markers-trigger:hover,
+.kpi-markers-trigger[data-state="open"] {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.kpi-markers-trigger b {
+  min-width: 15px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 15px;
+  text-align: center;
+}
+/* Narrow cards keep the icon and the count only. */
+@container (max-width: 420px) {
+  .kpi-markers-trigger span {
+    display: none;
+  }
+}
+.kpi-marker-palette {
+  display: inline-flex;
+  gap: 3px;
+}
+.kpi-marker-palette button {
+  width: 16px;
+  height: 16px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+}
+.kpi-marker-palette button[aria-pressed="true"] {
+  border-color: var(--foreground);
+  box-shadow: inset 0 0 0 1px #fff;
+}
+.kpi-markers-row,
+.kpi-marker-menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.kpi-markers-menu kbd,
+.kpi-marker-menu kbd {
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--muted-foreground);
+  font-family: inherit;
+  font-size: 10px;
+}
+.kpi-markers-list {
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 0 4px 4px;
+  scrollbar-width: thin;
+}
+.kpi-markers-list > div {
+  display: flex;
+  align-items: center;
+  border-radius: 4px;
+}
+.kpi-markers-list > div:hover,
+.kpi-markers-list > div.is-selected {
+  background: var(--accent);
+}
+.kpi-markers-list > div > button:first-child {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.kpi-markers-list > div > button:last-child {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted-foreground);
+}
+.kpi-markers-list i,
+.kpi-marker-legend i {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 2px;
+}
+.kpi-markers-list p {
+  margin: 0;
+  padding: 4px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.kpi-marker-legend {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 10px;
+  padding: 0 10px 5px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+.kpi-marker-legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.kpi-marker-legend button strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.kpi-marker-legend button:hover {
+  background: var(--accent);
+}
+.kpi-marker-legend button.is-selected {
+  border-color: currentColor;
+  background: var(--accent);
+  color: var(--foreground);
+}
+.kpi-marker-menu {
+  position: fixed;
+  z-index: 80;
+  display: grid;
+  min-width: 220px;
+  gap: 1px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--popover, var(--card));
+  box-shadow: 0 8px 24px rgb(15 23 42 / 16%);
+  color: var(--foreground);
+}
+.kpi-marker-menu > button {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px;
+  border-radius: 5px;
+  font-size: 12px;
+  text-align: left;
+}
+.kpi-marker-menu > button:hover:not(:disabled) {
+  background: var(--accent);
+}
+.kpi-marker-menu > button:disabled {
+  opacity: 0.45;
+}
+.kpi-marker-menu > button.is-danger {
+  color: #b91c1c;
+}
+
+/* Marked row: light tint across the row plus a flag — distinct from the blue
+   selection, which keeps its own left edge when both apply. */
+.kpi-metrics-table-body tbody tr[data-row-mark] td {
+  background: color-mix(in srgb, var(--row-mark) 13%, var(--grid-surface));
+}
+.kpi-metrics-table-body tbody tr[data-row-mark]:hover td {
+  background: color-mix(in srgb, var(--row-mark) 20%, var(--grid-surface));
+}
+.kpi-metrics-table-body tbody tr[data-row-mark][data-point-selected="true"] td {
+  background: color-mix(in srgb, var(--row-mark) 13%, var(--grid-selected));
+}
+.kpi-metrics-table-body tbody tr[data-row-mark-active="true"] td {
+  box-shadow:
+    inset 0 1px 0 var(--row-mark),
+    inset 0 -1px 0 var(--row-mark);
+}
+.kpi-row-flag {
+  display: inline-block;
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+.kpi-row-time-marker {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 3px;
+  border: 1px dashed;
+  border-radius: 3px;
+  font-family: inherit;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 13px;
+}
+
+/* Event Stream: permanent markers are dashed and labelled; the navigation
+   cursor is a solid dark line with a handle, so the two never look alike. */
+.kpi-es-marker-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  margin-left: -4.5px;
+  padding: 0;
+  pointer-events: auto;
+}
+.kpi-es-marker-line::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  border-left: 1.5px dashed currentColor;
+  content: "";
+}
+.kpi-es-marker-line span {
+  position: absolute;
+  top: -2px;
+  left: 7px;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 12px;
+}
+.kpi-es-cursor::before,
+.kpi-es-cursor::after,
+.kpi-es-cursor > span {
+  background: #0f172a;
+}
+html.dark .kpi-es-cursor::before,
+html.dark .kpi-es-cursor::after,
+html.dark .kpi-es-cursor > span {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+.kpi-es-table tbody tr[data-at-cursor="true"] td {
+  box-shadow: inset 0 -2px 0 #0f172a;
+}
