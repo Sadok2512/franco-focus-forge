@@ -429,7 +429,13 @@ export function toggleFamily(
   const families = activeFamilies(types, filter);
   if (!checked) {
     families.delete(id);
-    return { ...filter, categories: [...families], preset: null };
+    // A message may belong to this channel family and to a broader family
+    // (for example UL-CCCH and RRC LTE). Restrict the names as well so turning
+    // the channel family off really removes all its children; selecting one
+    // child afterwards can then restore just that message as a partial family.
+    const family = new Set((familyNames(types).get(id) ?? []).map((item) => item.name));
+    const names = [...activeNames(types, filter)].filter((name) => !family.has(name));
+    return { categories: [...families], names, preset: null };
   }
   families.add(id);
   const names =
