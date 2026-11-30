@@ -1,3 +1,10 @@
+## 1.153.4 (patch) — BC4 2026-11-30 — L3 Signaling : hauteur du panneau
+
+- Le panneau L3 Signaling s'ouvre à 640 px (au lieu de 360) pour afficher la
+  liste des messages et l'inspecteur placé dessous, et ne peut plus être
+  réduit sous 420 px, hauteur minimale utile aux deux zones. Le coin de
+  redimensionnement se comporte comme sur les autres panneaux.
+
 ## 1.153.3 (patch) — BC4 2026-11-30 — L3 Signaling (workspace KPI) : inspecteur sous la liste
 
 - Dans le panneau L3 Signaling d'un workspace KPI, l'inspecteur (Payload,

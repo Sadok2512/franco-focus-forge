@@ -61,6 +61,7 @@ export function PanelShell({
   fullRow,
   defaultSpan,
   defaultHeight,
+  minHeight,
   perRow,
   onDuplicate,
   bare = false,
@@ -73,6 +74,9 @@ export function PanelShell({
   fullRow?: boolean;
   defaultSpan?: PanelSpan | "full";
   defaultHeight?: number;
+  /** Smallest useful height of this panel's content (px). The corner cannot
+   * shrink it further and a smaller stored height is raised to it. */
+  minHeight?: number;
   perRow?: 1 | 2 | 3;
   onDuplicate?: (() => void) | undefined;
   bare?: boolean;
@@ -101,7 +105,10 @@ export function PanelShell({
   );
   const collapsed = !!s.collapsed[id];
   const storedHeight = s.height[id] ?? defaultHeight;
-  const height = storedHeight === undefined ? undefined : clampPanelHeight(storedHeight);
+  const height =
+    storedHeight === undefined
+      ? undefined
+      : Math.max(minHeight ?? 0, clampPanelHeight(storedHeight));
   // Older Timeline builds could persist a runaway height (tens of millions
   // of pixels). Normalise it once so the panel does not stay an apparently
   // empty, impossible-to-resize block on every reload.
@@ -255,7 +262,10 @@ export function PanelShell({
             document.body.classList.add("kpi-panel-resizing");
             const apply = (x: number, y: number) => {
               const scrolled = (scroller?.scrollTop ?? 0) - startScroll;
-              const h = clampPanelHeight(startH + y - startY + scrolled);
+              const h = Math.max(
+                minHeight ?? 0,
+                clampPanelHeight(startH + y - startY + scrolled),
+              );
               el.style.height = `${h}px`;
               if (!fullRow && cols > 1 && columnWidth > 0) {
                 const requestedWidth = startRect.width + x - startX;

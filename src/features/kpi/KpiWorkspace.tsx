@@ -1564,7 +1564,11 @@ function Workspace({
                               : translate("panel.eventStream")
                           }
                           defaultSpan={3}
-                          defaultHeight={signalingPanel.kind === "l3" ? 360 : 560}
+                          // L3: message list above the inspector — tall enough
+                          // by default for both, and never shrunk below what
+                          // the two stacked panes need.
+                          defaultHeight={signalingPanel.kind === "l3" ? 640 : 560}
+                          {...(signalingPanel.kind === "l3" ? { minHeight: 420 } : {})}
                           onDuplicate={() => duplicateSignalingPanel(signalingPanel.id)}
                         >
                           {(title) => (
