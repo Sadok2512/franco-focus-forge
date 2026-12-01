@@ -1,3 +1,9 @@
+## 1.157.1 (patch) — BC4 2026-12-01 — Synchronisation : un point déjà sélectionné n'est plus republié
+
+- Republier le point déjà sélectionné ne change plus rien (ni nouvel état,
+  ni diffusion vers les autres onglets). Avec la correction de la carte
+  (1.156.2), cela coupe les allers-retours de sélection entre panneaux.
+
 ## 1.157.0 (minor) — BC4 2026-12-01 — Import : fichiers .veg (Vega Mobile) acceptés
 
 - L'import de logs accepte les fichiers `.veg` comme les `.nmf` : sélection

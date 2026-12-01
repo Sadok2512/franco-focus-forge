@@ -67,6 +67,19 @@ export function pointMatchesRange(
   );
 }
 
+/** True when two selections designate the same point of the same capture. */
+export function sameSyncedPoint(left: SyncedPoint | null, right: SyncedPoint | null) {
+  if (left === right) return true;
+  if (!left || !right) return false;
+  return (
+    left.projectId === right.projectId &&
+    left.captureId === right.captureId &&
+    left.seq === right.seq &&
+    (left.seqLast ?? left.seq) === (right.seqLast ?? right.seq) &&
+    (left.tRelS ?? null) === (right.tRelS ?? null)
+  );
+}
+
 function readEnabled(projectId: string) {
   try {
     const current = localStorage.getItem(pointSyncStorageKey(projectId));
@@ -146,9 +159,16 @@ export function PointSyncProvider({
     [projectId],
   );
 
+  const current = useRef<SyncedPoint | null>(null);
+  current.current = selection;
   const select = useCallback(
     (next: SyncedPoint | null) => {
       if (!enabled) return;
+      // Publishing the point that is already selected changes nothing: no new
+      // state, no broadcast. This stops panels from waking each other up with
+      // repeated copies of the same selection.
+      if (sameSyncedPoint(current.current, next)) return;
+      current.current = next;
       setSelection(next);
       channel.current?.postMessage({
         type: "selection",
