@@ -7,6 +7,18 @@
 - Corrige 1.161.5, qui savait décoder B7 / n78 mais éliminait encore
   `cell_band@…` avant l'appel `/metrics/latest`.
 
+## 1.161.6 (patch) — BC4 2026-12-01 — Carte Signalisation : une seule sélection
+
+- La carte de Signalisation (aussi intégrée au KPI) portait deux sélections
+  indépendantes : le point de signalisation (anneau + marqueur GPS) et le
+  point RSRP de la couche drive (anneau + carte « RF Parameters »). Un clic ou
+  une sélection venue d'un autre panneau ne déplaçait que l'un des deux :
+  plusieurs points paraissaient sélectionnés « tout seuls » et la carte RF
+  montrait un autre point. La couche RSRP suit désormais la sélection de la
+  carte ; un clic sur un point RSRP sélectionne cette séquence pour toute la
+  carte ; un clic qui touche à la fois un point de signalisation et un point
+  RSRP garde le point de signalisation.
+
 ## 1.161.5 (patch) — BC4 2026-12-01 — Radio Snapshot : la bande s'affiche
 
 - La bande (et la BW / le SSB quand ils sont catégoriels) n'apparaissait

@@ -142,6 +142,8 @@ const EventRibbon = lazy(() =>
 const KpiMapOSM = lazy(() =>
   import("@/features/kpi/KpiMapOSM").then(({ KpiMapOSM }) => ({ default: KpiMapOSM })),
 );
+type SelectedDrivePoint = import("@/features/kpi/DriveRsrpLayer").SelectedDrivePoint;
+
 const DriveRsrpLayer = lazy(() =>
   import("@/features/kpi/DriveRsrpLayer").then(({ DriveRsrpLayer }) => ({
     default: DriveRsrpLayer,
@@ -902,6 +904,31 @@ function SignalMap({
   }, [data.markers]);
   const callback = useRef(onSelect);
   callback.current = onSelect;
+  // One selection per map. The RSRP layer (ring + RF Parameters card) follows
+  // the signaling selection instead of keeping a second, independent point;
+  // a click on an RSRP point selects that sequence for the whole map.
+  const lastDriveSelection = useRef<SelectedDrivePoint | null>(null);
+  const driveSelection = useMemo<SelectedDrivePoint | null>(() => {
+    if (selectedSeq === undefined) return null;
+    if (lastDriveSelection.current?.seq === selectedSeq) return lastDriveSelection.current;
+    const point = data.points.find((candidate) => candidate.seq === selectedSeq);
+    if (!point || point.lat == null || point.lng == null) return null;
+    return { projectId, captureId, seq: selectedSeq, lat: point.lat, lng: point.lng };
+  }, [captureId, data.points, projectId, selectedSeq]);
+  const selectedSeqRef = useRef(selectedSeq);
+  selectedSeqRef.current = selectedSeq;
+  // A click on a signaling point wins over the RSRP point under the same click.
+  const signalingClickAt = useRef(0);
+  const onDriveSelection = useCallback(
+    (selection: SelectedDrivePoint | null) => {
+      // Echo of the selection given above, or the layer's own reset: nothing to do.
+      if (!selection || selection.seq === selectedSeqRef.current) return;
+      if (performance.now() - signalingClickAt.current < 300) return;
+      lastDriveSelection.current = selection;
+      callback.current(selection.seq);
+    },
+    [],
+  );
   /** Positions the server already published for this capture, so an RSRP row
    * without its own GPS can still be drawn at its exact sequence. */
   const rsrpPositions = useMemo(() => rsrpPositionsFrom(data.points, data.markers), [data]);
@@ -1023,6 +1050,7 @@ function SignalMap({
         return;
       const f = map.queryRenderedFeatures(e.point, { layers: ["signaling-points"] })[0];
       if (!f) return;
+      signalingClickAt.current = performance.now();
       callback.current(Number(f.properties["seq"]));
       void import("maplibre-gl").then((ml) => {
         if (disposed) return;
@@ -1040,6 +1068,7 @@ function SignalMap({
       })[0];
       const event = events.find((candidate) => candidate.id === feature?.properties["id"]);
       if (!feature || !event) return;
+      signalingClickAt.current = performance.now();
       callback.current(event.seq);
       void import("maplibre-gl").then((ml) => {
         if (disposed) return;
@@ -1191,6 +1220,8 @@ function SignalMap({
           positions={rsrpPositions}
           hideControls
           legendHost={legendHost}
+          externalSelection={driveSelection}
+          onSelectedChange={onDriveSelection}
         />
       </KpiMapOSM>
       {!hasMarkers && (

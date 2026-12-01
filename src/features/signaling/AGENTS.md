@@ -32,3 +32,4 @@
 
 - Call Flow ladder: the selected message is centred in the nearest ancestor that really scrolls, after layout (`requestAnimationFrame`), on every change of selection or of the listed rows; the search stops at `.sig-inspector-split` so the workspace never scrolls.
 - Call Flow nearby rows (`flowRows`) are the rows of the last page that contained the selected message; paging the list away keeps them until another message is selected.
+- SignalMap has ONE selection: `DriveRsrpLayer` receives `externalSelection` derived from the selected signaling seq and reports clicks through `onSelectedChange`, which only calls `onSelect` for a different seq (never for the echo) and ignores a drive click fired within 300 ms of a signaling-point click on the same map.
