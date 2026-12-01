@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import i18n, { setLanguage } from "@/lib/i18n";
 import tower from "@/assets/login-tower.jpg";
 import { getSession, guestLogin } from "@/lib/auth";
 
@@ -24,15 +25,12 @@ export const Route = createFileRoute("/login")({
   },
   head: () => ({
     meta: [
-      { title: "Connexion — Vega Studio Benchmark Radio" },
-      {
-        name: "description",
-        content: "Connectez-vous à Vega Studio, la plateforme de benchmark radio multi-opérateurs.",
-      },
-      { property: "og:title", content: "Connexion — Vega Studio Benchmark Radio" },
+      { title: i18n.t("login.metaTitle", { app: APP_NAME }) },
+      { name: "description", content: i18n.t("login.metaDescription", { app: APP_NAME }) },
+      { property: "og:title", content: i18n.t("login.metaTitle", { app: APP_NAME }) },
       {
         property: "og:description",
-        content: "Connectez-vous à Vega Studio, la plateforme de benchmark radio multi-opérateurs.",
+        content: i18n.t("login.metaDescription", { app: APP_NAME }),
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -42,16 +40,17 @@ export const Route = createFileRoute("/login")({
 });
 
 const FEATURES = [
-  { i: Scale, l: "Comparez les opérateurs" },
-  { i: BarChart3, l: "Analysez les performances" },
-  { i: Layers, l: "Explorez les paramètres RRC" },
-  { i: Map, l: "Visualisez la couverture" },
-  { i: Bot, l: "Appuyez-vous sur l'IA" },
+  { i: Scale, l: "login.features.compare" },
+  { i: BarChart3, l: "login.features.analyse" },
+  { i: Layers, l: "login.features.rrc" },
+  { i: Map, l: "login.features.coverage" },
+  { i: Bot, l: "login.features.ai" },
 ];
 
 function LoginPage() {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n: active } = useTranslation();
+  const language = active.resolvedLanguage === "fr" ? "fr" : "en";
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -74,7 +73,7 @@ function LoginPage() {
       <div className="relative hidden overflow-hidden bg-nav lg:block">
         <img
           src={tower}
-          alt="Pylône d'antennes au coucher du soleil"
+          alt={t("login.imageAlt")}
           width={1024}
           height={1280}
           className="absolute inset-0 h-full w-full object-cover"
@@ -89,13 +88,14 @@ function LoginPage() {
               <span className="text-6xl font-extrabold tracking-tight">{APP_NAME}</span>
             </div>
             <h1 className="mt-6 text-3xl font-bold leading-tight">
-              Benchmark Radio
+              {t("login.headlineTop")}
               <br />
-              Multi-Opérateurs
+              {t("login.headlineBottom")}
             </h1>
             <p className="mt-4 text-lg leading-snug text-nav-foreground/90">
-              Des mesures terrain
-              <br />à une intelligence réseau.
+              {t("login.taglineTop")}
+              <br />
+              {t("login.taglineBottom")}
             </p>
             <ul className="mt-10 space-y-4">
               {FEATURES.map(({ i: I, l }) => (
@@ -103,25 +103,32 @@ function LoginPage() {
                   <span className="flex h-8 w-8 items-center justify-center rounded-full border border-nav-foreground/40">
                     <I className="h-4 w-4" />
                   </span>
-                  {l}
+                  {t(l)}
                 </li>
               ))}
             </ul>
           </div>
           <p className="text-[15px] leading-snug">
-            Des réseaux plus performants
+            {t("login.footerTop")}
             <br />
-            pour un monde plus connecté.
+            {t("login.footerBottom")}
           </p>
         </div>
       </div>
 
       <div className="relative flex flex-col justify-center px-8 py-10 lg:px-20">
-        <button className="absolute right-8 top-8 flex items-center gap-1 text-sm font-semibold">
-          FR <ChevronDown className="h-4 w-4" />
+        <button
+          type="button"
+          onClick={() => void setLanguage(language === "fr" ? "en" : "fr")}
+          aria-label={t("login.switchLanguage")}
+          title={t("login.switchLanguage")}
+          data-testid="login-language"
+          className="absolute right-8 top-8 flex items-center gap-1 text-sm font-semibold"
+        >
+          {language.toUpperCase()} <ChevronDown className="h-4 w-4" />
         </button>
         <form onSubmit={submit} className="mx-auto w-full max-w-lg" noValidate>
-          <h2 className="text-3xl font-bold tracking-tight">Bienvenue sur {APP_NAME}</h2>
+          <h2 className="text-3xl font-bold tracking-tight">{t("login.welcome", { app: APP_NAME })}</h2>
           <p className="mt-1 text-[15px] text-muted-foreground">{t("login.directDescription")}</p>
           {err && (
             <p role="alert" className="mt-3 text-sm text-destructive">
@@ -136,7 +143,7 @@ function LoginPage() {
           </button>
         </form>
         <p className="absolute bottom-6 right-8 text-[11px] text-muted-foreground">
-          {APP_NAME} v{APP_VERSION} | Usage interne uniquement
+          {APP_NAME} v{APP_VERSION} | {t("login.internalUse")}
         </p>
       </div>
     </div>

@@ -1,6 +1,19 @@
 {
   "errors": { "clientTimeout": "No answer from the server after {{seconds}} s. The request was stopped; try again or narrow the range." },
   "login": {
+    "metaTitle": "Sign in — {{app}} Radio Benchmark",
+    "metaDescription": "Sign in to {{app}}, the multi-operator radio benchmark platform.",
+    "imageAlt": "Antenna tower at sunset",
+    "headlineTop": "Multi-Operator",
+    "headlineBottom": "Radio Benchmark",
+    "taglineTop": "From field measurements",
+    "taglineBottom": "to network intelligence.",
+    "features": {"compare": "Compare operators", "analyse": "Analyse performance", "rrc": "Explore RRC parameters", "coverage": "Visualise coverage", "ai": "Rely on AI"},
+    "footerTop": "Better-performing networks",
+    "footerBottom": "for a more connected world.",
+    "switchLanguage": "Switch language (English / French)",
+    "welcome": "Welcome to {{app}}",
+    "internalUse": "Internal use only",
     "directDescription": "Open Vega Studio directly without entering credentials.",
     "enter": "Enter"
   },

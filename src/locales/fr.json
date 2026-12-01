@@ -1,6 +1,19 @@
 {
   "errors": { "clientTimeout": "Pas de réponse du serveur après {{seconds}} s. La requête a été arrêtée ; réessayez ou réduisez la plage." },
   "login": {
+    "metaTitle": "Connexion — {{app}} Benchmark Radio",
+    "metaDescription": "Connectez-vous à {{app}}, la plateforme de benchmark radio multi-opérateurs.",
+    "imageAlt": "Pylône d'antennes au coucher du soleil",
+    "headlineTop": "Benchmark Radio",
+    "headlineBottom": "Multi-Opérateurs",
+    "taglineTop": "Des mesures terrain",
+    "taglineBottom": "à une intelligence réseau.",
+    "features": {"compare": "Comparez les opérateurs", "analyse": "Analysez les performances", "rrc": "Explorez les paramètres RRC", "coverage": "Visualisez la couverture", "ai": "Appuyez-vous sur l'IA"},
+    "footerTop": "Des réseaux plus performants",
+    "footerBottom": "pour un monde plus connecté.",
+    "switchLanguage": "Changer de langue (anglais / français)",
+    "welcome": "Bienvenue sur {{app}}",
+    "internalUse": "Usage interne uniquement",
     "directDescription": "Ouvrez Vega Studio directement sans saisir d’identifiants.",
     "enter": "Entrer"
   },

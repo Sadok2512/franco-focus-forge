@@ -31,6 +31,7 @@
 
 ## UI translations
 No hardcoded UI strings: use `t('key')`. Add each new key to both `src/locales/en.json` and `src/locales/fr.json` in the same commit. English is the default. Backend-provided wording is translated by the API, not by client-side substitutions.
+The login page follows the same rule (no hardcoded French or English, including head meta via `i18n.t`); its language button calls `setLanguage` and shows the active language.
 
 ## Subdirectory rules
 Subdirectories have their own `AGENTS.md` to read before changing files there: `src/features/signaling/`, `src/features/kpi/`, `src/features/dictionary/`, `src/features/assistant/`.

@@ -1,3 +1,10 @@
+## 1.159.1 (patch) — BC4 2026-12-01 — Login : page entièrement traduite, sélecteur de langue actif
+
+- La page de connexion mélangeait du français écrit en dur et deux phrases
+  traduites (affichées en anglais). Tous ses textes passent maintenant par les
+  traductions, et le bouton de langue (en haut à droite), qui ne faisait rien,
+  bascule réellement entre EN et FR.
+
 ## 1.159.0 (minor) — BC4 2026-12-01 — Fiabilité et charge serveur : moins de requêtes, délai client, sélection conservée
 
 - Relances automatiques : une requête n'est renvoyée qu'une fois, et
