@@ -1,3 +1,10 @@
+## 1.161.1 (patch) — BC4 2026-12-01 — Radio Snapshot : barres en largeur moyenne, « — » dans My Metrics
+
+- En largeur moyenne, les mesures LTE / NR gardent leur barre de niveau
+  (le brief demande de conserver les barres) ; seule la mise en page change.
+- My Metrics : une métrique sans échantillon affiche « — » au lieu de
+  « N/A », comme les tables LTE / NR.
+
 ## 1.161.0 (minor) — BC4 2026-12-01 — Radio Snapshot : en-tête technologie / CA, carriers actifs seulement, trois largeurs
 
 - En-tête compact : horodatage et numéro de séquence de l'échantillon, badge

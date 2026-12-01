@@ -957,7 +957,7 @@ export function RadioSnapshotPanel({
                         )}
                         {(layout === "large" ? measures : CARRIER_MEASURES).map((measure) => (
                           <td key={measure} className="rs-value-cell">
-                            {measureCell(carrier, measure, layout === "large")}
+                            {measureCell(carrier, measure, true)}
                           </td>
                         ))}
                       </tr>
@@ -1061,7 +1061,7 @@ export function RadioSnapshotPanel({
                       ? value.toLocaleString(undefined, { maximumFractionDigits: 2 })
                       : typeof raw === "string" && raw
                         ? raw
-                        : t("radioSnapshot.na")}
+                        : "—"}
                     {value != null && (column?.unit ?? info?.unit)
                       ? ` ${column?.unit ?? info?.unit}`
                       : ""}
