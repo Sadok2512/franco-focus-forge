@@ -1,3 +1,32 @@
+## 1.161.0 (minor) — BC4 2026-12-01 — Radio Snapshot : en-tête technologie / CA, carriers actifs seulement, trois largeurs
+
+- En-tête compact : horodatage et numéro de séquence de l'échantillon, badge
+  de technologie (LTE, NR NSA, NR SA, Hors service), configuration (Sans CA,
+  CA, EN-DC, NR-CA) et nombre de carriers (« 3 CC », « 2 LTE + 1 NR »,
+  « 2 NR »), tous lus des carriers présents à l'instant sélectionné.
+- Tables LTE (bleu) et NR (vert) : seuls les carriers réellement actifs à
+  l'instant sont affichés ; sans carrier actif, la section se réduit à
+  « LTE — Non connecté » / « NR — Non connecté ». Colonnes ajoutées quand
+  l'API publie la donnée : bande, BW LTE configurée (LTE_BW_CFG_*), RSSI LTE,
+  SSB NR (indice de faisceau) ; les SCells NR (SCGSCELL) sont reconnues.
+- Une mesure absente ou trop ancienne (plus de 2 s avant l'instant) s'affiche
+  « — » en gris, jamais zéro ni une valeur obsolète. Seuils de couleur
+  propres à chaque mesure et à chaque technologie.
+- Trois mises en page selon la largeur réelle du widget : large (toutes les
+  colonnes, barres de niveau), moyenne (bande / BW / RSSI / SSB regroupés sous
+  le carrier, PCI / ARFCN dans une colonne), petite (une carte par carrier,
+  identification puis grille des mesures). Aucun défilement horizontal.
+- My Metrics : bouton « + Ajouter une métrique » sur la ligne de titre,
+  métriques en grille de tuiles ; la section se réduit à cette ligne quand
+  aucune métrique n'est choisie.
+- Pendant le chargement d'un nouvel instant, les valeurs précédentes restent
+  affichées (indicateur dans l'en-tête) : plus de panneau vide ni de saut.
+- Limites (aucune donnée inventée) : pas de BW NR par carrier ni de RSSI NR
+  dans les métriques publiées par l'API (le « RSSI » NR publié est celui de
+  la porteuse E-UTRA) ; bande, BW, RSSI et SSB ne sont lus que via
+  /metrics/latest (backend 0.137.0) — sur une API plus ancienne ces colonnes
+  restent « — ».
+
 ## 1.160.0 (minor) — BC4 2026-12-01 — Radio Snapshot en une requête, délai de 90 s sur les métriques
 
 - Radio Snapshot : quand l'API publie `GET /metrics/latest` (backend 0.137.0),

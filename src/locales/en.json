@@ -1792,6 +1792,14 @@
     "saveHint": "Saves the current graphs, maps and table with their settings."
   },
   "radioSnapshot": {
+    "techBadge": {"LTE": "LTE", "NSA": "NR NSA", "SA": "NR SA"},
+    "noService": "No service",
+    "config": {"noCa": "No CA", "ca": "CA", "endc": "EN-DC", "nrCa": "NR-CA"},
+    "cc": {"lte": "{{n}} CC", "nsa": "{{lte}} LTE + {{nr}} NR", "nr": "{{n}} NR"},
+    "seq": "Seq {{seq}}",
+    "notConnected": "— Not connected",
+    "staleHint": "No sample in the last {{seconds}} s.",
+    "columns": {"band": "Band", "pci": "PCI", "earfcn": "EARFCN", "nrArfcn": "NR-ARFCN", "bw": "BW", "ssb": "SSB", "rsrp": "RSRP", "rsrq": "RSRQ", "sinr": "SINR", "rssi": "RSSI", "ssRsrp": "SS-RSRP", "ssRsrq": "SS-RSRQ", "ssSinr": "SS-SINR"},
     "cellName": "Cell name",
     "cellNameHint": "Name from the cell reference (site · sector). Match: {{confidence}}.",
     "cellNameMissing": "The API does not publish a cell reference name for this cell.",

@@ -1791,6 +1791,14 @@
     "saveHint": "Enregistre les graphes, cartes et tableau actuels avec leurs réglages."
   },
   "radioSnapshot": {
+    "techBadge": {"LTE": "LTE", "NSA": "NR NSA", "SA": "NR SA"},
+    "noService": "Hors service",
+    "config": {"noCa": "Sans CA", "ca": "CA", "endc": "EN-DC", "nrCa": "NR-CA"},
+    "cc": {"lte": "{{n}} CC", "nsa": "{{lte}} LTE + {{nr}} NR", "nr": "{{n}} NR"},
+    "seq": "Séq. {{seq}}",
+    "notConnected": "— Non connecté",
+    "staleHint": "Aucun échantillon dans les {{seconds}} dernières secondes.",
+    "columns": {"band": "Bande", "pci": "PCI", "earfcn": "EARFCN", "nrArfcn": "NR-ARFCN", "bw": "BW", "ssb": "SSB", "rsrp": "RSRP", "rsrq": "RSRQ", "sinr": "SINR", "rssi": "RSSI", "ssRsrp": "SS-RSRP", "ssRsrq": "SS-RSRQ", "ssSinr": "SS-SINR"},
     "cellName": "Nom cellule",
     "cellNameHint": "Nom issu de la référence cellules (site · secteur). Correspondance : {{confidence}}.",
     "cellNameMissing": "L'API ne publie pas de nom de référence pour cette cellule.",
