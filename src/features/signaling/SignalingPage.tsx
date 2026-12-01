@@ -555,8 +555,36 @@ function CallFlowLadder({
   const nodes = flowLifelines(rows);
   const count = nodes.length + 1;
   const positions = Array.from({ length: count }, (_, index) => lifelinePosition(index, count));
+  const ladder = useRef<HTMLDivElement>(null);
+  const firstSeq = rows[0]?.seq;
+  // Centre the selected message inside the Call Flow's own scroll area — the
+  // nearest ancestor that really scrolls — once the rows are laid out. Never
+  // scrolls the workspace or the page.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const element = ladder.current?.querySelector<HTMLElement>(".sig-flow-row.is-selected");
+      if (!element) return;
+      let scroller = ladder.current?.parentElement ?? null;
+      while (scroller) {
+        const overflow = getComputedStyle(scroller).overflowY;
+        if (
+          (overflow === "auto" || overflow === "scroll") &&
+          scroller.scrollHeight > scroller.clientHeight
+        )
+          break;
+        if (scroller.classList.contains("sig-inspector-split")) return;
+        scroller = scroller.parentElement;
+      }
+      if (!scroller) return;
+      const box = element.getBoundingClientRect();
+      const view = scroller.getBoundingClientRect();
+      scroller.scrollTop += box.top - view.top - (view.height - box.height) / 2;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [seq, rows.length, firstSeq]);
   return (
     <div
+      ref={ladder}
       className="sig-flow"
       data-testid="callflow-ladder"
       data-lifelines={count}
@@ -623,24 +651,10 @@ function CallFlowArrow({
   const dir = row.direction;
   const isUL = dir === "UL";
   const isDL = dir === "DL";
-  const ref = useRef<HTMLButtonElement>(null);
-  // Keep the selected message in view inside the Call Flow's own scroll area
-  // only — never scroll the workspace or the page.
-  useEffect(() => {
-    const element = ref.current;
-    if (!selected || !element) return;
-    const scroller = element.closest<HTMLElement>(".overflow-auto");
-    if (!scroller) return;
-    const box = element.getBoundingClientRect();
-    const view = scroller.getBoundingClientRect();
-    if (box.top >= view.top && box.bottom <= view.bottom) return;
-    scroller.scrollTop += box.top - view.top - (view.height - box.height) / 2;
-  }, [selected]);
   const from = isUL ? "UE" : isDL ? peerLabel : "";
   const to = isUL ? peerLabel : isDL ? "UE" : "";
   return (
     <button
-      ref={ref}
       type="button"
       className={`sig-flow-row${selected ? " is-selected" : ""}`}
       data-dir={isUL ? "UL" : isDL ? "DL" : "none"}

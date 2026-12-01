@@ -1,3 +1,9 @@
+## 1.155.1 (patch) — BC4 2026-12-01 — Call Flow : le message sélectionné est centré
+
+- À l'ouverture d'un message, le diagramme défile jusqu'à ce message et le
+  place au milieu de la zone Call Flow (il restait en haut de la liste, sur
+  les messages précédents). Seule la zone Call Flow défile, jamais la page.
+
 ## 1.155.0 (minor) — BC4 2026-12-01 — Titres de panneau fixes, Radio Snapshot robuste, nom de cellule
 
 - Le titre d'un panneau ne peut plus être renommé (plus de double-clic ni de
