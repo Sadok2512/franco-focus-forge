@@ -1,3 +1,11 @@
+## 1.156.0 (minor) — BC4 2026-12-01 — Radio Snapshot : vrai nom de cellule de la référence
+
+- La colonne « Nom cellule » affiche d'abord le nom de cellule propre à la
+  référence (`cell_name`, colonne `source_cellule` du fichier), sinon
+  « site · secteur ».
+- Un nom issu d'une correspondance probable (non prouvée) est précédé de
+  « ≈ » ; le niveau de correspondance reste dans l'info-bulle.
+
 ## 1.155.3 (patch) — BC4 2026-12-01 — Récupération automatique du workspace KPI
 
 - Si un ancien état local du workspace fait planter `/kpi`, la page sauvegarde

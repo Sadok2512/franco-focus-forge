@@ -58,3 +58,4 @@
 - Panel titles are fixed: `PanelShell` shows `defaultTitle` and ignores any stored title; there is no rename input or double-click rename.
 - Radio Snapshot reads each metric on its own (at most four requests at a time). One failing metric reads N/D; the panel error shows only when every metric failed.
 - Radio Snapshot "Cell name" column shows `cell_site_name · cell_sector` from the table row the API returns (cell reference). The UI never looks up or guesses a site; without these fields the cell reads "—".
+- Radio Snapshot cell name: `cell_name` (reference per-cell name) first, else `cell_site_name · cell_sector`. A `cell_ref_confidence` containing `probable` or `nearest` is shown with a leading "≈"; the UI never upgrades it to proven.

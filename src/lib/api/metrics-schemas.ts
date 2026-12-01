@@ -292,6 +292,8 @@ const MetricAnalysisPayloadSchema = z.object({
       // Cell reference identity of the row's cell (site name and sector of the
       // operator's cell_ref). Published by the API only; null when the cell is
       // not identified in the reference. The UI never matches a site itself.
+      // Real per-cell name of the reference (`source_cellule`), when imported.
+      cell_name: z.string().nullable().optional(),
       cell_site_name: z.string().nullable().optional(),
       cell_sector: z.string().nullable().optional(),
       cell_ref_confidence: z.string().nullable().optional(),

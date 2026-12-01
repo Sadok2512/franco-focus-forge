@@ -214,14 +214,23 @@ const SNAPSHOT_CONCURRENCY = 4;
  * Name of a cell as the cell reference publishes it: site name and sector.
  * Null when the API did not identify the cell; nothing is matched here.
  */
+/** True when the API matched the cell as a candidate, not a proven identity. */
+export function isProbableCell(confidence: string | null | undefined): boolean {
+  return !!confidence && /probable|nearest/.test(confidence);
+}
+
 export function referenceCellName(
   row:
     | {
+        cell_name?: string | null | undefined;
         cell_site_name?: string | null | undefined;
         cell_sector?: string | null | undefined;
       }
     | undefined,
 ): string | null {
+  // The reference's own cell name wins; site · sector is the fallback.
+  const name = row?.cell_name?.trim();
+  if (name) return name;
   const site = row?.cell_site_name?.trim();
   if (!site) return null;
   const sector = row?.cell_sector?.trim();
@@ -601,6 +610,7 @@ export function RadioSnapshotPanel({
                               : t("radioSnapshot.cellNameMissing")
                           }
                         >
+                          {cellName && isProbableCell(identity?.cell_ref_confidence) ? "≈ " : ""}
                           {cellName ?? "—"}
                         </td>
                         {CARRIER_MEASURES.map((measure) => {
