@@ -63,3 +63,4 @@
 - Radio Snapshot reads its metrics only after the selection has been stable for `SNAPSHOT_SETTLE_MS` (400 ms); never query on every selection change.
 - `pointSync.select` ignores a selection equal to the current one (`sameSyncedPoint`: project, capture, seq, seqLast, tRelS). Never rely on a re-publish of the same point to trigger work.
 - Opening a project shows `ProjectLoading` from the first frame: full page while the KPI catalogue is pending, overlay on the workspace while the captures list is pending. Never render an empty workspace during these loads.
+- Event Stream windows (1 / 5 / 15 min): centred on the synced instant when there is one, otherwise ending at the last event; never anchored on the end of the state extent (`streamWindow(extent, minutes, focus)`).

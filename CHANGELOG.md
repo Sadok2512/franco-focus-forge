@@ -1,3 +1,9 @@
+## 1.158.1 (patch) — BC4 2026-12-01 — Event Stream : la fenêtre 1 / 5 / 15 min n'est plus vide
+
+- Les fenêtres 1, 5 et 15 min se terminent sur le dernier événement au lieu
+  de la fin de la capture (qui pouvait être vide). Quand un instant est
+  sélectionné dans un autre panneau (Sync), la fenêtre se centre dessus.
+
 ## 1.158.0 (minor) — BC4 2026-12-01 — KPI Analytics : écran de chargement du projet
 
 - À l'ouverture d'un projet, un écran de chargement animé (anneau, barre de

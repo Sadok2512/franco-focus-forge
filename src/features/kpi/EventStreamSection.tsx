@@ -167,7 +167,16 @@ export function EventStreamSection({
     const nr = bars((state) => state.track === "UE_STATE" && state.technology !== "LTE");
     const extent = streamExtent(all, [...rrc, ...nr]);
     const minutes = WINDOWS.find((option) => option.key === windowKey)?.minutes ?? null;
-    const window = extent ? streamWindow(extent, minutes) : null;
+    // The window follows the instant selected in another panel; with no
+    // selection it ends at the last event, not at the end of the capture.
+    let lastEvent: number | null = null;
+    for (const event of all) {
+      if (event.t_rel_s !== null && (lastEvent === null || event.t_rel_s > lastEvent))
+        lastEvent = event.t_rel_s;
+    }
+    const window = extent
+      ? streamWindow(extent, minutes, { centre: syncedTime, end: lastEvent })
+      : null;
     const visible = window
       ? streamEvents(all).filter(
           (item) =>
@@ -178,7 +187,7 @@ export function EventStreamSection({
         )
       : [];
     return { extent, window, rrc, nr, visible };
-  }, [captureId, events, failuresOnly, rat, stateEvents, t, windowKey]);
+  }, [captureId, events, failuresOnly, rat, stateEvents, syncedTime, t, windowKey]);
 
   if (query.isPending) {
     return (

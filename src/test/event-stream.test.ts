@@ -88,6 +88,11 @@ describe("Event Stream helpers", () => {
     expect(streamWindow([10, 610], 5)).toEqual([310, 610]);
     expect(streamWindow([10, 610], 15)).toEqual([10, 610]);
     expect(streamWindow([10, 610], null)).toEqual([10, 610]);
+    // With a focus the window ends at the last event or centres a selection.
+    expect(streamWindow([0, 7800], 15, { end: 6200 })).toEqual([5300, 6200]);
+    expect(streamWindow([0, 7800], 15, { centre: 3000, end: 6200 })).toEqual([2550, 3450]);
+    expect(streamWindow([0, 7800], 15, { centre: 100 })).toEqual([0, 900]);
+    expect(streamWindow([0, 7800], 15, { centre: 7790 })).toEqual([6900, 7800]);
     expect(streamPosition(460, [310, 610])).toBe(50);
     expect(streamPosition(0, [310, 610])).toBe(0);
     expect(streamPosition(999, [310, 610])).toBe(100);

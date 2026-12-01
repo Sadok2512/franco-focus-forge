@@ -81,10 +81,29 @@ export function streamExtent(
   return Number.isFinite(start) && end > start ? [start, end] : null;
 }
 
-/** Last `minutes` of the extent; `null` minutes keeps the whole extent. */
-export function streamWindow(extent: StreamWindow, minutes: number | null): StreamWindow {
+/**
+ * Window of `minutes` inside the extent; `null` minutes keeps the whole extent.
+ * `focus.centre` (a selected instant) is placed in the middle of the window;
+ * otherwise the window ends at `focus.end` (the last event), so it never opens
+ * on an empty tail of the capture. Without focus it ends at the extent's end.
+ */
+export function streamWindow(
+  extent: StreamWindow,
+  minutes: number | null,
+  focus: { centre?: number | null; end?: number | null } = {},
+): StreamWindow {
   if (minutes === null) return extent;
-  return [Math.max(extent[0], extent[1] - minutes * 60), extent[1]];
+  const span = minutes * 60;
+  if (span >= extent[1] - extent[0]) return extent;
+  const latestStart = extent[1] - span;
+  const wanted =
+    focus.centre != null && Number.isFinite(focus.centre)
+      ? focus.centre - span / 2
+      : focus.end != null && Number.isFinite(focus.end)
+        ? focus.end - span
+        : latestStart;
+  const start = Math.min(latestStart, Math.max(extent[0], wanted));
+  return [start, start + span];
 }
 
 /** Horizontal position of `t` in the window, as a percentage clamped to 0–100. */
