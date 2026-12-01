@@ -1,3 +1,10 @@
+## 1.159.3 (patch) — BC4 2026-12-01 — Event Stream : pages de 5 000 événements
+
+- L'Event Stream lisait les événements par pages de 2 000, l'une après
+  l'autre, avant de s'afficher (12 pages et 6,8 s mesurées sur la capture
+  a4b0c321c52e). Il demande maintenant la taille maximale acceptée par le
+  backend (5 000) : environ 2,5 fois moins d'allers-retours, même contenu.
+
 ## 1.159.2 (patch) — BC4 2026-12-01 — Tests Superstream de nouveau verts
 
 - `http.ts` importait `@/lib/i18n`, ce qui initialisait les traductions dans

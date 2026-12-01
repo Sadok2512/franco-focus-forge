@@ -69,3 +69,4 @@
 - Radio Snapshot reads each metric through `snapshotReadRanges(targetSeq)`: first the `SNAPSHOT_SEQ_WINDOW` sequences before the target, then from sequence 0 only if that window has no sample. The displayed sample is identical; never drop the fallback (a sparse metric would wrongly read N/D).
 - `KpiSignalingSections` clears the shared point only when its `captureId` actually changes (previous value kept in a ref). Never clear `pointSync` on mount or when `pointSync.select` changes identity: that erased every panel's selection when a panel was added or Sync toggled.
 - `src/lib/api/http.ts` imports the bare `i18next` instance, never `@/lib/i18n`: importing the initialiser from the API layer turns on translations in every test that touches the API and breaks tests asserting raw keys.
+- Event Stream pages `/signaling/events` at `limit: 5000`, the backend maximum (`le=5000`); never lower it, every page is a sequential round trip before the panel renders.

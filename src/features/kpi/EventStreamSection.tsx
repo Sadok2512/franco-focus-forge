@@ -132,7 +132,9 @@ export function EventStreamSection({
   const query = useQuery({
     queryKey: ["kpi-event-stream", projectId, captureId],
     queryFn: ({ signal }) =>
-      getAllSignalingEvents(projectId, { capture_id: captureId, view: "rf", limit: 2000 }, signal),
+      // 5000 is the backend maximum page size (/signaling/events `le=5000`):
+      // fewer sequential pages before the panel can render.
+      getAllSignalingEvents(projectId, { capture_id: captureId, view: "rf", limit: 5000 }, signal),
     staleTime: 60_000,
   });
   const events = query.data?.events;
