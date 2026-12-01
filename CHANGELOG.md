@@ -1,3 +1,15 @@
+## 1.155.0 (minor) — BC4 2026-12-01 — Titres de panneau fixes, Radio Snapshot robuste, nom de cellule
+
+- Le titre d'un panneau ne peut plus être renommé (plus de double-clic ni de
+  champ de saisie) ; un ancien titre enregistré est ignoré.
+- Radio Snapshot : chaque métrique est lue séparément, quatre à la fois. Une
+  métrique en échec affiche N/D au lieu de vider tout le panneau ; le message
+  d'erreur n'apparaît que si toutes échouent.
+- Radio Snapshot : colonne « Nom cellule » par porteuse, lue dans les champs
+  `cell_site_name` / `cell_sector` de l'API (référence cellules). Tant que
+  l'API ne les publie pas, la colonne affiche « — » ; l'interface ne cherche
+  jamais de site elle-même.
+
 ## 1.154.0 (minor) — BC4 2026-12-01 — Call Flow : lignes eNB, gNB, MME / AMF et cellules voisines
 
 - Le diagramme a une ligne de vie par nœud réellement présent dans les

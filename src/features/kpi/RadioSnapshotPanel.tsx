@@ -208,6 +208,34 @@ function unique(values: Array<string | null | undefined>) {
   return [...new Set(values.filter((value): value is string => Boolean(value)))];
 }
 
+const SNAPSHOT_CONCURRENCY = 4;
+
+/**
+ * Name of a cell as the cell reference publishes it: site name and sector.
+ * Null when the API did not identify the cell; nothing is matched here.
+ */
+export function referenceCellName(
+  row: { cell_site_name?: string | null; cell_sector?: string | null } | undefined,
+): string | null {
+  const site = row?.cell_site_name?.trim();
+  if (!site) return null;
+  const sector = row?.cell_sector?.trim();
+  return sector ? `${site} · ${sector}` : site;
+}
+
+/** Runs `task` over `items`, `size` at a time, keeping the input order. */
+async function inBatches<T, R>(
+  items: readonly T[],
+  size: number,
+  task: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = [];
+  for (let start = 0; start < items.length; start += size) {
+    results.push(...(await Promise.all(items.slice(start, start + size).map(task))));
+  }
+  return results;
+}
+
 export function RadioSnapshotPanel({
   projectId,
   captureId,
@@ -322,10 +350,44 @@ export function RadioSnapshotPanel({
       filters,
     ],
     queryFn: ({ signal }) =>
-      Promise.all(
-        queryCodes.map(async (code) => {
-          const range = targetSeq == null ? {} : { from_seq: 0, to_seq: targetSeq };
-          const first = await getMetricAnalysis(
+      // At most four metrics are read at a time: the fixed blocks add a dozen
+      // metrics and firing them all at once could overload the API.
+      inBatches(queryCodes, SNAPSHOT_CONCURRENCY, async (code) => {
+        // One metric failing (a carrier this capture does not carry, a
+        // refused selector) must not blank the whole panel: that metric
+        // reads N/D and the others keep their values.
+        try {
+          return await readSample(code, signal);
+        } catch (cause) {
+          if (signal.aborted) throw cause;
+          return { code, row: undefined, column: undefined, failed: true as const };
+        }
+      }),
+    enabled: queryCodes.length > 0,
+    staleTime: 60_000,
+    retry: false,
+  });
+  async function readSample(code: string, signal: AbortSignal) {
+    const range = targetSeq == null ? {} : { from_seq: 0, to_seq: targetSeq };
+    const first = await getMetricAnalysis(
+      projectId,
+      captureId,
+      [code],
+      filters,
+      {
+        group_by: "none",
+        include_map: false,
+        table_only: true,
+        page: 1,
+        page_size: 25,
+        ...range,
+      },
+      signal,
+    );
+    const last =
+      first.total_pages <= 1
+        ? first
+        : await getMetricAnalysis(
             projectId,
             captureId,
             [code],
@@ -334,38 +396,20 @@ export function RadioSnapshotPanel({
               group_by: "none",
               include_map: false,
               table_only: true,
-              page: 1,
+              page: first.total_pages,
               page_size: 25,
               ...range,
             },
             signal,
           );
-          const last =
-            first.total_pages <= 1
-              ? first
-              : await getMetricAnalysis(
-                  projectId,
-                  captureId,
-                  [code],
-                  filters,
-                  {
-                    group_by: "none",
-                    include_map: false,
-                    table_only: true,
-                    page: first.total_pages,
-                    page_size: 25,
-                    ...range,
-                  },
-                  signal,
-                );
-          const row = lastSnapshotSample(last.rows, code);
-          return { code, row, column: last.columns.find((column) => column.code === code) };
-        }),
-      ),
-    enabled: queryCodes.length > 0,
-    staleTime: 60_000,
-    retry: false,
-  });
+    const row = lastSnapshotSample(last.rows, code);
+    return {
+      code,
+      row,
+      column: last.columns.find((column) => column.code === code),
+      failed: false as const,
+    };
+  }
   const sampleByCode = new Map((samples.data ?? []).map((sample) => [sample.code, sample]));
   const columns = new Map(
     (samples.data ?? []).flatMap((sample) =>
@@ -396,7 +440,10 @@ export function RadioSnapshotPanel({
     carrierFresh(carrierRow(carrier)?.t_rel_s, targetTime),
   );
   const mode = radioMode(present);
-  const error = samples.error;
+  // The panel reports an error only when nothing at all could be read.
+  const failedCodes = (samples.data ?? []).filter((sample) => sample.failed).length;
+  const error =
+    samples.error ?? (queryCodes.length > 0 && failedCodes === queryCodes.length ? true : null);
   const choices = availableMetrics.filter((metric) => {
     if (configuration.metrics.includes(metric.code) || fixedCodes.has(metric.code)) return false;
     const query = metricSearch.trim().toLocaleLowerCase();
@@ -516,6 +563,7 @@ export function RadioSnapshotPanel({
                     <th>{t("radioSnapshot.carrier")}</th>
                     <th>PCI</th>
                     <th>ARFCN</th>
+                    <th>{t("radioSnapshot.cellName")}</th>
                     <th>RSRP</th>
                     <th>RSRQ</th>
                     <th>SINR</th>
@@ -525,6 +573,7 @@ export function RadioSnapshotPanel({
                   {rows.map((carrier) => {
                     const identity = carrierRow(carrier);
                     const on = present.includes(carrier);
+                    const cellName = referenceCellName(identity);
                     return (
                       <tr
                         key={carrier.id}
@@ -535,6 +584,20 @@ export function RadioSnapshotPanel({
                         <th scope="row">{carrierLabel(carrier.id)}</th>
                         <td>{identity?.cell_pci ?? "—"}</td>
                         <td>{identity?.cell_arfcn ?? "—"}</td>
+                        <td
+                          className="rs-cell-name"
+                          data-testid={`radio-snapshot-cell-name-${tech}-${carrier.id}`}
+                          data-confidence={identity?.cell_ref_confidence ?? undefined}
+                          title={
+                            cellName
+                              ? t("radioSnapshot.cellNameHint", {
+                                  confidence: identity?.cell_ref_confidence ?? "—",
+                                })
+                              : t("radioSnapshot.cellNameMissing")
+                          }
+                        >
+                          {cellName ?? "—"}
+                        </td>
                         {CARRIER_MEASURES.map((measure) => {
                           const code = carrier.codes[measure];
                           const row = code ? sampleByCode.get(code)?.row : undefined;

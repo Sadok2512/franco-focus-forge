@@ -1776,6 +1776,9 @@
     "saveHint": "Saves the current graphs, maps and table with their settings."
   },
   "radioSnapshot": {
+    "cellName": "Cell name",
+    "cellNameHint": "Name from the cell reference (site · sector). Match: {{confidence}}.",
+    "cellNameMissing": "The API does not publish a cell reference name for this cell.",
     "mode": "Technology",
     "modeHint": "Read from the serving carriers with a real sample at most {{seconds}} s before this instant.",
     "modes": {

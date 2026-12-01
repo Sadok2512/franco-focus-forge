@@ -1775,6 +1775,9 @@
     "saveHint": "Enregistre les graphes, cartes et tableau actuels avec leurs réglages."
   },
   "radioSnapshot": {
+    "cellName": "Nom cellule",
+    "cellNameHint": "Nom issu de la référence cellules (site · secteur). Correspondance : {{confidence}}.",
+    "cellNameMissing": "L'API ne publie pas de nom de référence pour cette cellule.",
     "mode": "Technologie",
     "modeHint": "Lu sur les porteuses de service ayant un échantillon réel au plus {{seconds}} s avant cet instant.",
     "modes": {

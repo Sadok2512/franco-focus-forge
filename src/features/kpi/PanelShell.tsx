@@ -1,5 +1,5 @@
 // Common panel frame: bidirectional grid-width/height resize, collapse,
-// rename (double-click the title), duplicate when supported. Wraps the
+// duplicate when supported (titles are fixed: no rename). Wraps the
 // existing KPI/Metrics cards so their header, Chart Settings, export and
 // fullscreen stay the single source of truth. `bare` suppresses only the
 // shell chrome: maps still use the same persisted resize affordance as
@@ -64,7 +64,7 @@ export function PanelShell({
   minHeight,
   perRow,
   onDuplicate,
-  bare = false,
+  bare: _bare = false,
   children,
 }: {
   workspaceId: string;
@@ -85,7 +85,6 @@ export function PanelShell({
   const { t } = useTranslation();
   const { cols } = useContext(PanelGridContext);
   const [s, update] = usePanelLayout(workspaceId);
-  const [editing, setEditing] = useState(false);
   const [dragging, setDragging] = useState(false);
   useEffect(() => {
     presentPanels.add(id);
@@ -93,7 +92,9 @@ export function PanelShell({
       presentPanels.delete(id);
     };
   }, [id]);
-  const title = s.titles[id] || defaultTitle;
+  // Panel titles are fixed (user decision): no rename, and a title stored by
+  // an older build is ignored so every panel shows its real name.
+  const title = defaultTitle;
   // Tables always reserve an entire row, including when a narrower span was saved.
   const span = effectivePanelSpan(
     !!fullRow,
@@ -133,9 +134,6 @@ export function PanelShell({
         order: sunkPanelOrder(!!fullRow, panelOrder(s, id, natural)),
         gridColumn: fullRow ? "1 / -1" : `span ${panelColumns(span, cols)}`,
         height: !collapsed && height ? `${height}px` : undefined,
-      }}
-      onDoubleClick={(e) => {
-        if ((e.target as HTMLElement).closest("h3")) setEditing(true);
       }}
     >
       <button
@@ -190,28 +188,6 @@ export function PanelShell({
       >
         <GripVertical size={14} aria-hidden="true" />
       </button>
-      {!bare && editing && (
-        <input
-          autoFocus
-          className="kpi-panel-rename"
-          defaultValue={title}
-          aria-label={t("panel.rename")}
-          onBlur={(e) => {
-            const v = e.target.value.trim();
-            update((p) => {
-              const titles = { ...p.titles };
-              if (v && v !== defaultTitle) titles[id] = v;
-              else delete titles[id];
-              return { ...p, titles };
-            });
-            setEditing(false);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-            if (e.key === "Escape") setEditing(false);
-          }}
-        />
-      )}
       <MapPanelWidthContext.Provider
         value={{
           wide: panelColumns(span, cols) === cols,

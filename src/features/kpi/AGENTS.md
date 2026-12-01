@@ -55,3 +55,6 @@
 - `PanelShell` accepts `minHeight`: the smallest useful height of a panel's content. The resize corner stops there and a smaller stored height is raised to it. The L3 Signaling panel (list stacked above the inspector) uses 420 px and opens at 640 px; other panels keep the common 180 px minimum.
 - Panel resize and scrolling: the height is `start height + pointer travel + distance auto-scrolled by this gesture` (`autoScrolled`). Never derive it from the scroller's current `scrollTop`: when a panel at the bottom of the workspace shrinks, the page gets shorter and the browser pulls `scrollTop` back, which was read as extra dragging and collapsed the panel to its minimum (seen on the L3 Signaling panel). Auto-scroll advances 9 px per frame within 36 px of the bottom edge and counts only what the page really scrolled.
 
+- Panel titles are fixed: `PanelShell` shows `defaultTitle` and ignores any stored title; there is no rename input or double-click rename.
+- Radio Snapshot reads each metric on its own (at most four requests at a time). One failing metric reads N/D; the panel error shows only when every metric failed.
+- Radio Snapshot "Cell name" column shows `cell_site_name · cell_sector` from the table row the API returns (cell reference). The UI never looks up or guesses a site; without these fields the cell reads "—".

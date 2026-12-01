@@ -289,6 +289,12 @@ const MetricAnalysisPayloadSchema = z.object({
       cell_pci: z.number().nullable().optional(),
       cell_arfcn: z.number().nullable().optional(),
       cell_internal_index: z.number().int().nullable().optional(),
+      // Cell reference identity of the row's cell (site name and sector of the
+      // operator's cell_ref). Published by the API only; null when the cell is
+      // not identified in the reference. The UI never matches a site itself.
+      cell_site_name: z.string().nullable().optional(),
+      cell_sector: z.string().nullable().optional(),
+      cell_ref_confidence: z.string().nullable().optional(),
       reason: z.string().nullable().optional(),
       values: z.record(scalar.nullable()),
       counts: z.record(z.number()),
