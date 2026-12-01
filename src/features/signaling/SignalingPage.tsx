@@ -1256,6 +1256,9 @@ export function SignalingPage({
     }
   }, [colConfig, columnsStorageKey]);
   const shownCols = visibleColumns(colConfig);
+  const radioColumnsShown = shownCols.some(
+    (column) => column === "rsrp" || column === "rsrq" || column === "sinr",
+  );
   // Inspector tab state is independent of selection and of every query key.
   type InspectorTab = "Payload" | "Paramètres" | "Call Flow" | "Détails" | "Hexadécimal";
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("Payload");
@@ -1491,7 +1494,10 @@ export function SignalingPage({
   });
   const captureRadio = useQuery({
     queryKey: ["signaling-rf-radio", projectId, capture],
-    enabled: !!capture && !embedded,
+    // The standalone page always needs the series (timeline). The embedded
+    // panel has no timeline, so it asks only while an RSRP / RSRQ / SINR
+    // column is shown — otherwise those columns could never be filled.
+    enabled: !!capture && (!embedded || radioColumnsShown),
     queryFn: ({ signal }) => {
       if (!capture) throw new Error("Capture unavailable");
       return getMetricRadioSeries(

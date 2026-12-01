@@ -1,3 +1,10 @@
+## 1.153.9 (patch) — BC4 2026-12-01 — L3 Signaling (workspace KPI) : colonnes RSRP / RSRQ / SINR
+
+- Correctif : dans le panneau L3 Signaling d'un workspace KPI, les colonnes
+  RSRP, RSRQ et SINR restaient toujours à « — » car les mesures radio de la
+  capture n'étaient demandées que sur la page Signaling. Elles sont
+  maintenant chargées dès qu'une de ces colonnes est affichée.
+
 ## 1.153.8 (patch) — BC4 2026-11-30 — Call Flow : vrai diagramme en échelle
 
 - Le Call Flow est redessiné en diagramme en échelle : deux lignes de vie
