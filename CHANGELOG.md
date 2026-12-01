@@ -1,3 +1,9 @@
+## 1.157.0 (minor) — BC4 2026-12-01 — Import : fichiers .veg (Vega Mobile) acceptés
+
+- L'import de logs accepte les fichiers `.veg` comme les `.nmf` : sélection
+  directe, dossier et ZIP. Avant, un `.veg` était ignoré sans message et
+  le projet restait vide.
+
 ## 1.156.3 (patch) — BC4 2026-12-01 — Radio Snapshot : moins de requêtes quand la sélection bouge
 
 - Le Radio Snapshot attend 400 ms que la sélection se stabilise avant de

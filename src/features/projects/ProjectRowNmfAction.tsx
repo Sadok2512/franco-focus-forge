@@ -14,6 +14,7 @@
 //     affiche un badge d'erreur dérivé de `toUserMessage` (401 /
 //     réseau / 4xx-5xx avec `detail.message`). Jamais de reset
 //     silencieux.
+import { isLogFileName } from "./log-file-name";
 import { AlertTriangle, Loader2, Upload } from "lucide-react";
 import { useId, useRef } from "react";
 import type { NmfImportReport } from "@/lib/api/client";
@@ -62,19 +63,19 @@ export function ProjectRowNmfAction({
   // webkitdirectory : la FileList est déjà aplatie, on filtre les .nmf.
   const expandOne = async (f: File): Promise<File[]> => {
     const lower = f.name.toLowerCase();
-    if (lower.endsWith(".nmf")) return [f];
+    if (isLogFileName(lower)) return [f];
     if (lower.endsWith(".zip")) {
       const { default: JSZip } = await import("jszip");
       const zip = await JSZip.loadAsync(f);
       const out: File[] = [];
       for (const entry of Object.values(zip.files)) {
         if (entry.dir) continue;
-        if (!entry.name.toLowerCase().endsWith(".nmf")) continue;
+        if (!isLogFileName(entry.name)) continue;
         const blob = await entry.async("blob");
         const basename = entry.name.split("/").pop() ?? entry.name;
         out.push(new File([blob], basename, { type: "application/octet-stream" }));
       }
-      if (!out.length) throw new Error(`Aucun .nmf trouvé dans ${f.name}`);
+      if (!out.length) throw new Error(`Aucun .nmf / .veg trouvé dans ${f.name}`);
       return out;
     }
     return [];
@@ -113,7 +114,7 @@ export function ProjectRowNmfAction({
         id={inputId}
         type="file"
         multiple
-        accept=".nmf,.zip,application/zip,application/octet-stream"
+        accept=".nmf,.veg,.zip,application/zip,application/octet-stream"
         className="sr-only"
         disabled={disabled || uploading}
         onChange={(e) => void handleFiles(e.target.files)}

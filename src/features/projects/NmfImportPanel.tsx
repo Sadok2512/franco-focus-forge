@@ -1,3 +1,4 @@
+import { isLogFileName } from "./log-file-name";
 import { importProgressLabel } from "./shared";
 import { AlertTriangle, CheckCircle2, FileUp, Loader2, Upload, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
@@ -58,7 +59,7 @@ export function NmfImportPanel({
   const [zipError, setZipError] = useState<string | null>(null);
   const expandOne = async (f: File): Promise<File[]> => {
     const lower = f.name.toLowerCase();
-    if (lower.endsWith(".nmf")) return [f];
+    if (isLogFileName(lower)) return [f];
     if (lower.endsWith(".zip")) {
       const { default: JSZip } = await import("jszip");
       const zip = await JSZip.loadAsync(f);
@@ -66,12 +67,12 @@ export function NmfImportPanel({
       const entries = Object.values(zip.files);
       for (const entry of entries) {
         if (entry.dir) continue;
-        if (!entry.name.toLowerCase().endsWith(".nmf")) continue;
+        if (!isLogFileName(entry.name)) continue;
         const blob = await entry.async("blob");
         const basename = entry.name.split("/").pop() ?? entry.name;
         out.push(new File([blob], basename, { type: "application/octet-stream" }));
       }
-      if (!out.length) throw new Error(`Aucun .nmf trouvé dans ${f.name}`);
+      if (!out.length) throw new Error(`Aucun .nmf / .veg trouvé dans ${f.name}`);
       return out;
     }
     return []; // ignore silently (dossier contient d'autres fichiers)
@@ -136,7 +137,7 @@ export function NmfImportPanel({
             multiple
             // 1.105.9 — accepte aussi .zip (extrait côté client) ; dossier
             // via le picker séparé ci-dessous (webkitdirectory).
-            accept=".nmf,.zip,application/zip,application/octet-stream"
+            accept=".nmf,.veg,.zip,application/zip,application/octet-stream"
             disabled={uploading}
             className="block w-full text-xs file:mr-3 file:rounded-md file:border file:bg-card file:px-3 file:py-1.5 file:text-xs file:font-medium hover:file:bg-muted"
             onChange={(e) => void addFiles(e.target.files)}
