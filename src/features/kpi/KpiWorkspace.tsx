@@ -1038,11 +1038,16 @@ function Workspace({
   const metricInfoByCode = new Map(
     (metricsCatalog.data?.metrics ?? []).map((metric) => [metric.code, metric]),
   );
+  // A metric or KPI is reported unavailable only once the catalogues and the
+  // capture dimensions it is checked against have actually loaded: while the
+  // project opens, "missing" would be a false alarm.
+  const kpiCatalogReady = entries.length > 0 && !procedureCatalogQuery.isPending;
+  const metricCatalogReady = !!metricsCatalog.data && !!dimensions;
   const unavailableTemplateSelections = [
-    ...codes
+    ...(kpiCatalogReady ? codes : [])
       .filter((code) => !entries.some((entry) => entry.item.code === code))
       .map((code) => ({ code, reason: translate("workspaceTemplates.kpiMissing") })),
-    ...selectedMetrics.flatMap((code) => {
+    ...(metricCatalogReady ? selectedMetrics : []).flatMap((code) => {
       const node = catalogueNodesBySelection.get(code);
       const baseCode = code.split("@", 1)[0] ?? code;
       const info = metricInfoByCode.get(code) ?? metricInfoByCode.get(baseCode);

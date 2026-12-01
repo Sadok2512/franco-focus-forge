@@ -1,3 +1,10 @@
+## 1.161.4 (patch) — BC4 2026-12-01 — KPI : plus de fausse alerte « métriques indisponibles » à l'ouverture
+
+- Pendant le chargement d'un projet, le bandeau « Metrics unavailable for this
+  source » listait des métriques (ex. cell_rsrp@lte-type-0) comme absentes du
+  catalogue, puis disparaissait. Il n'est plus évalué tant que les catalogues
+  KPI / métriques et les dimensions de la capture ne sont pas chargés.
+
 ## 1.161.3 (patch) — BC4 2026-12-01 — Radio Snapshot : bande décodée
 
 - L'API publie la bande encodée (70000 + n en LTE, 90000 + n en NR : 70007,
