@@ -1,3 +1,9 @@
+## 1.161.3 (patch) — BC4 2026-12-01 — Radio Snapshot : bande décodée
+
+- L'API publie la bande encodée (70000 + n en LTE, 90000 + n en NR : 70007,
+  90078). Le Radio Snapshot affichait « B70007 » ; il affiche maintenant
+  « B7 » / « n78 ». Une valeur hors de ce codage reste « — ».
+
 ## 1.161.2 (patch) — BC4 2026-12-01 — Radio Snapshot : pas de bande ni de SSB moyennés
 
 - Le SSB affichait « 1.3333333333333333 » : la valeur publiée est une moyenne

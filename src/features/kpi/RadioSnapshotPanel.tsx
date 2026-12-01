@@ -256,6 +256,18 @@ export function referenceCellName(
   return sector ? `${site} · ${sector}` : site;
 }
 
+/** Band number from the value the API publishes. The decoder encodes the
+ * band as 70000 + n for LTE and 90000 + n for NR (seen live: 70007 = B7 on
+ * EARFCN 3350, 90078 = n78). A plain band number is kept; any other value is
+ * not a band we can read and stays null ("—"). */
+export function decodeBand(raw: number, tech: "LTE" | "NR"): number | null {
+  if (!Number.isInteger(raw) || raw <= 0) return null;
+  const base = tech === "LTE" ? 70000 : 90000;
+  if (raw > base && raw < base + 1000) return raw - base;
+  if (raw < 1000) return raw;
+  return null;
+}
+
 /** Codes per GET /metrics/latest request (backend limit: 64). */
 export const SNAPSHOT_LATEST_MAX_CODES = 64;
 
@@ -592,7 +604,10 @@ export function RadioSnapshotPanel({
     // average over the second (several values), not a real one. Show "—".
     if ((field === "band" || field === "ssb") && !Number.isInteger(raw)) return null;
     const unit = unitOf(code);
-    if (field === "band") return `${carrier.tech === "LTE" ? "B" : "n"}${raw}`;
+    if (field === "band") {
+      const band = decodeBand(raw, carrier.tech);
+      return band == null ? null : `${carrier.tech === "LTE" ? "B" : "n"}${band}`;
+    }
     if (field === "ssb") return String(raw);
     const text = field === "rssi" ? oneDecimal(raw) : raw.toLocaleString();
     return unit ? `${text} ${unit}` : text;

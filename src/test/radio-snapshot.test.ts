@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { MetricInfo } from "@/lib/api/metrics-schemas";
 import {
+  decodeBand,
   defaultSnapshotConfiguration,
   defaultSnapshotThreshold,
   lastSnapshotSample,
@@ -95,5 +96,14 @@ describe("Radio Snapshot configuration", () => {
     expect(snapshotMetricPickable(info("DIMENSION"))).toBe(false);
     expect(snapshotMetricPickable(info("numeric", false))).toBe(false);
     expect(snapshotMetricPickable(info("numeric", true, 0))).toBe(false);
+  });
+
+  it("reads the band from the decoder encoding, never a raw code", () => {
+    expect(decodeBand(70007, "LTE")).toBe(7);
+    expect(decodeBand(90078, "NR")).toBe(78);
+    expect(decodeBand(3, "LTE")).toBe(3);
+    expect(decodeBand(90078, "LTE")).toBeNull();
+    expect(decodeBand(12345, "NR")).toBeNull();
+    expect(decodeBand(7.5, "LTE")).toBeNull();
   });
 });
