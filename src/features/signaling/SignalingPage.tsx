@@ -1656,6 +1656,15 @@ export function SignalingPage({
                 : undefined,
           isFetching: messageSelection.length > 0 && selectedPopulation.isFetching,
         };
+  // The Call Flow lists the messages around the selected one. They come from
+  // the page that holds it and are kept when the list moves to another page,
+  // so the diagram does not empty while the message stays selected.
+  const pageRows = listing.data?.rows;
+  const [flowRows, setFlowRows] = useState(pageRows);
+  useEffect(() => {
+    if (pageRows && (seq === undefined || pageRows.some((row) => row.seq === seq)))
+      setFlowRows(pageRows);
+  }, [pageRows, seq]);
   const tableScroll = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (seq === undefined) return;
@@ -3210,7 +3219,7 @@ export function SignalingPage({
                                       procedures={listing.data?.procedures ?? []}
                                       onSelect={chooseSeq}
                                       seq={seq}
-                                      nearby={listing.data?.rows}
+                                      nearby={flowRows}
                                     />
                                   </div>
                                 ) : (
@@ -3246,7 +3255,7 @@ export function SignalingPage({
                                   procedures={listing.data?.procedures ?? []}
                                   onSelect={chooseSeq}
                                   seq={seq}
-                                  nearby={listing.data?.rows}
+                                  nearby={flowRows}
                                 />
                               </div>
                             </aside>

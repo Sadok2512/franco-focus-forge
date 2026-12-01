@@ -1,3 +1,9 @@
+## 1.155.2 (patch) — BC4 2026-12-01 — Call Flow : conservé au changement de page
+
+- Quand on change de page dans la liste L3 alors qu'un message reste
+  sélectionné, le Call Flow garde les messages de la page qui contient ce
+  message au lieu d'afficher « Pas de procédure prouvée ».
+
 ## 1.155.1 (patch) — BC4 2026-12-01 — Call Flow : le message sélectionné est centré
 
 - À l'ouverture d'un message, le diagramme défile jusqu'à ce message et le
