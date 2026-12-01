@@ -500,6 +500,8 @@
     "registryRetry": "Retry registry tree"
   },
   "kpi": {
+    "projectLoading": "Loading project…",
+    "projectLoadingHint": "Reading captures and metrics catalogue.",
     "3ad34a87a145": "KPI catalogue",
     "76b9fda37ce9": "selected",
     "cee7b35d8aa1": "Search KPIs…",

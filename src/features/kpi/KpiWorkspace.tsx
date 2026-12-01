@@ -15,6 +15,7 @@ import {
   type ChartConfig,
   type VisualizationType,
 } from "./visualization-model";
+import { ProjectLoading } from "./ProjectLoading";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
@@ -166,13 +167,7 @@ function ProjectWorkspace({ projectId }: { projectId: string }) {
   // Project/filter-keyed requests can finish into the cache after navigation.
   const catalog = useQuery(kpiCatalogQuery(projectId));
   const project = useQuery(analyticsProjectQuery(projectId));
-  if (catalog.isPending)
-    return (
-      <p className="p-6" role="status">
-        {" "}
-        {translate("kpi.catalogReconnecting")}{" "}
-      </p>
-    );
+  if (catalog.isPending) return <ProjectLoading />;
   if (catalog.isError)
     return (
       <div className="p-6" role="alert">
@@ -1071,6 +1066,7 @@ function Workspace({
       <ActiveEventsProvider resetKey={`${currentTab.id}:${scopeIdentity}`}>
         <PointSyncProvider projectId={projectId}>
           <main className="kpi-workspace" aria-label="KPI Analytics">
+            {metricsCapturesQuery.isPending && <ProjectLoading overlay />}
             <KpiFilters
               draft={draft}
               applied={applied}

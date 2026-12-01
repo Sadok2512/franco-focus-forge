@@ -4737,3 +4737,96 @@ button.kpi-row-flag.is-marked {
   white-space: nowrap;
   text-align: left;
 }
+
+/* Project loading screen: visible from the first frame. */
+.kpi-workspace {
+  position: relative;
+}
+.kpi-project-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100dvh - var(--app-header-offset, 56px) - 2px);
+  background: #f5f7fb;
+  animation: kpi-loading-in 160ms ease-out;
+}
+.kpi-project-loading.is-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  min-height: 0;
+  background: rgb(245 247 251 / 0.86);
+  backdrop-filter: blur(2px);
+}
+.kpi-project-loading-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 280px;
+  padding: 24px 28px;
+  border: 1px solid #dfe5ee;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgb(23 38 62 / 0.08);
+}
+.kpi-project-loading-ring {
+  width: 36px;
+  height: 36px;
+  border: 3px solid #dbe6f7;
+  border-top-color: #1668dc;
+  border-radius: 50%;
+  animation: kpi-loading-spin 800ms linear infinite;
+}
+.kpi-project-loading-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #17263e;
+}
+.kpi-project-loading-hint {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+  text-align: center;
+}
+.kpi-project-loading-bar {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #e8eef7;
+}
+.kpi-project-loading-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: 2px;
+  background: #1668dc;
+  animation: kpi-loading-slide 1.2s ease-in-out infinite;
+}
+@keyframes kpi-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes kpi-loading-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+@keyframes kpi-loading-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpi-project-loading-ring,
+  .kpi-project-loading-bar i {
+    animation-duration: 2.4s;
+  }
+}

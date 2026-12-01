@@ -62,3 +62,4 @@
 - Metric map: `onDriveSelection` never publishes a non-null point to `pointSync` (the layer is non-interactive, its report is an echo). Only the map click handler publishes; an effect-driven publish causes a selection ping-pong between panels.
 - Radio Snapshot reads its metrics only after the selection has been stable for `SNAPSHOT_SETTLE_MS` (400 ms); never query on every selection change.
 - `pointSync.select` ignores a selection equal to the current one (`sameSyncedPoint`: project, capture, seq, seqLast, tRelS). Never rely on a re-publish of the same point to trigger work.
+- Opening a project shows `ProjectLoading` from the first frame: full page while the KPI catalogue is pending, overlay on the workspace while the captures list is pending. Never render an empty workspace during these loads.

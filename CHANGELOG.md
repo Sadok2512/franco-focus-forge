@@ -1,3 +1,10 @@
+## 1.158.0 (minor) — BC4 2026-12-01 — KPI Analytics : écran de chargement du projet
+
+- À l'ouverture d'un projet, un écran de chargement animé (anneau, barre de
+  progression, « Chargement du projet… ») s'affiche dès la première image,
+  au lieu d'une page vide suivie d'un texte de chargement. Il reste affiché
+  tant que le catalogue et la liste des captures ne sont pas lus.
+
 ## 1.157.1 (patch) — BC4 2026-12-01 — Synchronisation : un point déjà sélectionné n'est plus republié
 
 - Republier le point déjà sélectionné ne change plus rien (ni nouvel état,

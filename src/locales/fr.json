@@ -500,6 +500,8 @@
     "registryRetry": "Recharger l'arbre registre"
   },
   "kpi": {
+    "projectLoading": "Chargement du projet…",
+    "projectLoadingHint": "Lecture des captures et du catalogue de métriques.",
     "3ad34a87a145": "Catalogue KPI",
     "76b9fda37ce9": "sélectionnés",
     "cee7b35d8aa1": "Rechercher un KPI…",
