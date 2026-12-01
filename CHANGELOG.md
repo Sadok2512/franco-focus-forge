@@ -1,3 +1,10 @@
+## 1.155.3 (patch) — BC4 2026-12-01 — Récupération automatique du workspace KPI
+
+- Si un ancien état local du workspace fait planter `/kpi`, la page sauvegarde
+  cet état, recrée un onglet vide compatible et recharge automatiquement le
+  projet actif. Le bouton KPI Analytics redevient utilisable sans effacer les
+  projets, captures ou données métier.
+
 ## 1.155.2 (patch) — BC4 2026-12-01 — Call Flow : conservé au changement de page
 
 - Quand on change de page dans la liste L3 alors qu'un message reste

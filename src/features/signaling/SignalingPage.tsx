@@ -406,6 +406,7 @@ function CallFlowPanel({
   procedures,
   onSelect,
   seq,
+  nearby,
 }: {
   projectId: string;
   captureId: string | undefined;

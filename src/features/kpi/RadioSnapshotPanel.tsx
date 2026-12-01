@@ -215,7 +215,12 @@ const SNAPSHOT_CONCURRENCY = 4;
  * Null when the API did not identify the cell; nothing is matched here.
  */
 export function referenceCellName(
-  row: { cell_site_name?: string | null; cell_sector?: string | null } | undefined,
+  row:
+    | {
+        cell_site_name?: string | null | undefined;
+        cell_sector?: string | null | undefined;
+      }
+    | undefined,
 ): string | null {
   const site = row?.cell_site_name?.trim();
   if (!site) return null;

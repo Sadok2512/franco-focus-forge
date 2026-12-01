@@ -16,6 +16,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "../components/ui/sonner";
 import { UNAUTH_EVENT } from "../lib/api/http";
+import { recoverKpiWorkspaceFromRouteError } from "../features/kpi/workspace-error-recovery";
 
 function NotFoundComponent() {
   const { t } = useTranslation();
@@ -44,6 +45,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    recoverKpiWorkspaceFromRouteError();
   }, [error]);
 
   return (
