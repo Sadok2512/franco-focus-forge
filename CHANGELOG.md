@@ -1,3 +1,10 @@
+## 1.159.2 (patch) — BC4 2026-12-01 — Tests Superstream de nouveau verts
+
+- `http.ts` importait `@/lib/i18n`, ce qui initialisait les traductions dans
+  chaque test utilisant l'API : le test Superstream SS-02, qui attend des clés
+  brutes, échouait (2 tests). Le message de délai dépassé passe désormais par
+  l'instance `i18next` nue, initialisée par l'app ; aucun changement visible.
+
 ## 1.159.1 (patch) — BC4 2026-12-01 — Login : page entièrement traduite, sélecteur de langue actif
 
 - La page de connexion mélangeait du français écrit en dur et deux phrases

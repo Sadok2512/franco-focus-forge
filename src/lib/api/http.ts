@@ -10,7 +10,9 @@
 
 import { z } from "zod";
 
-import i18n from "@/lib/i18n";
+// The bare i18next instance: `@/lib/i18n` initialises it in the app; importing
+// that module here would initialise translations in every test using the API.
+import i18n from "i18next";
 
 import { LoginResponseSchema, PublicUserSchema, type PublicUser } from "./auth-schemas";
 
