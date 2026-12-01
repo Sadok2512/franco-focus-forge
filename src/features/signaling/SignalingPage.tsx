@@ -1,5 +1,6 @@
 import { rfProtocolColors } from "@/theme/rf-timeline";
 import { useTranslation } from "react-i18next";
+import { flowEndpoint, flowLifelines, lifelinePosition } from "./call-flow-lanes";
 import { revealRow } from "./reveal-row";
 import { followMessage, FULL_CAPTURE_S, useTimeWindow, type TimeWindow } from "./time-window";
 import { TimeNavigator } from "./TimeNavigator";
@@ -394,6 +395,8 @@ type CallFlowRow = {
   protocol?: string | undefined;
   message_name: string;
   size_bytes: number | null;
+  technology?: string | null | undefined;
+  pci?: number | null | undefined;
 };
 
 function CallFlowPanel({
@@ -464,32 +467,7 @@ function CallFlowPanel({
               UE ↔ {peerLabel} · {t("sigCallFlow.nearbyCount", { n: around.length })}
             </span>
           </header>
-          <div className="sig-flow">
-        <div className="sig-flow-head">
-          <span />
-          <span>
-            <b>UE</b>
-            <b>{peerLabel}</b>
-          </span>
-        </div>
-            {around.map((row, index) => {
-              const previous = index > 0 ? around[index - 1] : null;
-              const dt =
-                previous && previous.t_rel_s != null && row.t_rel_s != null
-                  ? (row.t_rel_s - previous.t_rel_s) * 1000
-                  : null;
-              return (
-                <CallFlowArrow
-                  key={row.seq}
-                  row={row}
-                  peerLabel={peerLabel}
-                  dtMs={dt}
-                  selected={row.seq === seq}
-                  onSelect={onSelect}
-                />
-              );
-            })}
-          </div>
+          <CallFlowLadder rows={around} seq={seq} onSelect={onSelect} />
           <footer className="border-t pt-2 text-[10px] text-muted-foreground">
             {t("sigCallFlow.nearbyNote")}
           </footer>
@@ -553,33 +531,7 @@ function CallFlowPanel({
           </span>
         )}
       </header>
-      <div className="sig-flow">
-        <div className="sig-flow-head">
-          <span />
-          <span>
-            <b>UE</b>
-            <b>{peerLabel}</b>
-          </span>
-        </div>
-        {rows.map((r, i) => {
-          const prev = i > 0 ? rows[i - 1] : null;
-          const dt =
-            prev && prev.t_rel_s != null && r.t_rel_s != null
-              ? (r.t_rel_s - prev.t_rel_s) * 1000
-              : null;
-          const isSelected = r.seq === seq;
-          return (
-            <CallFlowArrow
-              key={r.seq}
-              row={r}
-              peerLabel={peerLabel}
-              dtMs={dt}
-              selected={isSelected}
-              onSelect={onSelect}
-            />
-          );
-        })}
-      </div>
+      <CallFlowLadder rows={rows} seq={seq} onSelect={onSelect} />
       <footer className="border-t pt-2 text-[10px] text-muted-foreground">
         Appartenance prouvée via `procedure_ids` servi par /signaling. Les délais Δt sont calculés
         depuis `t_rel_s` back ; aucun délai inventé.
@@ -588,23 +540,82 @@ function CallFlowPanel({
   );
 }
 
+/** Ladder: the UE lifeline, then one lifeline per node the listed messages are
+ * exchanged with (each LTE / NR cell by PCI, MME, AMF), and one arrow per
+ * message between the UE and its node. */
+function CallFlowLadder({
+  rows,
+  seq,
+  onSelect,
+}: {
+  rows: CallFlowRow[];
+  seq: number;
+  onSelect: (seq: number) => void;
+}) {
+  const nodes = flowLifelines(rows);
+  const count = nodes.length + 1;
+  const positions = Array.from({ length: count }, (_, index) => lifelinePosition(index, count));
+  return (
+    <div
+      className="sig-flow"
+      data-testid="callflow-ladder"
+      data-lifelines={count}
+      style={count > 3 ? { minWidth: 76 + count * 120 } : undefined}
+    >
+      <div className="sig-flow-head">
+        <span />
+        <span>
+          {["UE", ...nodes.map((node) => node.label)].map((label, index) => (
+            <b
+              key={label}
+              data-edge={index === 0 ? "first" : index === count - 1 ? "last" : "mid"}
+              style={{ left: `${positions[index]}%` }}
+            >
+              {label}
+            </b>
+          ))}
+        </span>
+      </div>
+      {rows.map((row, index) => {
+        const previous = index > 0 ? rows[index - 1] : null;
+        const dt =
+          previous && previous.t_rel_s != null && row.t_rel_s != null
+            ? (row.t_rel_s - previous.t_rel_s) * 1000
+            : null;
+        const node = flowEndpoint(row);
+        const target = nodes.findIndex((candidate) => candidate.key === node.key) + 1;
+        return (
+          <CallFlowArrow
+            key={row.seq}
+            row={row}
+            peerLabel={node.label}
+            reach={positions[Math.max(1, target)] ?? 100}
+            lifelines={positions}
+            dtMs={dt}
+            selected={row.seq === seq}
+            onSelect={onSelect}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 function CallFlowArrow({
   row,
   peerLabel,
+  reach,
+  lifelines,
   dtMs,
   selected,
   onSelect,
 }: {
-  row: {
-    seq: number;
-    t_rel_s: number | null;
-    direction: string | null;
-    layer?: string | undefined;
-    protocol?: string | undefined;
-    message_name: string;
-    size_bytes: number | null;
-  };
+  row: CallFlowRow;
   peerLabel: string;
+  /** Position (%) of the lifeline this message reaches from the UE. */
+  reach: number;
+  /** Positions (%) of every lifeline, the UE first. */
+  lifelines: number[];
   dtMs: number | null;
   selected: boolean;
   onSelect: (seq: number) => void;
@@ -633,6 +644,7 @@ function CallFlowArrow({
       type="button"
       className={`sig-flow-row${selected ? " is-selected" : ""}`}
       data-dir={isUL ? "UL" : isDL ? "DL" : "none"}
+      data-peer={peerLabel}
       aria-pressed={selected}
       title={from ? `${row.message_name} · ${from} → ${to}` : row.message_name}
       onClick={() => onSelect(row.seq)}
@@ -643,12 +655,25 @@ function CallFlowArrow({
         {dtMs != null && <small>+{dtMs.toFixed(0)} ms</small>}
       </span>
       <span className="sig-flow-lane">
-        <span className="sig-flow-name">{row.message_name}</span>
-        <span className="sig-flow-line" aria-hidden="true" />
-        <span className="sig-flow-meta">
-          {dir ?? "—"} #{row.seq}
-          {row.protocol ? ` · ${row.protocol}` : ""}
-          {row.size_bytes != null ? ` · ${row.size_bytes} B` : ""}
+        {lifelines.map((position, index) => (
+          <i
+            key={index}
+            className="sig-flow-life"
+            data-edge={
+              index === 0 ? "first" : index === lifelines.length - 1 ? "last" : "mid"
+            }
+            style={{ left: `${position}%` }}
+            aria-hidden="true"
+          />
+        ))}
+        <span className="sig-flow-seg" style={{ width: `${reach}%` }}>
+          <span className="sig-flow-name">{row.message_name}</span>
+          <span className="sig-flow-line" aria-hidden="true" />
+          <span className="sig-flow-meta">
+            {dir ?? "—"} #{row.seq}
+            {row.protocol ? ` · ${row.protocol}` : ""}
+            {row.size_bytes != null ? ` · ${row.size_bytes} B` : ""}
+          </span>
         </span>
       </span>
     </button>

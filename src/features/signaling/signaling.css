@@ -1594,3 +1594,50 @@ html:not(.dark) :is(.signaling-workspace, .signaling-workspace-embedded) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Call Flow with several lifelines (UE, each cell, MME / AMF): lifelines are
+   drawn per row at their own position, and each arrow runs from the UE to the
+   lifeline of the node the message is exchanged with. */
+.sig-flow-head > span:last-child {
+  position: relative;
+  display: block;
+  height: 20px;
+  padding: 0;
+}
+.sig-flow-head b {
+  position: absolute;
+  top: 0;
+  width: auto;
+  direction: ltr;
+  transform: translateX(-50%);
+}
+.sig-flow-head b[data-edge="first"] {
+  transform: none;
+}
+.sig-flow-head b[data-edge="last"] {
+  transform: translateX(-100%);
+}
+.sig-flow-lane {
+  position: relative;
+  display: block;
+  border: 0;
+}
+.sig-flow-life {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: color-mix(in srgb, var(--muted-foreground) 42%, transparent);
+}
+.sig-flow-life[data-edge="first"] {
+  margin-left: 0;
+}
+.sig-flow-life[data-edge="last"] {
+  margin-left: -2px;
+}
+.sig-flow-seg {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}

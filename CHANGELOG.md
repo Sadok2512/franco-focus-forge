@@ -1,3 +1,13 @@
+## 1.154.0 (minor) — BC4 2026-12-01 — Call Flow : lignes eNB, gNB, MME / AMF et cellules voisines
+
+- Le diagramme a une ligne de vie par nœud réellement présent dans les
+  messages affichés : l'UE, chaque cellule LTE (eNB · PCI) et NR (gNB · PCI),
+  puis MME et AMF. Un message RRC va jusqu'à sa cellule, un message NAS
+  jusqu'au MME (LTE) ou à l'AMF (NR).
+- Une cellule de PCI différent (cible de handover, voisine) a sa propre
+  ligne. Les nœuds sont lus sur la couche, la technologie et le PCI publiés
+  par l'API ; rien n'est déduit du nom du message.
+
 ## 1.153.9 (patch) — BC4 2026-12-01 — L3 Signaling (workspace KPI) : colonnes RSRP / RSRQ / SINR
 
 - Correctif : dans le panneau L3 Signaling d'un workspace KPI, les colonnes
