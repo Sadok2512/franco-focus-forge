@@ -1,3 +1,9 @@
+## 1.156.3 (patch) — BC4 2026-12-01 — Radio Snapshot : moins de requêtes quand la sélection bouge
+
+- Le Radio Snapshot attend 400 ms que la sélection se stabilise avant de
+  relire ses métriques, au lieu de relancer toutes ses requêtes à chaque
+  déplacement du point sélectionné.
+
 ## 1.156.2 (patch) — BC4 2026-12-01 — Carte : plus de boucle entre deux points
 
 - La carte ne republie plus le point que sa couche de liens lui renvoie en

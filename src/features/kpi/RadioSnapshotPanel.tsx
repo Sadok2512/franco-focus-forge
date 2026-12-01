@@ -209,6 +209,8 @@ function unique(values: Array<string | null | undefined>) {
 }
 
 const SNAPSHOT_CONCURRENCY = 4;
+/** Delay before a new selection is read (ms). */
+const SNAPSHOT_SETTLE_MS = 400;
 
 /**
  * Name of a cell as the cell reference publishes it: site name and sector.
@@ -331,7 +333,15 @@ export function RadioSnapshotPanel({
   // metrics of different cells never share one table row and are not sampled
   // at the same sequences: a metric shows its last real sample at or before
   // the target sequence, and that sample's own sequence stays visible.
-  const targetSeq = selectedPoint?.seq;
+  // The selection can move many times a second (time cursor, graph hover
+  // clicks). The snapshot waits until it settles before reading its metrics,
+  // so a moving selection does not send a burst of requests to the API.
+  const liveSeq = selectedPoint?.seq;
+  const [targetSeq, setTargetSeq] = useState(liveSeq);
+  useEffect(() => {
+    const timer = setTimeout(() => setTargetSeq(liveSeq), SNAPSHOT_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [liveSeq]);
   // Fixed LTE / NR blocks: serving carriers recognised from the API's metric
   // names. They are always read and cannot be removed; the user's own list
   // below holds every other metric.

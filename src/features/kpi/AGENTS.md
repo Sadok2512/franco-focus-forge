@@ -60,3 +60,4 @@
 - Radio Snapshot "Cell name" column shows `cell_site_name · cell_sector` from the table row the API returns (cell reference). The UI never looks up or guesses a site; without these fields the cell reads "—".
 - Radio Snapshot cell name: `cell_name` (reference per-cell name) first, else `cell_site_name · cell_sector`. A `cell_ref_confidence` containing `probable` or `nearest` is shown with a leading "≈"; the UI never upgrades it to proven.
 - Metric map: `onDriveSelection` never publishes a non-null point to `pointSync` (the layer is non-interactive, its report is an echo). Only the map click handler publishes; an effect-driven publish causes a selection ping-pong between panels.
+- Radio Snapshot reads its metrics only after the selection has been stable for `SNAPSHOT_SETTLE_MS` (400 ms); never query on every selection change.
