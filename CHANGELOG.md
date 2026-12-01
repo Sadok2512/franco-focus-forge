@@ -1,3 +1,15 @@
+## 1.160.0 (minor) — BC4 2026-12-01 — Radio Snapshot en une requête, délai de 90 s sur les métriques
+
+- Radio Snapshot : quand l'API publie `GET /metrics/latest` (backend 0.137.0),
+  toutes les métriques du panneau sont lues en une seule requête (dernière
+  ligne avant le point sélectionné, par métrique) au lieu de 42 lectures de
+  tableau (10,3 s mesurées). Sur une API plus ancienne (404 / 405), le panneau
+  garde automatiquement les lectures par métrique : l'ordre des déploiements
+  front / back n'a pas d'importance. Un échantillon absent reste N/D.
+- Le délai client de 90 s ne couvrait que `apiFetch` ; les lectures de
+  métriques (`kpiFetch` : graphes, tableaux, carte, Radio Snapshot) n'en
+  avaient aucun. Les deux passent désormais par le même délai.
+
 ## 1.159.3 (patch) — BC4 2026-12-01 — Event Stream : pages de 5 000 événements
 
 - L'Event Stream lisait les événements par pages de 2 000, l'une après

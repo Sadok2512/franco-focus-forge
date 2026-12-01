@@ -308,6 +308,6 @@ export { getDecodeStatus, startDeepDecode, getUnknownMetrics } from "./decode";
 
 export { getAllSignalingEvents, getSignaling } from "./signaling";
 
-export { getMetricAnalysis, getMetricMap } from "./metrics";
+export { getMetricAnalysis, getMetricLatest, getMetricMap } from "./metrics";
 
 export { getAllSignalingRows } from "./signaling-message-types";

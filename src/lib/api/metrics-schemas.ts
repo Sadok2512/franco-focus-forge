@@ -241,6 +241,53 @@ export type MetricCatalogNode = z.infer<typeof MetricCatalogNodeSchema>;
 export type SimpleTreeEntry = z.infer<typeof SimpleTreeEntrySchema>;
 export type MetricCatalogResponse = z.infer<typeof MetricCatalogResponseSchema>;
 const scalar = z.union([z.number(), z.string()]);
+const MetricAnalysisRowSchema = z.object({
+  second: z.number(),
+  t_rel_s: z.number(),
+  seq_first: z.number(),
+  seq_last: z.number(),
+  time_label: z.string(),
+  // 1.88.0 — temps absolu + GPS par ligne (back 0.75.0 ; null = reason).
+  time_local: z.string().nullable().optional(),
+  time_utc: z.string().nullable().optional(),
+  lat: z.number().nullable().optional(),
+  lon: z.number().nullable().optional(),
+  gps_source: z.enum(["exact", "previous_fix"]).nullable().optional(),
+  gps_age_s: z.number().nullable().optional(),
+  cell_label: z.string().nullable().optional(),
+  cell_system: z.enum(["LTE", "NR"]).nullable().optional(),
+  cell_pci: z.number().nullable().optional(),
+  cell_arfcn: z.number().nullable().optional(),
+  cell_internal_index: z.number().int().nullable().optional(),
+  // Cell reference identity of the row's cell (site name and sector of the
+  // operator's cell_ref). Published by the API only; null when the cell is
+  // not identified in the reference. The UI never matches a site itself.
+  // Real per-cell name of the reference (`source_cellule`), when imported.
+  cell_name: z.string().nullable().optional(),
+  cell_site_name: z.string().nullable().optional(),
+  cell_sector: z.string().nullable().optional(),
+  cell_ref_confidence: z.string().nullable().optional(),
+  reason: z.string().nullable().optional(),
+  values: z.record(scalar.nullable()),
+  counts: z.record(z.number()),
+  // 1.109.0 — Task col (back 0.82.3). task_name = action CMDREQ courante
+  // sur (capture_id, seq ≤), task_index = cmd_index si présent. null hors
+  // tâche, jamais calculé côté client.
+  task_name: z.string().nullable().optional(),
+  task_index: z.number().nullable().optional(),
+});
+
+const MetricAnalysisColumnSchema = z.object({
+  code: z.string(),
+  label: z.string(),
+  unit: z.string(),
+  kind: z.enum(["numeric", "categorical", "event"]),
+  cell: z.string(),
+  cell_label: z.string().nullable().optional(),
+  cell_system: z.enum(["LTE", "NR"]).nullable().optional(),
+  cell_internal_index: z.number().int().nullable().optional(),
+});
+
 const MetricAnalysisPayloadSchema = z.object({
   project_id: z.string(),
   capture_id: z.string(),
@@ -258,55 +305,8 @@ const MetricAnalysisPayloadSchema = z.object({
   aggregation: z.string(),
   time_policy: z.string(),
   pairing: z.string(),
-  columns: z.array(
-    z.object({
-      code: z.string(),
-      label: z.string(),
-      unit: z.string(),
-      kind: z.enum(["numeric", "categorical", "event"]),
-      cell: z.string(),
-      cell_label: z.string().nullable().optional(),
-      cell_system: z.enum(["LTE", "NR"]).nullable().optional(),
-      cell_internal_index: z.number().int().nullable().optional(),
-    }),
-  ),
-  rows: z.array(
-    z.object({
-      second: z.number(),
-      t_rel_s: z.number(),
-      seq_first: z.number(),
-      seq_last: z.number(),
-      time_label: z.string(),
-      // 1.88.0 — temps absolu + GPS par ligne (back 0.75.0 ; null = reason).
-      time_local: z.string().nullable().optional(),
-      time_utc: z.string().nullable().optional(),
-      lat: z.number().nullable().optional(),
-      lon: z.number().nullable().optional(),
-      gps_source: z.enum(["exact", "previous_fix"]).nullable().optional(),
-      gps_age_s: z.number().nullable().optional(),
-      cell_label: z.string().nullable().optional(),
-      cell_system: z.enum(["LTE", "NR"]).nullable().optional(),
-      cell_pci: z.number().nullable().optional(),
-      cell_arfcn: z.number().nullable().optional(),
-      cell_internal_index: z.number().int().nullable().optional(),
-      // Cell reference identity of the row's cell (site name and sector of the
-      // operator's cell_ref). Published by the API only; null when the cell is
-      // not identified in the reference. The UI never matches a site itself.
-      // Real per-cell name of the reference (`source_cellule`), when imported.
-      cell_name: z.string().nullable().optional(),
-      cell_site_name: z.string().nullable().optional(),
-      cell_sector: z.string().nullable().optional(),
-      cell_ref_confidence: z.string().nullable().optional(),
-      reason: z.string().nullable().optional(),
-      values: z.record(scalar.nullable()),
-      counts: z.record(z.number()),
-      // 1.109.0 — Task col (back 0.82.3). task_name = action CMDREQ courante
-      // sur (capture_id, seq ≤), task_index = cmd_index si présent. null hors
-      // tâche, jamais calculé côté client.
-      task_name: z.string().nullable().optional(),
-      task_index: z.number().nullable().optional(),
-    }),
-  ),
+  columns: z.array(MetricAnalysisColumnSchema),
+  rows: z.array(MetricAnalysisRowSchema),
   page: z.number().int(),
   page_size: z.number().int().positive(),
   total_rows: z.number().int().nonnegative(),
@@ -484,6 +484,21 @@ export const MetricAnalysisSchema = z.preprocess((value) => {
   };
 }, MetricAnalysisPayloadSchema);
 export type MetricAnalysis = z.infer<typeof MetricAnalysisSchema>;
+
+/** GET /projects/{pid}/metrics/latest — the last row at or before `at_seq`
+ *  for each requested code (same row and column shapes as /metrics/table).
+ *  `row: null` means no sample: shown as N/D, never zero. */
+export const MetricLatestSchema = z.object({
+  at_seq: z.number().nullable().optional(),
+  items: z.array(
+    z.object({
+      code: z.string(),
+      column: MetricAnalysisColumnSchema.nullable().optional(),
+      row: MetricAnalysisRowSchema.nullable(),
+    }),
+  ),
+});
+export type MetricLatest = z.infer<typeof MetricLatestSchema>;
 
 /** Lean geographic response returned by GET /projects/{pid}/metrics/map. */
 export const MetricMapResponseSchema = z.object({

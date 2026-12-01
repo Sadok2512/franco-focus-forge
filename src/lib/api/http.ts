@@ -189,6 +189,27 @@ export class ApiTimeoutError extends ApiHttpError {
  *  envois (POST/PUT/DELETE : imports, uploads) n'ont pas de délai client. */
 export const API_READ_TIMEOUT_MS = 90_000;
 
+/** Read-request abort signal: fires after `API_READ_TIMEOUT_MS` or when the
+ *  caller's own signal aborts. `timedOut()` tells the two apart. Shared by
+ *  `apiFetch` and `kpiFetch` (metrics), so every GET has the same limit. */
+export function readTimeout(signal?: AbortSignal) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), API_READ_TIMEOUT_MS);
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener("abort", () => controller.abort(), { once: true });
+  }
+  return {
+    signal: controller.signal,
+    clear: () => clearTimeout(timer),
+    timedOut: () => controller.signal.aborted && !signal?.aborted,
+  };
+}
+
+export function timeoutError(): ApiTimeoutError {
+  return new ApiTimeoutError(`No answer after ${API_READ_TIMEOUT_MS / 1000} s`);
+}
+
 export function isUpstreamUnavailable(err: unknown): boolean {
   return (
     err instanceof ApiNetworkError ||
@@ -299,22 +320,15 @@ export async function apiFetch<T>(
   const { signal, ...rest } = init ?? {};
   const fetchInit: RequestInit = { ...rest, headers };
   const isRead = (rest.method ?? "GET").toUpperCase() === "GET";
-  const timeout = isRead ? new AbortController() : null;
-  const timer = timeout ? setTimeout(() => timeout.abort(), API_READ_TIMEOUT_MS) : null;
-  if (timeout && signal) {
-    if (signal.aborted) timeout.abort();
-    else signal.addEventListener("abort", () => timeout.abort(), { once: true });
-  }
+  const timeout = isRead ? readTimeout(signal) : null;
   if (timeout) fetchInit.signal = timeout.signal;
   else if (signal) fetchInit.signal = signal;
   let res: Response;
   try {
     res = await fetch(`${readBase()}${path}`, fetchInit);
   } catch (e) {
-    if (timer) clearTimeout(timer);
-    if (timeout?.signal.aborted && !signal?.aborted) {
-      throw new ApiTimeoutError(`No answer after ${API_READ_TIMEOUT_MS / 1000} s`);
-    }
+    timeout?.clear();
+    if (timeout?.timedOut()) throw timeoutError();
     // `fetch` rejette uniquement si AUCUNE réponse n'est reçue (DNS,
     // connect refused, préflight CORS bloqué). C'est le seul cas où l'on
     // parle d'« injoignabilité ». Un 422 côté serveur passe par la
@@ -322,7 +336,7 @@ export async function apiFetch<T>(
     throw new ApiNetworkError((e as Error).message || "Backend injoignable");
   }
 
-  if (timer) clearTimeout(timer);
+  timeout?.clear();
 
   if (res.status === 401) {
     // Purge la session et émet l'évènement pour que la UI redirige.

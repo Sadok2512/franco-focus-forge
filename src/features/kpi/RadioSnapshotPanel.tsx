@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Clock3, GripVertical, Plus, Radio, RotateCcw, Settings2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { getMetricAnalysis } from "@/lib/api/client";
+import { getMetricAnalysis, getMetricLatest } from "@/lib/api/client";
+import { ApiHttpError } from "@/lib/api/http";
 import type { MetricInfo } from "@/lib/api/metrics-schemas";
 import type { KpiQueryFilters } from "@/lib/api/project-kpi-schemas";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
@@ -239,6 +240,13 @@ export function referenceCellName(
   return sector ? `${site} · ${sector}` : site;
 }
 
+/** Codes per GET /metrics/latest request (backend limit: 64). */
+export const SNAPSHOT_LATEST_MAX_CODES = 64;
+
+/** Set once the API answered 404/405 on /metrics/latest: this page then keeps
+ *  the per-metric table reads instead of probing the endpoint on every click. */
+let latestEndpointMissing = false;
+
 /** Sequence span read before the clicked point before falling back to the
  *  whole capture start (see the Radio Snapshot rule in AGENTS.md). */
 export const SNAPSHOT_SEQ_WINDOW = 20_000;
@@ -387,10 +395,13 @@ export function RadioSnapshotPanel({
       queryCodes,
       filters,
     ],
-    queryFn: ({ signal }) =>
-      // At most four metrics are read at a time: the fixed blocks add a dozen
-      // metrics and firing them all at once could overload the API.
-      inBatches(queryCodes, SNAPSHOT_CONCURRENCY, async (code) => {
+    queryFn: async ({ signal }) => {
+      // One request for every metric when the API has /metrics/latest.
+      const latest = await readLatest(queryCodes, signal);
+      if (latest) return latest;
+      // Older API: at most four metrics are read at a time; the fixed blocks
+      // add a dozen metrics and firing them all at once could overload it.
+      return inBatches(queryCodes, SNAPSHOT_CONCURRENCY, async (code) => {
         // One metric failing (a carrier this capture does not carry, a
         // refused selector) must not blank the whole panel: that metric
         // reads N/D and the others keep their values.
@@ -400,11 +411,43 @@ export function RadioSnapshotPanel({
           if (signal.aborted) throw cause;
           return { code, row: undefined, column: undefined, failed: true as const };
         }
-      }),
+      });
+    },
     enabled: queryCodes.length > 0,
     staleTime: 60_000,
     retry: false,
   });
+  /** Samples from GET /metrics/latest, or `null` when this API has no such
+   *  endpoint (404/405): the caller then uses the per-metric table reads. */
+  async function readLatest(codes: string[], signal: AbortSignal) {
+    if (latestEndpointMissing) return null;
+    const results = [];
+    try {
+      for (let i = 0; i < codes.length; i += SNAPSHOT_LATEST_MAX_CODES) {
+        const chunk = codes.slice(i, i + SNAPSHOT_LATEST_MAX_CODES);
+        const answer = await getMetricLatest(projectId, captureId, chunk, filters, targetSeq, signal);
+        const byCode = new Map(answer.items.map((item) => [item.code, item]));
+        for (const code of chunk) {
+          const item = byCode.get(code);
+          const row = item?.row && item.row.values[code] != null ? item.row : undefined;
+          results.push({
+            code,
+            row,
+            column: item?.column ?? undefined,
+            failed: item === undefined,
+          });
+        }
+      }
+    } catch (cause) {
+      if (cause instanceof ApiHttpError && (cause.status === 404 || cause.status === 405)) {
+        latestEndpointMissing = true;
+        return null;
+      }
+      throw cause;
+    }
+    return results;
+  }
+
   async function readSample(code: string, signal: AbortSignal) {
     let last: Awaited<ReturnType<typeof getMetricAnalysis>> | undefined;
     // Read a short window before the clicked point first; only an empty

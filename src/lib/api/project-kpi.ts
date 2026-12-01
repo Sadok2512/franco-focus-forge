@@ -24,6 +24,8 @@ import {
   apiOrMock,
   getSession,
   isApiMode,
+  readTimeout,
+  timeoutError,
 } from "./http";
 import {
   BackHealthSchema,
@@ -100,13 +102,15 @@ export async function kpiFetch<Schema extends z.ZodTypeAny>(
   if (session) headers.set("Authorization", `Bearer ${session.token}`);
 
   let res: Response;
+  const timeout = readTimeout(signal);
   try {
-    const init: RequestInit = { headers };
-    if (signal) init.signal = signal;
-    res = await fetch(`${apiBase()}${path}`, init);
+    res = await fetch(`${apiBase()}${path}`, { headers, signal: timeout.signal });
   } catch (e) {
+    timeout.clear();
+    if (timeout.timedOut()) throw timeoutError();
     throw new ApiNetworkError((e as Error).message || "Backend injoignable");
   }
+  timeout.clear();
 
   if (res.status === 401) {
     throw new ApiUnauthenticatedError("Session expirée ou invalide");
