@@ -1,3 +1,9 @@
+## 1.156.2 (patch) — BC4 2026-12-01 — Carte : plus de boucle entre deux points
+
+- La carte ne republie plus le point que sa couche de liens lui renvoie en
+  écho. Seul un vrai clic sur la carte publie un point vers les autres
+  panneaux ; la sélection ne peut plus osciller entre deux points.
+
 ## 1.156.1 (patch) — Vega Studio 2026-12-01 — Nouvelle identité produit
 
 - Le nom visible de l'application devient « Vega Studio » dans l'en-tête, la

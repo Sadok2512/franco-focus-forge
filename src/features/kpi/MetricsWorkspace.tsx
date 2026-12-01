@@ -1050,30 +1050,15 @@ function MetricMap({
       if (!selection && !previous) return;
       selectedPointRef.current = selection;
       setSelectedPoint(selection);
-      if (selection && sharedSelectionSeqRef.current === selection.seq) {
-        sharedSelectionSeqRef.current = null;
-        return;
-      }
       sharedSelectionSeqRef.current = null;
-      if (!selection) {
-        pointSync.select(null);
-        return;
-      }
-      const point = data?.map_points.find((candidate) => candidate.seq === selection.seq);
-      if (!point) return;
-      pointSync.select({
-        projectId,
-        workspaceId: dropContext?.workspaceId ?? heightKey ?? "map",
-        captureId,
-        seq: point.seq,
-        seqLast: point.seq,
-        tRelS: point.t_rel_s,
-        lat: point.lat,
-        lng: point.lng,
-        source: "map",
-      });
+      // The layer is not interactive here (`selectionInteractive={false}`):
+      // a point it reports is only the echo of the selection this map gave
+      // it. Publishing that echo again made two panels with different point
+      // sets answer each other forever. Only a real map click (handled
+      // above) publishes a point; the layer may still clear the selection.
+      if (!selection) pointSync.select(null);
     },
-    [captureId, data, dropContext?.workspaceId, heightKey, pointSync.select, projectId],
+    [pointSync.select],
   );
   // The metric legend lives in the Layers panel's Legend tab, like the
   // Signaling map — nothing floats over the map itself.
