@@ -588,6 +588,9 @@ export function RadioSnapshotPanel({
     if (!CARRIER_STATE_FIELDS.has(field) && !carrierFresh(row?.t_rel_s, targetTime)) return null;
     if (typeof raw === "string") return raw;
     if (!Number.isFinite(raw)) return null;
+    // A band or an SSB index is an identifier: a non-integer value is an
+    // average over the second (several values), not a real one. Show "—".
+    if ((field === "band" || field === "ssb") && !Number.isInteger(raw)) return null;
     const unit = unitOf(code);
     if (field === "band") return `${carrier.tech === "LTE" ? "B" : "n"}${raw}`;
     if (field === "ssb") return String(raw);

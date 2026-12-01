@@ -1,3 +1,9 @@
+## 1.161.2 (patch) — BC4 2026-12-01 — Radio Snapshot : pas de bande ni de SSB moyennés
+
+- Le SSB affichait « 1.3333333333333333 » : la valeur publiée est une moyenne
+  sur la seconde, sans sens pour un indice de faisceau. Bande et SSB ne sont
+  affichés que si la valeur est entière ; sinon « — » (aucune valeur déduite).
+
 ## 1.161.1 (patch) — BC4 2026-12-01 — Radio Snapshot : barres en largeur moyenne, « — » dans My Metrics
 
 - En largeur moyenne, les mesures LTE / NR gardent leur barre de niveau
