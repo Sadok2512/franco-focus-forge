@@ -1,3 +1,23 @@
+## 1.159.0 (minor) — BC4 2026-12-01 — Fiabilité et charge serveur : moins de requêtes, délai client, sélection conservée
+
+- Relances automatiques : une requête n'est renvoyée qu'une fois, et
+  seulement si le serveur n'a pas répondu ou a répondu 502 / 503 / 504.
+  Une erreur 500, un refus ou un délai dépassé ne sont plus renvoyés trois
+  fois à un serveur déjà chargé.
+- Revenir sur l'onglet du navigateur ne recharge plus tous les graphes et le
+  Radio Snapshot (les données d'une capture importée ne changent pas seules ;
+  l'invalidation explicite et les interrogations périodiques restent actives).
+- Délai client de 90 s sur les lectures (GET) : passé ce délai, la requête est
+  arrêtée et un message « pas de réponse du serveur » s'affiche au lieu d'un
+  chargement sans fin. Les envois (imports, uploads) n'ont pas de délai.
+- Radio Snapshot : chaque métrique est d'abord lue sur les 20 000 séquences
+  qui précèdent le point cliqué, au lieu de tout le début de la capture ; la
+  lecture complète n'est faite que si cette fenêtre ne contient aucun
+  échantillon. La valeur affichée est la même, la charge serveur bien moindre.
+- Ajouter ou réafficher un panneau Event Stream / timeline, ou activer la
+  synchronisation, n'efface plus le point sélectionné dans les autres panneaux.
+  La sélection n'est effacée que sur un vrai changement de capture.
+
 ## 1.158.1 (patch) — BC4 2026-12-01 — Event Stream : la fenêtre 1 / 5 / 15 min n'est plus vide
 
 - Les fenêtres 1, 5 et 15 min se terminent sur le dernier événement au lieu

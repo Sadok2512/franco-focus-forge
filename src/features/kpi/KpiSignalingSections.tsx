@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -179,7 +179,12 @@ export function KpiTimelineSection({
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const activeEvents = useActiveEvents();
   const pointSync = usePointSync();
+  // Clear the shared selection only when this panel's capture really changes:
+  // mounting a panel or toggling Sync must not erase the other panels' point.
+  const previousCapture = useRef(captureId);
   useEffect(() => {
+    if (previousCapture.current === captureId) return;
+    previousCapture.current = captureId;
     setSelectedTime(null);
     setSelectedEventId(null);
     pointSync.select(null);

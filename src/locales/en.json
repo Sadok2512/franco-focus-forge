@@ -1,4 +1,5 @@
 {
+  "errors": { "clientTimeout": "No answer from the server after {{seconds}} s. The request was stopped; try again or narrow the range." },
   "login": {
     "directDescription": "Open Vega Studio directly without entering credentials.",
     "enter": "Enter"

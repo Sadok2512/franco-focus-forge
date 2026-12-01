@@ -239,6 +239,20 @@ export function referenceCellName(
   return sector ? `${site} · ${sector}` : site;
 }
 
+/** Sequence span read before the clicked point before falling back to the
+ *  whole capture start (see the Radio Snapshot rule in AGENTS.md). */
+export const SNAPSHOT_SEQ_WINDOW = 20_000;
+
+/** Ranges tried in order to find the last sample at or before `targetSeq`. */
+export function snapshotReadRanges(
+  targetSeq: number | null | undefined,
+): Array<{ from_seq?: number; to_seq?: number }> {
+  if (targetSeq == null || !Number.isFinite(targetSeq)) return [{}];
+  const full = { from_seq: 0, to_seq: targetSeq };
+  const windowStart = Math.max(0, targetSeq - SNAPSHOT_SEQ_WINDOW);
+  return windowStart === 0 ? [full] : [{ from_seq: windowStart, to_seq: targetSeq }, full];
+}
+
 /** Runs `task` over `items`, `size` at a time, keeping the input order. */
 async function inBatches<T, R>(
   items: readonly T[],
@@ -392,45 +406,50 @@ export function RadioSnapshotPanel({
     retry: false,
   });
   async function readSample(code: string, signal: AbortSignal) {
-    const range = targetSeq == null ? {} : { from_seq: 0, to_seq: targetSeq };
-    const first = await getMetricAnalysis(
-      projectId,
-      captureId,
-      [code],
-      filters,
-      {
-        group_by: "none",
-        include_map: false,
-        table_only: true,
-        page: 1,
-        page_size: 25,
-        ...range,
-      },
-      signal,
-    );
-    const last =
-      first.total_pages <= 1
-        ? first
-        : await getMetricAnalysis(
-            projectId,
-            captureId,
-            [code],
-            filters,
-            {
-              group_by: "none",
-              include_map: false,
-              table_only: true,
-              page: first.total_pages,
-              page_size: 25,
-              ...range,
-            },
-            signal,
-          );
-    const row = lastSnapshotSample(last.rows, code);
+    let last: Awaited<ReturnType<typeof getMetricAnalysis>> | undefined;
+    // Read a short window before the clicked point first; only an empty
+    // window falls back to the whole capture, so the answer is unchanged.
+    for (const range of snapshotReadRanges(targetSeq)) {
+      const first = await getMetricAnalysis(
+        projectId,
+        captureId,
+        [code],
+        filters,
+        {
+          group_by: "none",
+          include_map: false,
+          table_only: true,
+          page: 1,
+          page_size: 25,
+          ...range,
+        },
+        signal,
+      );
+      last =
+        first.total_pages <= 1
+          ? first
+          : await getMetricAnalysis(
+              projectId,
+              captureId,
+              [code],
+              filters,
+              {
+                group_by: "none",
+                include_map: false,
+                table_only: true,
+                page: first.total_pages,
+                page_size: 25,
+                ...range,
+              },
+              signal,
+            );
+      if (lastSnapshotSample(last.rows, code)) break;
+    }
+    const row = last ? lastSnapshotSample(last.rows, code) : undefined;
     return {
       code,
       row,
-      column: last.columns.find((column) => column.code === code),
+      column: last?.columns.find((column) => column.code === code),
       failed: false as const,
     };
   }

@@ -10,6 +10,8 @@
 
 import { z } from "zod";
 
+import i18n from "@/lib/i18n";
+
 import { LoginResponseSchema, PublicUserSchema, type PublicUser } from "./auth-schemas";
 
 export const DEFAULT_API_BASE = "http://localhost:8000";
@@ -174,6 +176,17 @@ export class ApiNetworkError extends ApiHttpError {
   }
 }
 
+/** Le délai client de lecture est dépassé : la réponse n'est jamais arrivée. */
+export class ApiTimeoutError extends ApiHttpError {
+  constructor(message: string) {
+    super("CLIENT_TIMEOUT", message, 0);
+  }
+}
+
+/** Délai maximal d'une lecture (GET) avant abandon côté navigateur. Les
+ *  envois (POST/PUT/DELETE : imports, uploads) n'ont pas de délai client. */
+export const API_READ_TIMEOUT_MS = 90_000;
+
 export function isUpstreamUnavailable(err: unknown): boolean {
   return (
     err instanceof ApiNetworkError ||
@@ -194,6 +207,9 @@ export class ApiSchemaError extends ApiHttpError {
 export function toUserMessage(err: unknown): string {
   if (err instanceof ApiUnauthenticatedError) {
     return "Session expirée, reconnexion requise.";
+  }
+  if (err instanceof ApiTimeoutError) {
+    return i18n.t("errors.clientTimeout", { seconds: API_READ_TIMEOUT_MS / 1000 });
   }
   if (err instanceof ApiNetworkError) {
     return "Backend injoignable — vérifier `VITE_BC4_API_BASE` et la configuration CORS côté API.";
@@ -280,17 +296,31 @@ export async function apiFetch<T>(
 
   const { signal, ...rest } = init ?? {};
   const fetchInit: RequestInit = { ...rest, headers };
-  if (signal) fetchInit.signal = signal;
+  const isRead = (rest.method ?? "GET").toUpperCase() === "GET";
+  const timeout = isRead ? new AbortController() : null;
+  const timer = timeout ? setTimeout(() => timeout.abort(), API_READ_TIMEOUT_MS) : null;
+  if (timeout && signal) {
+    if (signal.aborted) timeout.abort();
+    else signal.addEventListener("abort", () => timeout.abort(), { once: true });
+  }
+  if (timeout) fetchInit.signal = timeout.signal;
+  else if (signal) fetchInit.signal = signal;
   let res: Response;
   try {
     res = await fetch(`${readBase()}${path}`, fetchInit);
   } catch (e) {
+    if (timer) clearTimeout(timer);
+    if (timeout?.signal.aborted && !signal?.aborted) {
+      throw new ApiTimeoutError(`No answer after ${API_READ_TIMEOUT_MS / 1000} s`);
+    }
     // `fetch` rejette uniquement si AUCUNE réponse n'est reçue (DNS,
     // connect refused, préflight CORS bloqué). C'est le seul cas où l'on
     // parle d'« injoignabilité ». Un 422 côté serveur passe par la
     // branche `!res.ok` plus bas.
     throw new ApiNetworkError((e as Error).message || "Backend injoignable");
   }
+
+  if (timer) clearTimeout(timer);
 
   if (res.status === 401) {
     // Purge la session et émet l'évènement pour que la UI redirige.
