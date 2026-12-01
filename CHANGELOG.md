@@ -1,3 +1,10 @@
+## 1.156.1 (patch) — Vega Studio 2026-12-01 — Nouvelle identité produit
+
+- Le nom visible de l'application devient « Vega Studio » dans l'en-tête, la
+  connexion, les titres du navigateur, les métadonnées et les écrans de
+  paramètres. Les identifiants techniques BC4 des API et du déploiement restent
+  inchangés pour préserver la compatibilité.
+
 ## 1.156.0 (minor) — BC4 2026-12-01 — Radio Snapshot : vrai nom de cellule de la référence
 
 - La colonne « Nom cellule » affiche d'abord le nom de cellule propre à la
@@ -5,7 +12,6 @@
   « site · secteur ».
 - Un nom issu d'une correspondance probable (non prouvée) est précédé de
   « ≈ » ; le niveau de correspondance reste dans l'info-bulle.
-
 ## 1.155.3 (patch) — BC4 2026-12-01 — Récupération automatique du workspace KPI
 
 - Si un ancien état local du workspace fait planter `/kpi`, la page sauvegarde

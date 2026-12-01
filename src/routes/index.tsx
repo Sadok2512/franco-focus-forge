@@ -8,12 +8,12 @@ export const Route = createFileRoute("/")({
   },
   head: () => ({
     meta: [
-      { title: "BC4 — Benchmark radio LTE/NR" },
+      { title: "Vega Studio — Benchmark radio LTE/NR" },
       {
         name: "description",
         content: "Plateforme de benchmark radio LTE, NR et EN-DC multi-opérateurs.",
       },
-      { property: "og:title", content: "BC4 — Benchmark radio LTE/NR" },
+      { property: "og:title", content: "Vega Studio — Benchmark radio LTE/NR" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       {

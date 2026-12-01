@@ -4,15 +4,15 @@ import { ProjectPage } from "@/features/projects/ProjectPage";
 export const Route = createFileRoute("/_app/projects/$projectId")({
   head: () => ({
     meta: [
-      { title: "Projet — BC4" },
+      { title: "Projet — Vega Studio" },
       {
         name: "description",
-        content: "Détail d'un projet BC4 : import de logs NMF et rapport d'import.",
+        content: "Détail d'un projet Vega Studio : import de logs NMF et rapport d'import.",
       },
-      { property: "og:title", content: "Projet — BC4" },
+      { property: "og:title", content: "Projet — Vega Studio" },
       {
         property: "og:description",
-        content: "Détail d'un projet BC4 : import de logs NMF et rapport d'import.",
+        content: "Détail d'un projet Vega Studio : import de logs NMF et rapport d'import.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

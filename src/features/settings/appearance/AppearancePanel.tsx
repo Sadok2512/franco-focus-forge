@@ -243,7 +243,7 @@ export function AppearancePanel() {
       <Card title="Thème d'organisation">
         <p className="mb-2 text-xs text-muted-foreground">
           Couleur par défaut pour tous les utilisateurs (une préférence personnelle la remplace).
-          Actuelle : <span className="font-mono">{orgHex ?? "défaut BC4"}</span>
+          Actuelle : <span className="font-mono">{orgHex ?? "défaut Vega Studio"}</span>
         </p>
         {can(actor.role, "appearance.org.write") ? (
           <div className="flex gap-2">
@@ -255,7 +255,7 @@ export function AppearancePanel() {
               Définir {hex ?? "—"} pour l'organisation
             </button>
             <button className={btn} disabled={!orgHex} onClick={() => orgSave.mutate(null)}>
-              Rétablir le défaut BC4
+              Rétablir le défaut Vega Studio
             </button>
           </div>
         ) : (

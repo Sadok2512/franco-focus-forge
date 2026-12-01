@@ -7,12 +7,12 @@ import { validateAnalysisScopeSearch } from "@/lib/analysis-scope";
 export const Route = createFileRoute("/_app/kpi")({
   head: () => ({
     meta: [
-      { title: "KPI Analytics — BC4" },
+      { title: "KPI Analytics — Vega Studio" },
       {
         name: "description",
         content: i18n.t("kpi.49c60a76f5cb"),
       },
-      { property: "og:title", content: "KPI Analytics — BC4" },
+      { property: "og:title", content: "KPI Analytics — Vega Studio" },
       { property: "og:description", content: i18n.t("kpi.49c60a76f5cb") },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

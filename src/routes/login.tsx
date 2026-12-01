@@ -1,5 +1,5 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { APP_VERSION } from "@/lib/version";
+import { APP_NAME, APP_VERSION } from "@/lib/version";
 import {
   BarChart3,
   Bot,
@@ -24,15 +24,15 @@ export const Route = createFileRoute("/login")({
   },
   head: () => ({
     meta: [
-      { title: "Connexion — BC4 Benchmark Radio" },
+      { title: "Connexion — Vega Studio Benchmark Radio" },
       {
         name: "description",
-        content: "Connectez-vous à BC4, la plateforme de benchmark radio multi-opérateurs.",
+        content: "Connectez-vous à Vega Studio, la plateforme de benchmark radio multi-opérateurs.",
       },
-      { property: "og:title", content: "Connexion — BC4 Benchmark Radio" },
+      { property: "og:title", content: "Connexion — Vega Studio Benchmark Radio" },
       {
         property: "og:description",
-        content: "Connectez-vous à BC4, la plateforme de benchmark radio multi-opérateurs.",
+        content: "Connectez-vous à Vega Studio, la plateforme de benchmark radio multi-opérateurs.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -86,7 +86,7 @@ function LoginPage() {
               <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                 <Radio className="h-8 w-8" />
               </span>
-              <span className="text-6xl font-extrabold tracking-tight">BC4</span>
+              <span className="text-6xl font-extrabold tracking-tight">{APP_NAME}</span>
             </div>
             <h1 className="mt-6 text-3xl font-bold leading-tight">
               Benchmark Radio
@@ -121,7 +121,7 @@ function LoginPage() {
           FR <ChevronDown className="h-4 w-4" />
         </button>
         <form onSubmit={submit} className="mx-auto w-full max-w-lg" noValidate>
-          <h2 className="text-3xl font-bold tracking-tight">Bienvenue sur BC4</h2>
+          <h2 className="text-3xl font-bold tracking-tight">Bienvenue sur {APP_NAME}</h2>
           <p className="mt-1 text-[15px] text-muted-foreground">{t("login.directDescription")}</p>
           {err && (
             <p role="alert" className="mt-3 text-sm text-destructive">
@@ -136,7 +136,7 @@ function LoginPage() {
           </button>
         </form>
         <p className="absolute bottom-6 right-8 text-[11px] text-muted-foreground">
-          BC4 v{APP_VERSION} | Usage interne uniquement
+          {APP_NAME} v{APP_VERSION} | Usage interne uniquement
         </p>
       </div>
     </div>

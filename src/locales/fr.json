@@ -1,6 +1,6 @@
 {
   "login": {
-    "directDescription": "Ouvrez BC4 directement sans saisir d’identifiants.",
+    "directDescription": "Ouvrez Vega Studio directement sans saisir d’identifiants.",
     "enter": "Entrer"
   },
   "mapLegend": {
@@ -1389,7 +1389,7 @@
   },
   "mapWorkspace": {
     "title": "Carte réseau",
-    "description": "Carte réseau BC4 interactive avec sites individuels et beams cellules GEOREF.",
+    "description": "Carte réseau Vega Studio interactive avec sites individuels et beams cellules GEOREF.",
     "subtitle": "sites et secteurs cellulaires",
     "networkMap": "Carte réseau",
     "sites": "Sites",

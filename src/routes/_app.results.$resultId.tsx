@@ -6,10 +6,10 @@ export const Route = createFileRoute("/_app/results/$resultId")({
   component: ResultPage,
   head: () => ({
     meta: [
-      { title: "Résultat analytique — BC4" },
-      { name: "description", content: "Détails du résultat analytique BC4." },
-      { property: "og:title", content: "Résultat analytique — BC4" },
-      { property: "og:description", content: "Détails du résultat analytique BC4." },
+      { title: "Résultat analytique — Vega Studio" },
+      { name: "description", content: "Détails du résultat analytique Vega Studio." },
+      { property: "og:title", content: "Résultat analytique — Vega Studio" },
+      { property: "og:description", content: "Détails du résultat analytique Vega Studio." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

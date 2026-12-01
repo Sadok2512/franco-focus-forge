@@ -8,9 +8,9 @@ import { changePassword, toUserMessage } from "@/lib/api/http";
 
 export const Route = createFileRoute("/_app/change-password")({
   head: () => ({ meta: [
-    { title: `${i18n.t("passwordChange.title")} — BC4` },
+    { title: `${i18n.t("passwordChange.title")} — Vega Studio` },
     { name: "description", content: i18n.t("passwordChange.description") },
-    { property: "og:title", content: `${i18n.t("passwordChange.title")} — BC4` },
+    { property: "og:title", content: `${i18n.t("passwordChange.title")} — Vega Studio` },
     { property: "og:description", content: i18n.t("passwordChange.description") },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

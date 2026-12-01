@@ -4,10 +4,10 @@ import { AppearancePanel } from "@/features/settings/appearance/AppearancePanel"
 export const Route = createFileRoute("/_app/settings/appearance")({
   head: () => ({
     meta: [
-      { title: "Apparence — Paramètres BC4" },
-      { name: "description", content: "Thème, densité et couleur principale de BC4." },
-      { property: "og:title", content: "Apparence — Paramètres BC4" },
-      { property: "og:description", content: "Thème, densité et couleur principale de BC4." },
+      { title: "Apparence — Paramètres Vega Studio" },
+      { name: "description", content: "Thème, densité et couleur principale de Vega Studio." },
+      { property: "og:title", content: "Apparence — Paramètres Vega Studio" },
+      { property: "og:description", content: "Thème, densité et couleur principale de Vega Studio." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

@@ -61,7 +61,7 @@ function OrgForm({ org }: { org: Organization }) {
   return (
     <SettingsSection
       title="Organisation"
-      description="Identité de l'organisation utilisatrice. L'identité du produit BC4 reste inchangée."
+      description="Identité de l'organisation utilisatrice. L'identité du produit Vega Studio reste inchangée."
     >
       {!write && <ReadOnlyNotice />}
       <Card title="Aperçu d'en-tête">

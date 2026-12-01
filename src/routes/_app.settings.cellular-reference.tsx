@@ -4,15 +4,15 @@ import { CellularReferencePanel } from "@/features/settings/cellular-reference/C
 export const Route = createFileRoute("/_app/settings/cellular-reference")({
   head: () => ({
     meta: [
-      { title: "Référence cellulaire — Paramètres BC4" },
+      { title: "Référence cellulaire — Paramètres Vega Studio" },
       {
         name: "description",
-        content: "Upload et historique de la référence cellulaire (CSV 4G/5G) utilisée par BC4.",
+        content: "Upload et historique de la référence cellulaire (CSV 4G/5G) utilisée par Vega Studio.",
       },
-      { property: "og:title", content: "Référence cellulaire — Paramètres BC4" },
+      { property: "og:title", content: "Référence cellulaire — Paramètres Vega Studio" },
       {
         property: "og:description",
-        content: "Upload et historique de la référence cellulaire (CSV 4G/5G) utilisée par BC4.",
+        content: "Upload et historique de la référence cellulaire (CSV 4G/5G) utilisée par Vega Studio.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

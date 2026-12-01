@@ -57,12 +57,12 @@ import {
 export const Route = createFileRoute("/_app/projects")({
   head: () => ({
     meta: [
-      { title: "Mes projets — BC4" },
+      { title: "Mes projets — Vega Studio" },
       {
         name: "description",
         content: "Gérez vos campagnes de mesures radio et accédez à vos analyses.",
       },
-      { property: "og:title", content: "Mes projets — BC4" },
+      { property: "og:title", content: "Mes projets — Vega Studio" },
       {
         property: "og:description",
         content: "Gérez vos campagnes de mesures radio et accédez à vos analyses.",

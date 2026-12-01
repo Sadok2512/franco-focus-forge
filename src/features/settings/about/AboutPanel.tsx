@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { getAbout } from "@/lib/api/client";
-import { APP_VERSION, CHANGELOG_RAW, releaseNotes } from "@/lib/version";
+import { APP_NAME, APP_VERSION, CHANGELOG_RAW, releaseNotes } from "@/lib/version";
 import { ErrorState, LoadingSkeleton } from "@/components/bc4/States";
 import { btn, Card, errMsg, Modal, SettingsSection } from "../shared";
 
@@ -19,7 +19,7 @@ export function AboutPanel() {
   const a = q.data!;
   const notes = releaseNotes(APP_VERSION);
   const rows: [string, string][] = [
-    ["Application", a.app_name],
+    ["Application", APP_NAME],
     ["Version frontend (SemVer)", `v${APP_VERSION}`],
     ["Numéro de build", a.build_number ?? "N/D"],
     ["Date de build", a.build_date ?? "N/D"],
@@ -32,7 +32,7 @@ export function AboutPanel() {
   return (
     <SettingsSection
       title="À propos & Version"
-      description="Version de l'application BC4 — distincte de la version du catalogue KPI et de la configuration IA."
+      description={`Version de l'application ${APP_NAME} — distincte de la version du catalogue KPI et de la configuration IA.`}
     >
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Informations">

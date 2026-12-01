@@ -11,13 +11,13 @@ import { NoActiveProject } from "@/components/bc4/NoActiveProject";
 export const Route = createFileRoute("/_app/assistant")({
   head: () => ({
     meta: [
-      { title: "Assistant IA — BC4" },
+      { title: "Assistant IA — Vega Studio" },
       {
         name: "description",
         content:
           "Assistant d'analyse radio LTE/NR/EN-DC : réponses sourcées, preuves classées et limites explicites.",
       },
-      { property: "og:title", content: "Assistant IA — BC4" },
+      { property: "og:title", content: "Assistant IA — Vega Studio" },
       {
         property: "og:description",
         content:

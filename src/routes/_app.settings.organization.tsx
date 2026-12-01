@@ -4,9 +4,9 @@ import { OrganizationPanel } from "@/features/settings/organization/Organization
 export const Route = createFileRoute("/_app/settings/organization")({
   head: () => ({
     meta: [
-      { title: "Organisation — Paramètres BC4" },
+      { title: "Organisation — Paramètres Vega Studio" },
       { name: "description", content: "Nom, logo et visibilité de l'organisation." },
-      { property: "og:title", content: "Organisation — Paramètres BC4" },
+      { property: "og:title", content: "Organisation — Paramètres Vega Studio" },
       { property: "og:description", content: "Nom, logo et visibilité de l'organisation." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

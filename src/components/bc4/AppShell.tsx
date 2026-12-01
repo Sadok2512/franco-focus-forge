@@ -29,7 +29,7 @@ import { getSession, logout } from "@/lib/auth";
 import { UNAUTH_EVENT } from "@/lib/api/http";
 import { getBackHealth } from "@/lib/api/project-kpi";
 import { useActiveProject } from "@/lib/activeProject";
-import { APP_VERSION } from "@/lib/version";
+import { APP_NAME, APP_VERSION } from "@/lib/version";
 import { AppFullscreenButton } from "./AppFullscreenButton";
 import { AppNewTabButton } from "./AppNewTabButton";
 import { HeaderFloatingButton } from "./HeaderFloatingButton";
@@ -74,7 +74,7 @@ export function Logo({ className = "" }: { className?: string }) {
       <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
         <Radio className="h-4 w-4" />
       </span>
-      BC4
+      {APP_NAME}
     </span>
   );
 }

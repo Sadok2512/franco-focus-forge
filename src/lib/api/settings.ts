@@ -501,7 +501,7 @@ export async function putOrganization(actor: Actor, b: OrganizationInput): Promi
 export function exportMetadata(): { organization: string | null; generator: string } {
   return {
     organization: S.org.show_in_exports && S.org.name ? S.org.name : null,
-    generator: `BC4 v${APP_VERSION}`,
+    generator: `Vega Studio v${APP_VERSION}`,
   };
 }
 

@@ -3,6 +3,7 @@ import pkg from "../../package.json";
 import changelog from "../../CHANGELOG.md?raw";
 
 export const APP_VERSION: string = pkg.version;
+export const APP_NAME = "Vega Studio";
 export const CHANGELOG_RAW: string = changelog;
 
 /** Bullet lines of the CHANGELOG section matching `version`, or [] if absent (never invented). */

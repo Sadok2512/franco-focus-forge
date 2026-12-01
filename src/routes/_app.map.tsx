@@ -7,9 +7,9 @@ export const Route = createFileRoute("/_app/map")({
   validateSearch: validateAnalysisScopeSearch,
   head: () => ({
     meta: [
-      { title: `${i18n.t("mapWorkspace.title")} — BC4` },
+      { title: `${i18n.t("mapWorkspace.title")} — Vega Studio` },
       { name: "description", content: i18n.t("mapWorkspace.description") },
-      { property: "og:title", content: `${i18n.t("mapWorkspace.title")} — BC4` },
+      { property: "og:title", content: `${i18n.t("mapWorkspace.title")} — Vega Studio` },
       { property: "og:description", content: i18n.t("mapWorkspace.description") },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

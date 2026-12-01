@@ -37,7 +37,7 @@ export function SettingsLayout() {
         <div>
           <h1 className="text-xl font-semibold">Paramètres</h1>
           <p className="text-xs text-muted-foreground">
-            Administration de BC4. Les onglets ont chacun leur statut de connexion back (certaines
+            Administration de Vega Studio. Les onglets ont chacun leur statut de connexion back (certaines
             sections restent en mock : marquées visiblement dans leur en-tête).
           </p>
         </div>
