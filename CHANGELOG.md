@@ -1,3 +1,12 @@
+## 1.161.6 (patch) — BC4 2026-12-01 — Radio Snapshot : sources de configuration fixes
+
+- Les colonnes fixes Band / BW / SSB acceptent maintenant les métriques
+  `DIMENSION` publiées par le catalogue. Le sélecteur My Metrics continue de
+  refuser les dimensions arbitraires : seul le contrat des colonnes fixes est
+  élargi.
+- Corrige 1.161.5, qui savait décoder B7 / n78 mais éliminait encore
+  `cell_band@…` avant l'appel `/metrics/latest`.
+
 ## 1.161.5 (patch) — BC4 2026-12-01 — Radio Snapshot : la bande s'affiche
 
 - La bande (et la BW / le SSB quand ils sont catégoriels) n'apparaissait

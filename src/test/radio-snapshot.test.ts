@@ -8,6 +8,7 @@ import {
   readRadioSnapshotConfiguration,
   reorderSnapshotMetrics,
   snapshotBarPosition,
+  snapshotFixedMetricAvailable,
   snapshotMetricPickable,
   snapshotValueColor,
   writeRadioSnapshotConfiguration,
@@ -96,6 +97,16 @@ describe("Radio Snapshot configuration", () => {
     expect(snapshotMetricPickable(info("DIMENSION"))).toBe(false);
     expect(snapshotMetricPickable(info("numeric", false))).toBe(false);
     expect(snapshotMetricPickable(info("numeric", true, 0))).toBe(false);
+  });
+
+  it("keeps catalogue dimensions available to fixed Band/BW/SSB columns", () => {
+    const info = (kind: string, available = true, n = 1) =>
+      ({ code: kind, available, n_in_project: n, kind }) as MetricInfo;
+    expect(snapshotFixedMetricAvailable(info("DIMENSION"))).toBe(true);
+    expect(snapshotFixedMetricAvailable(info("categorical"))).toBe(true);
+    expect(snapshotFixedMetricAvailable(info("event"))).toBe(false);
+    expect(snapshotFixedMetricAvailable(info("DIMENSION", false))).toBe(false);
+    expect(snapshotFixedMetricAvailable(info("DIMENSION", true, 0))).toBe(false);
   });
 
   it("reads the band from the decoder encoding, never a raw code", () => {

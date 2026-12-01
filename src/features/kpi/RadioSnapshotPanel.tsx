@@ -124,6 +124,14 @@ export function snapshotMetricPickable(metric: MetricInfo) {
   );
 }
 
+/** Sources used by the fixed carrier tables. Configuration identifiers such
+ * as band, bandwidth and beam index are DIMENSION metrics in the catalogue,
+ * so they must remain eligible even though users cannot add arbitrary
+ * dimensions to My Metrics. */
+export function snapshotFixedMetricAvailable(metric: MetricInfo) {
+  return metric.available && metric.n_in_project > 0 && metric.kind !== "event";
+}
+
 export function defaultSnapshotConfiguration(
   catalog: MetricInfo[],
   initialMetric?: string,
@@ -414,7 +422,7 @@ export function RadioSnapshotPanel({
       // catalogue: every non-event metric the project carries is eligible
       // (a carrier itself still exists only through its RSRP/RSRQ/SINR).
       snapshotCarriers(
-        catalog.filter(snapshotMetricPickable),
+        catalog.filter(snapshotFixedMetricAvailable),
         (code, fallback) => displayNames?.get(code) ?? fallback,
       ),
     [catalog, displayNames],
