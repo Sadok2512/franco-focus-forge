@@ -1,3 +1,13 @@
+## 1.161.5 (patch) — BC4 2026-12-01 — Radio Snapshot : la bande s'affiche
+
+- La bande (et la BW / le SSB quand ils sont catégoriels) n'apparaissait
+  jamais : le panneau ne retenait que les métriques « numériques » du
+  catalogue, alors que `cell_band` y est catégorielle. Toute métrique non
+  événement du projet est désormais éligible pour ces colonnes (un carrier
+  n'existe toujours que par son RSRP / RSRQ / SINR).
+- Les valeurs catégorielles arrivent en texte (« 70007.0 ») : le nombre est
+  lu puis décodé (B7, n78) au lieu d'afficher le texte brut.
+
 ## 1.161.4 (patch) — BC4 2026-12-01 — KPI : plus de fausse alerte « métriques indisponibles » à l'ouverture
 
 - Pendant le chargement d'un projet, le bandeau « Metrics unavailable for this

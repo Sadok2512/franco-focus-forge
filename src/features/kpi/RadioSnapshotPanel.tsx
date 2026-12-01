@@ -410,8 +410,11 @@ export function RadioSnapshotPanel({
   // below holds every other metric.
   const fixedCarriers = useMemo(
     () =>
+      // Band, bandwidth and SSB are categorical / dimension metrics in the
+      // catalogue: every non-event metric the project carries is eligible
+      // (a carrier itself still exists only through its RSRP/RSRQ/SINR).
       snapshotCarriers(
-        catalog.filter(snapshotMetricAvailable),
+        catalog.filter(snapshotMetricPickable),
         (code, fallback) => displayNames?.get(code) ?? fallback,
       ),
     [catalog, displayNames],
@@ -598,8 +601,18 @@ export function RadioSnapshotPanel({
     const raw = row?.values[code];
     if (raw == null || raw === "") return null;
     if (!CARRIER_STATE_FIELDS.has(field) && !carrierFresh(row?.t_rel_s, targetTime)) return null;
-    if (typeof raw === "string") return raw;
-    if (!Number.isFinite(raw)) return null;
+    // Categorical metrics arrive as text ("70007.0"): read the number they carry.
+    const numeric = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
+    if (typeof numeric === "string") return numeric;
+    if (!Number.isFinite(numeric)) return typeof raw === "string" ? raw : null;
+    return formatField(carrier, field, code, numeric);
+  };
+  const formatField = (
+    carrier: SnapshotCarrier,
+    field: CarrierField,
+    code: string,
+    raw: number,
+  ): string | null => {
     // A band or an SSB index is an identifier: a non-integer value is an
     // average over the second (several values), not a real one. Show "—".
     if ((field === "band" || field === "ssb") && !Number.isInteger(raw)) return null;

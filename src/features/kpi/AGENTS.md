@@ -77,3 +77,4 @@
 - Radio Snapshot band and SSB are identifiers: a non-integer value (per-second average of several values) is shown as "—", never rounded or displayed.
 - Radio Snapshot band values go through `decodeBand`: the decoder publishes 70000 + n (LTE) and 90000 + n (NR); a plain number below 1000 is kept, anything else reads "—".
 - The "Metrics unavailable for this source" banner (`unavailableTemplateSelections`) is computed only after the KPI catalogue (incl. procedure catalogue), the metrics catalogue and the capture dimensions have loaded; never report a metric as missing from a catalogue that is still loading.
+- Radio Snapshot carriers are recognised from every non-event metric the project carries (`snapshotMetricPickable`), because band / BW / SSB are categorical or dimension metrics; categorical values arrive as text ("70007.0") and are parsed as numbers before `decodeBand`.
