@@ -1,3 +1,13 @@
+## 1.161.23 (patch) — BC4 2026-12-02 — Garde metrics-v3 : feuilles servies ⊂ release, pas égalité
+
+- Mesure BC3 (15:46, catalogue 2.68.6, back 0.137.4) : `n_leaves` = 8735,
+  feuilles servies = 4170, réponses scopée / non scopée / complète
+  identiques. `n_leaves` compte toute la release ; l'API ne sert que l'arbre
+  affiché (`build_catalog_v4` écarte les feuilles non affichées, séries
+  masquées, placeholders NR fantômes, MIMOMEAS/CSI/PMI sur voisines, STRUCT).
+  Le garde exigeait l'égalité, contrat d'avant 0.88 : il exige maintenant
+  0 < feuilles servies ≤ n_leaves. Le reste du garde est inchangé.
+
 ## 1.161.22 (patch) — BC4 2026-12-02 — Arbre ASN.1 : plus de badge « masqués », textes en i18n
 
 - Le badge « 🔒 n/m masqués » (et son infobulle « CLAUDE.md P0 … ») est retiré :

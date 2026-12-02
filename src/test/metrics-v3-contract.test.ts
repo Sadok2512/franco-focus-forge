@@ -19,9 +19,14 @@ describe("Metrics v3 live contract", () => {
     expect(release).not.toBeNull();
     if (!release) throw new Error("catalog_release is required in the current catalog contract");
     expect(response.catalogue_version).toBe(release.version);
-    expect(response.nodes.filter((node) => node.node_type === "leaf")).toHaveLength(
-      release.n_leaves,
-    );
+    // 1.161.23 — `n_leaves` counts the whole catalog release (8735 in 2.68.6);
+    // the API serves the displayed tree only: build_catalog_v4 drops
+    // non-displayed leaves, hidden series, ghost NR placeholders,
+    // MIMOMEAS/CSI/PMI on neighbours and STRUCT kinds (metrics_catalog_v4.py
+    // displayed_leaves). Served leaves are therefore a non-empty subset.
+    const servedLeaves = response.nodes.filter((node) => node.node_type === "leaf").length;
+    expect(servedLeaves).toBeGreaterThan(0);
+    expect(servedLeaves).toBeLessThanOrEqual(release.n_leaves);
     expect(new Set(response.nodes.map((node) => node.node_id)).size).toBe(response.nodes.length);
     expect(new Set(response.metrics.map((metric) => metric.code)).size).toBe(
       response.metrics.length,
