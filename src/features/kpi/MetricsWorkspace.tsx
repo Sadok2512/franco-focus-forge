@@ -7,6 +7,7 @@ import {
   Inbox,
   LoaderCircle,
   Maximize2,
+  Minimize2,
   Table2,
   X,
 } from "lucide-react";
@@ -1533,6 +1534,17 @@ export function MetricsWorkspace({
     return () => window.removeEventListener("bc4-metric-pane", onTemplatePane);
   }, [_workspaceId]);
   const tablePanelRef = useRef<HTMLDivElement>(null);
+  // 1.162.2 — the measurements table can be enlarged to the KPI work area,
+  // inside the app layout (never the browser full screen). Escape restores.
+  const [tableEnlarged, setTableEnlarged] = useState(false);
+  useEffect(() => {
+    if (!tableEnlarged) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setTableEnlarged(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [tableEnlarged]);
   const [tableDropOver, setTableDropOver] = useState(false);
   const tableOnlyDismissed = useRef(false);
   const setPane = (next: MetricPane) => {
@@ -2684,7 +2696,9 @@ export function MetricsWorkspace({
                 >
                   {() => (
                     <div
-                      className="kpi-data-table kpi-metrics-table-body relative"
+                      className={`kpi-data-table kpi-metrics-table-body relative${
+                        tableEnlarged ? " is-frame-max" : ""
+                      }`}
                       data-testid="metrics-table-panel"
                       aria-busy={refreshing}
                       ref={tablePanelRef}
@@ -2820,6 +2834,18 @@ export function MetricsWorkspace({
                               }
                             >
                               <Download size={14} /> {translate("panel.export_csv")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              data-testid="metrics-table-enlarge"
+                              onSelect={() => {
+                                tablePanelRef.current
+                                  ?.closest(".kpi-analysis-scroll")
+                                  ?.scrollTo({ top: 0 });
+                                setTableEnlarged((value) => !value);
+                              }}
+                            >
+                              {tableEnlarged ? <Minimize2 size={14} /> : <Maximize2 size={14} />}{" "}
+                              {translate(tableEnlarged ? "panel.frameRestore" : "panel.frameMax")}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem

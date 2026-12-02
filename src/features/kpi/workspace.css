@@ -5230,3 +5230,16 @@ button.kpi-row-flag.is-marked {
 .kpi-es-segment.is-tiny > span {
   display: none;
 }
+
+/* 1.162.2 — measurements table enlarged to the KPI work area (same frame as
+   the signaling panels): the scroller takes all the remaining height. */
+.kpi-data-table.is-frame-max {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.kpi-data-table.is-frame-max .kpi-table-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}

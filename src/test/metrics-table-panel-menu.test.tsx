@@ -79,6 +79,7 @@ describe("MetricsWorkspace — menu ⋮ du tableau des mesures", () => {
     expect(exportItem).not.toHaveAttribute("aria-disabled");
     expect(exportItem.textContent).toMatch(/CSV/);
     expect(screen.queryByTestId("metrics-table-fullscreen")).toBeNull();
+    expect(screen.getByTestId("metrics-table-enlarge")).toBeInTheDocument();
     expect(screen.getByTestId("metrics-table-remove")).toBeInTheDocument();
   });
 
@@ -86,6 +87,17 @@ describe("MetricsWorkspace — menu ⋮ du tableau des mesures", () => {
     await openMenu();
     fireEvent.click(await screen.findByTestId("metrics-table-export"));
     expect(vi.mocked(downloadCsv)).toHaveBeenCalledWith(fixture.csv, "metrics_44621571bccc");
+  });
+
+  it("Agrandir garde le tableau dans la zone de travail, sans plein écran (1.162.2)", async () => {
+    const requestFullscreen = vi.fn();
+    HTMLElement.prototype.requestFullscreen = requestFullscreen;
+    const panel = await openMenu();
+    fireEvent.click(await screen.findByTestId("metrics-table-enlarge"));
+    await waitFor(() => expect(panel).toHaveClass("is-frame-max"));
+    expect(requestFullscreen).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => expect(panel).not.toHaveClass("is-frame-max"));
   });
 
   it("« Fermer le panneau » retire le tableau des mesures", async () => {

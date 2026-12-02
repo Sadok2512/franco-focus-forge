@@ -1,3 +1,13 @@
+## 1.162.2 (patch) — BC4 2026-12-02 — KPI Data Table : « Agrandir dans la zone de travail »
+
+- Menu ⋮ du tableau des mesures : nouvelle entrée « Agrandir dans la zone de
+  travail » / « Restaurer la taille du panneau ». Le tableau remplit la zone
+  de travail KPI (à droite du catalogue, au-dessus des onglets), en-tête et
+  catalogue restent visibles ; la zone défilante prend toute la hauteur.
+  Jamais le plein écran du navigateur. Échap restaure.
+- Test : metrics-table-panel-menu (agrandir → `is-frame-max`, Échap → retour,
+  `requestFullscreen` jamais appelé).
+
 ## 1.162.2 (patch) — BC1 2026-12-02 — Templates : largeur 12 colonnes typée et rétrocompatible
 
 - Le schéma des templates transporte désormais `panelLayout.span12`, ce qui
