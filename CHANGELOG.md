@@ -1,3 +1,13 @@
+## 1.161.20 (patch) — BC4 2026-12-02 — Garde live metrics-v3 : témoin capturé, plus de capture morte
+
+- `metrics-v3-contract.test.ts` exigeait la capture `99e59c9fbf4f` et une
+  ligne 10:35:48 de TEST2 : capture absente depuis la remise à zéro du 27/10
+  (BC3 : `SELECT … WHERE capture_id='99e59c9fbf4f'` → 0 ligne). Le garde ne
+  pouvait donc passer que sur des réponses anciennes.
+- Le témoin vient maintenant de `witness.json` (capture_id, préfixe d'heure,
+  codes d'événements), écrit lors de la capture live dans le même répertoire
+  `BC2_METRICS_AUDIT` que `catalog-live.json` et `table-live.json`.
+
 ## 1.161.19 (patch) — BC4 2026-12-02 — Écarts de recette BC1 : panneau agrandi pleine largeur, segments RRC courts
 
 - Panneau agrandi : la gouttière de barre de défilement réservée
