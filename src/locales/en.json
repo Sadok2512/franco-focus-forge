@@ -522,6 +522,7 @@
     "registryRetry": "Retry registry tree"
   },
   "kpi": {
+    "captureBoundary": "Capture {{position}} · {{capture}}",
     "projectLoading": "Loading project…",
     "projectLoadingHint": "Reading captures and metrics catalogue.",
     "3ad34a87a145": "KPI catalogue",
@@ -2006,11 +2007,5 @@
     "navigator": "Time range",
     "navigatorStart": "Range start",
     "navigatorEnd": "Range end"
-  },
-  "eventsRibbon": {
-    "header_one": "Events · {{count}} marker",
-    "header_other": "Events · {{count}} markers",
-    "unavailable": "Events unavailable ({{message}})",
-    "capture": "Capture {{position}} · {{capture}}"
   }
 }

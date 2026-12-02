@@ -121,7 +121,6 @@ import { isMapOnlyWorkspace } from "./workspace-map-layout";
 import { WorkspaceGrid } from "./WorkspaceGrid";
 import { ActiveEventsProvider } from "./active-events";
 import { PointSyncProvider } from "./point-sync";
-import { MetricsEventsRibbon } from "./MetricsEventsRibbon";
 import { WorkspaceTemplatesProvider } from "./workspace-templates-context";
 import {
   restoreWorkspaceTemplate,
@@ -1105,28 +1104,6 @@ function Workspace({
               onAddSignalingPanel={addSignalingPanel}
               onAddRadioSnapshot={() => visualizeMetric("cell_rsrp@lte-type-0", "snapshot")}
             />
-            {eventsVisible && scopeCaptureIds.length > 0 && (
-              <section className="kpi-events-scope" data-testid="kpi-events-scope">
-                {scopeCaptureIds.map((memberCaptureId, memberPosition) => (
-                  <div key={memberCaptureId} data-member-position={memberPosition}>
-                    {analysisScope?.type === "superstream" && (
-                      <p className="kpi-capture-boundary">
-                        {translate("eventsRibbon.capture", {
-                          position: memberPosition + 1,
-                          capture: memberCaptureId,
-                        })}
-                      </p>
-                    )}
-                    <MetricsEventsRibbon
-                      projectId={projectId}
-                      captureId={memberCaptureId}
-                      filters={{ ...applied, capture_id: memberCaptureId }}
-                      syncId={`kpi-workspace-${currentTab.id}-${memberCaptureId}`}
-                    />
-                  </div>
-                ))}
-              </section>
-            )}
             <ResizablePanelGroup orientation="horizontal" className="kpi-workspace-panels">
               <ResizablePanel
                 id="kpi-catalog-panel"
@@ -1741,7 +1718,7 @@ function Workspace({
                               <section key={memberCaptureId}>
                                 {analysisScope?.type === "superstream" && (
                                   <p className="kpi-capture-boundary">
-                                    {translate("eventsRibbon.capture", {
+                                    {translate("kpi.captureBoundary", {
                           position: memberPosition + 1,
                           capture: memberCaptureId,
                         })}
@@ -1775,7 +1752,7 @@ function Workspace({
                             analyticCaptureIds.map((memberCaptureId, memberPosition) => (
                               <section key={memberCaptureId}>
                                 <p className="kpi-capture-boundary">
-                                  {translate("eventsRibbon.capture", {
+                                  {translate("kpi.captureBoundary", {
                           position: memberPosition + 1,
                           capture: memberCaptureId,
                         })}

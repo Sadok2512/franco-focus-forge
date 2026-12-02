@@ -522,6 +522,7 @@
     "registryRetry": "Recharger l'arbre registre"
   },
   "kpi": {
+    "captureBoundary": "Capture {{position}} · {{capture}}",
     "projectLoading": "Chargement du projet…",
     "projectLoadingHint": "Lecture des captures et du catalogue de métriques.",
     "3ad34a87a145": "Catalogue KPI",
@@ -2005,11 +2006,5 @@
     "navigator": "Plage temporelle",
     "navigatorStart": "Début de la plage",
     "navigatorEnd": "Fin de la plage"
-  },
-  "eventsRibbon": {
-    "header_one": "Événements · {{count}} marqueur",
-    "header_other": "Événements · {{count}} marqueurs",
-    "unavailable": "Événements indisponibles ({{message}})",
-    "capture": "Capture {{position}} · {{capture}}"
   }
 }

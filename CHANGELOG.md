@@ -1,3 +1,11 @@
+## 1.161.16 (patch) — BC4 2026-12-02 — KPI : suppression du ruban d'événements
+
+- Le ruban « Events · N markers » (RRC / HO / RLF / Task) au-dessus de la
+  grille KPI et des cartes Metrics est supprimé, avec son appel
+  `GET /captures/{cap}/events` au démarrage. Les événements restent dans
+  l'Event Stream.
+- Libellé « Capture N · … » du superstream : clé `kpi.captureBoundary`.
+
 ## 1.161.15 (patch) — BC4 2026-12-02 — Arbre ASN.1 : tout ouvert par défaut
 
 - L'arbre de décodage de l'inspecteur Signaling s'ouvre entièrement pour tout

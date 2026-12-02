@@ -117,7 +117,6 @@ import {
   type MetricStyle,
   type MetricStyles,
 } from "./metric-styles";
-import { MetricsEventsRibbon } from "./MetricsEventsRibbon";
 import { eventsAt, useActiveEvents } from "./active-events";
 import {
   DropdownMenuItem,
@@ -2448,16 +2447,6 @@ export function MetricsWorkspace({
       }}
     >
       {scopeLabel && <p className="kpi-capture-boundary">{scopeLabel}</p>}
-      {showEvents && captureId && parsedSelections.length > 0 && (
-        <MetricsEventsRibbon
-          projectId={projectId}
-          captureId={captureId}
-          filters={filters}
-          syncId={`metrics-charts-${captureId}`}
-          timeAxisMode={effectiveTimeAxisMode}
-          timeMeta={timeMeta}
-        />
-      )}
       {captureId && parsedSelections.length === 0 && (
         <p className="kpi-chart-state" data-testid="metrics-no-selection">
           {translate("metrics.pickFromCatalogue")}
