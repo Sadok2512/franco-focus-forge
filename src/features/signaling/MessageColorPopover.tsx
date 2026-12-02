@@ -12,6 +12,8 @@ import {
   type MessageColoring,
   type MessageColorOperator,
   type MessageColorRule,
+  MESSAGE_COLOR_INTENSITY,
+  colorWithIntensity,
 } from "./message-coloring";
 
 const FIELDS: MessageColorField[] = [
@@ -151,6 +153,20 @@ export function MessageColorPopover({
             />
             {t("sigColors.enabled")}
           </label>
+          <label className="sig-color-intensity" data-testid="sig-color-intensity">
+            <span>{t("sigColors.intensity")}</span>
+            <input
+              type="range"
+              min={MESSAGE_COLOR_INTENSITY.min}
+              max={MESSAGE_COLOR_INTENSITY.max}
+              step={MESSAGE_COLOR_INTENSITY.step}
+              value={draft.intensity}
+              disabled={!draft.enabled}
+              aria-label={t("sigColors.intensity")}
+              onChange={(event) => setDraft({ ...draft, intensity: Number(event.target.value) })}
+            />
+            <output>{t("sigColors.intensityValue", { value: draft.intensity })}</output>
+          </label>
           <section className="sig-filter-block">
             <h4>{t("sigColors.categories")}</h4>
             {MESSAGE_COLOR_CATEGORIES.map((id) => (
@@ -169,7 +185,7 @@ export function MessageColorPopover({
                 />
                 <span
                   className="sig-color-dot"
-                  style={{ backgroundColor: draft.categories[id].color }}
+                  style={{ backgroundColor: colorWithIntensity(draft.categories[id].color, draft.intensity) }}
                 />
                 <span>{t(`sigColors.category.${id}`)}</span>
                 <span className="sig-occurrence">

@@ -130,3 +130,19 @@ describe("L3 filter and coloring V2", () => {
     expect(messageRowColor(row(), { ...coloring, enabled: false })).toBeUndefined();
   });
 });
+
+describe("1.162.9 color intensity", () => {
+  it("keeps 100 % unchanged, fades below and strengthens above", async () => {
+    const { colorWithIntensity, parseMessageColoring, clampIntensity } = await import(
+      "@/features/signaling/message-coloring"
+    );
+    expect(colorWithIntensity("#dbeafe", 100)).toBe("#dbeafe");
+    expect(colorWithIntensity("#dbeafe", 50)).toBe("rgba(219, 234, 254, 0.50)");
+    const strong = colorWithIntensity("#dbeafe", 300);
+    expect(strong).toMatch(/^hsl\(\d+ \d+% 55%\)$/);
+    expect(clampIntensity(9999)).toBe(300);
+    expect(clampIntensity("x")).toBe(100);
+    expect(parseMessageColoring(JSON.stringify({ enabled: true })).intensity).toBe(100);
+    expect(parseMessageColoring(JSON.stringify({ intensity: 200 })).intensity).toBe(200);
+  });
+});

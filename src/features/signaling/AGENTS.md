@@ -39,3 +39,4 @@
 - 1.162.3 — RRC State : intervalle prouvé d'abord ; sinon, un message LTE DCCH-only (`messageProvesConnected`) prouve RRC_CONNECTED à son seul instant (pointillé). Jamais d'intervalle déduit. Info : `reconf_tags` publiés par l'API (chemins ASN.1 décodés), jamais déduits côté front.
 - Les comptes complets du filtre Messages se chargent avec la page, juste après la première page du tableau ; jamais à l'ouverture du filtre (1.162.7).
 - Filtre Messages : canal et RRC LTE/NR sont deux axes en ET ; jamais « une catégorie cochée suffit » (sinon un canal décoché passe par sa technologie) (1.162.8).
+- Couleurs des messages : l'intensité (25–300 %, défaut 100 %) s'applique dans `messageRowColor` à toute couleur, catégorie ou règle ; un réglage stocké sans intensité vaut 100 % (1.162.9).

@@ -1355,6 +1355,8 @@
     "title": "Colorer les messages",
     "subtitle": "Règles pastel enregistrées pour ce workspace",
     "enabled": "Coloration active",
+    "intensity": "Intensité des couleurs",
+    "intensityValue": "{{value}} %",
     "categories": "Couleurs des catégories",
     "rules": "Règles de coloration personnalisées",
     "addRule": "Ajouter une règle",

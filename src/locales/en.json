@@ -1355,6 +1355,8 @@
     "title": "Color messages",
     "subtitle": "Pastel presentation rules, stored for this workspace",
     "enabled": "Coloring ON",
+    "intensity": "Color intensity",
+    "intensityValue": "{{value}} %",
     "categories": "Category colors",
     "rules": "Custom coloring rules",
     "addRule": "Add rule",

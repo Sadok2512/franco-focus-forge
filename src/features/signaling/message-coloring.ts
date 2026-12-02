@@ -26,12 +26,17 @@ export type MessageColorRule = {
 };
 export type MessageColoring = {
   enabled: boolean;
+  /** 1.162.9 — color intensity in % (25 = faint, 100 = pastel default, 300 = strong). */
+  intensity: number;
   categories: Record<MessageColorCategory, { enabled: boolean; color: string }>;
   rules: MessageColorRule[];
 };
 
+export const MESSAGE_COLOR_INTENSITY = { min: 25, max: 300, step: 25, default: 100 } as const;
+
 export const DEFAULT_MESSAGE_COLORING: MessageColoring = {
   enabled: true,
+  intensity: MESSAGE_COLOR_INTENSITY.default,
   categories: {
     rrc_lte: { enabled: true, color: "#dbeafe" },
     rrc_nr: { enabled: true, color: "#ede9fe" },
@@ -59,6 +64,7 @@ export function parseMessageColoring(raw: string | null): MessageColoring {
     const value = JSON.parse(raw) as Partial<MessageColoring>;
     return {
       enabled: value.enabled !== false,
+      intensity: clampIntensity(value.intensity),
       categories: Object.fromEntries(
         MESSAGE_COLOR_CATEGORIES.map((id) => [
           id,
@@ -121,11 +127,50 @@ function ruleMatches(row: SignalingLine, rule: MessageColorRule) {
   return actual.includes(expected);
 }
 
+export function clampIntensity(value: unknown): number {
+  const n = typeof value === "number" && Number.isFinite(value) ? value : MESSAGE_COLOR_INTENSITY.default;
+  return Math.min(MESSAGE_COLOR_INTENSITY.max, Math.max(MESSAGE_COLOR_INTENSITY.min, Math.round(n)));
+}
+
+/**
+ * Applies the intensity to a #rrggbb color. Below 100 % the color fades
+ * (alpha); above, it is saturated and darkened in HSL toward a readable
+ * strong tone (lightness never below 55 %, so dark text stays legible).
+ * 100 % returns the color unchanged. Non-hex colors are returned as is.
+ */
+export function colorWithIntensity(color: string, intensity: number): string {
+  const k = clampIntensity(intensity) / 100;
+  const m = /^#([0-9a-f]{6})$/i.exec(color.trim());
+  if (!m || k === 1) return color;
+  const n = parseInt(m[1]!, 16);
+  const r = ((n >> 16) & 255) / 255;
+  const g = ((n >> 8) & 255) / 255;
+  const b = (n & 255) / 255;
+  if (k < 1) return `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${k.toFixed(2)})`;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  let h = 0;
+  if (d !== 0) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+  const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  const t = (k - 1) / 2; // 0 at 100 %, 1 at 300 %
+  const s2 = Math.min(1, sat + (1 - sat) * t * 0.8);
+  const l2 = Math.max(0.55, l - (l - 0.55) * t);
+  return `hsl(${h.toFixed(0)} ${(s2 * 100).toFixed(0)}% ${(l2 * 100).toFixed(0)}%)`;
+}
+
 /** Custom rules win; otherwise use the certified row/category presentation. */
 export function messageRowColor(row: SignalingLine, coloring: MessageColoring) {
   if (!coloring.enabled) return undefined;
   const custom = coloring.rules.find((rule) => rule.enabled && ruleMatches(row, rule));
-  if (custom) return custom.color;
+  if (custom) return colorWithIntensity(custom.color, coloring.intensity);
   const category = coloring.categories[messageColorCategory(row)];
-  return category.enabled ? category.color : undefined;
+  return category.enabled ? colorWithIntensity(category.color, coloring.intensity) : undefined;
 }

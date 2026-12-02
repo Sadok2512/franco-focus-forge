@@ -1,3 +1,8 @@
+## 1.162.9 (patch) — BC4 2026-12-02 — L3 : intensité des couleurs de messages
+
+- « Colorer les messages » : curseur « Intensité des couleurs » de 25 % à 300 % (pas de 25 %), 100 % = pastel actuel. Sous 100 % la couleur s'estompe ; au-dessus elle est saturée et foncée (luminosité jamais sous 55 %, texte lisible). S'applique aux catégories et aux règles personnalisées, aperçu dans les pastilles, enregistré avec le workspace.
+- Test : `signaling-filter-color-v2` (100 % inchangé, atténuation, renforcement, bornes, lecture d'un réglage ancien sans intensité = 100 %).
+
 ## 1.162.8 (patch) — BC4 2026-12-02 — L3 : le filtre Messages respecte les canaux décochés
 
 - Bug : un message porte un canal (PCCH…) ET une technologie (RRC LTE…). Le filtre gardait un message dès qu'UNE de ses catégories était cochée : avec PCCH/Paging décoché mais RRC LTE coché, les Paging restaient affichés (29 820 lignes, rien de filtré).

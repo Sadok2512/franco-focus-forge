@@ -1641,3 +1641,21 @@ html:not(.dark) :is(.signaling-workspace, .signaling-workspace-embedded) {
   display: grid;
   min-width: 0;
 }
+/* 1.162.9 — color intensity slider */
+.sig-color-intensity {
+  display: grid;
+  grid-template-columns: auto 1fr 3.5rem;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0 10px;
+  font-size: 13px;
+}
+.sig-color-intensity input[type="range"] {
+  width: 100%;
+  accent-color: var(--primary);
+}
+.sig-color-intensity output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
