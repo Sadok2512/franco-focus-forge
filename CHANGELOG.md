@@ -1,3 +1,12 @@
+## 1.161.9 (patch) — BC4 2026-12-02 — Inspecteur Signaling : suppression du bandeau « Identity unverified » et du bloc de décodage
+
+- Onglet Payload : retrait du badge d'état (« Identity unverified » / « Identité
+  non vérifiée »…), des textes « Payload ASN.1 non disponible pour ce
+  message. » et du motif `hex_reason`, et du panneau Capture Light /
+  Analyse approfondie / Estimation.
+- Un message sans paramètre décodé affiche « — » (valeur manquante, jamais
+  inventée). L'arbre décodé reste inchangé quand il existe.
+
 ## 1.161.8 (patch) — BC4 2026-12-02 — Carte KPI : fin de la boucle de sélection et des points choisis tout seuls
 
 - La couche RSRP sous la carte KPI se remettait à zéro d'elle-même quand

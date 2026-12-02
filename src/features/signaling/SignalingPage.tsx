@@ -90,7 +90,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { MetricsCatalogSidebar } from "@/features/kpi/MetricsCatalogSidebar";
 import { metricsCatalogQuery } from "@/lib/analytics-bootstrap";
 import { DecoderTree } from "./DecoderTree";
-import { DecodePanel } from "@/features/projects/DecodePanel";
 import { provenStates } from "./state-evidence";
 import {
   COLUMNS,
@@ -163,18 +162,6 @@ const colors = layers.map((layer) => rfProtocolColors[layer]!);
 /** Grey of the plotted GPS route line. */
 const ROUTE_COLOR = "#64748b";
 const shown = (value: unknown) => (value === null || value === undefined ? "—" : String(value));
-type PayloadStatus = "decoded" | "notDecoded" | "noPayload" | "identityUnverified";
-function payloadStatus(details: {
-  parameters: unknown[];
-  hex: string | null;
-  hex_reason: string | null;
-}): PayloadStatus {
-  if (details.parameters.length) return "decoded";
-  if (/identity|identit|unverified|non certifi/i.test(details.hex_reason ?? ""))
-    return "identityUnverified";
-  if (details.hex) return "notDecoded";
-  return "noPayload";
-}
 
 // V10 column catalog lives in message-columns.ts (catalog, persistence, Info/RRC/radio rules).
 
@@ -3169,11 +3156,6 @@ export function SignalingPage({
                                 className="flex min-h-0 flex-1 flex-col break-words px-3 pt-2"
                                 data-testid="inspector-content"
                               >
-                                <div className="sig-payload-status" data-testid="payload-status">
-                                  <span data-status={payloadStatus(details.data)}>
-                                    {t(`sigPayload.${payloadStatus(details.data)}`)}
-                                  </span>
-                                </div>
                                 {shownInspectorTab === "Payload" ? (
                                   details.data.parameters.length ? (
                                     <div className="min-h-0 flex-1">
@@ -3183,16 +3165,12 @@ export function SignalingPage({
                                       />
                                     </div>
                                   ) : (
-                                    <div className="space-y-2">
-                                      <p>Payload ASN.1 non disponible pour ce message.</p>
-                                      <p className="text-muted-foreground">
-                                        {details.data.hex_reason ??
-                                          "Aucun paramètre décodé fourni par la source."}
-                                      </p>
-                                      {/* Capture seulement « light » ? Le décodage
-                                          approfondi peut fournir l'arbre (admins). */}
-                                      <DecodePanel projectId={projectId} captureId={capture} />
-                                    </div>
+                                    <p
+                                      className="text-muted-foreground"
+                                      data-testid="inspector-no-params"
+                                    >
+                                      —
+                                    </p>
                                   )
                                 ) : shownInspectorTab === "Hexadécimal" ? (
                                   <div className="min-h-0 flex-1 overflow-auto">
