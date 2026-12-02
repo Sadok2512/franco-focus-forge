@@ -7,7 +7,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { GripVertical } from "lucide-react";
 
-export const PanelGridContext = createContext<{ cols: number }>({ cols: 3 });
+export const PanelGridContext = createContext<{ cols: number; minSpan?: number }>({ cols: 12 });
 export const MapPanelWidthContext = createContext<{
   wide: boolean;
   toggle: () => void;
@@ -44,14 +44,49 @@ function verticalScroller(element: HTMLElement): HTMLElement | null {
   );
 }
 
-import { effectivePanelSpan, panelColumns, sunkPanelOrder } from "./workspace-grid";
+import { effectiveSpan12, sunkPanelOrder } from "./workspace-grid";
 import {
+  GRID_COLS,
   movePanel,
   panelOrder,
   presentPanels,
+  snapSpan12,
+  storedSpan12,
   usePanelLayout,
+  type PanelLayoutState,
   type PanelSpan,
 } from "./panel-layout";
+
+/** 1.162.0 — FLIP reflow: panels glide to their new place after a move or a
+ * resize instead of jumping. Display only; skipped for reduced motion. */
+function animateReflow(commit: () => void) {
+  const shells = () =>
+    Array.from(document.querySelectorAll<HTMLElement>(".kpi-panel-shell[data-panel-id]"));
+  const reduced =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const before = new Map(
+    reduced ? [] : shells().map((el) => [el.dataset["panelId"], el.getBoundingClientRect()]),
+  );
+  commit();
+  if (reduced) return;
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      for (const el of shells()) {
+        const from = before.get(el.dataset["panelId"]);
+        if (!from || typeof el.animate !== "function") continue;
+        const to = el.getBoundingClientRect();
+        const dx = from.left - to.left;
+        const dy = from.top - to.top;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+        el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], {
+          duration: 200,
+          easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        });
+      }
+    }),
+  );
+}
 
 export function PanelShell({
   workspaceId,
@@ -83,7 +118,7 @@ export function PanelShell({
   children: (title: string) => ReactNode;
 }) {
   const { t } = useTranslation();
-  const { cols } = useContext(PanelGridContext);
+  const { minSpan = 3 } = useContext(PanelGridContext);
   const [s, update] = usePanelLayout(workspaceId);
   const [dragging, setDragging] = useState(false);
   useEffect(() => {
@@ -95,15 +130,18 @@ export function PanelShell({
   // Panel titles are fixed (user decision): no rename, and a title stored by
   // an older build is ignored so every panel shows its real name.
   const title = defaultTitle;
-  // Tables always reserve an entire row, including when a narrower span was saved.
-  const span = effectivePanelSpan(
-    !!fullRow,
-    perRow
-      ? perRow === 1
-        ? "full"
-        : (Math.max(1, Math.floor(cols / perRow)) as PanelSpan)
-      : (s.span[id] ?? defaultSpan ?? 1),
-  );
+  // 1.162.0 — width in twelfths of the work area. Tables always take the row.
+  const defaultSpan12 =
+    perRow !== undefined
+      ? 12 / perRow
+      : defaultSpan === "full"
+        ? 12
+        : (defaultSpan ?? 1) * 4;
+  const span = effectiveSpan12(!!fullRow, storedSpan12(s, id) ?? defaultSpan12, minSpan);
+  const saveSpan = (p: PanelLayoutState, next: number): PanelLayoutState => ({
+    ...p,
+    span12: { ...(p.span12 ?? {}), [id]: next },
+  });
   const collapsed = !!s.collapsed[id];
   const storedHeight = s.height[id] ?? defaultHeight;
   const height =
@@ -120,19 +158,17 @@ export function PanelShell({
       height: { ...previous.height, [id]: height },
     }));
   }, [height, id, storedHeight, update]);
-  const nextSpan = (): PanelSpan =>
-    span === "full" ? 1 : span === 3 ? 1 : ((span + 1) as PanelSpan);
-
   return (
     <div
       className={`kpi-panel-shell kpi-panel-enter${dragging ? " is-dragging" : ""}${collapsed ? " is-collapsed" : ""}`}
       data-panel-id={id}
       data-testid={`panel-${id}`}
       data-sized={!collapsed && height ? "true" : undefined}
-      data-spanned={s.span[id] !== undefined ? "true" : undefined}
+      data-spanned={storedSpan12(s, id) !== undefined ? "true" : undefined}
+      data-span={span}
       style={{
         order: sunkPanelOrder(!!fullRow, panelOrder(s, id, natural)),
-        gridColumn: fullRow ? "1 / -1" : `span ${panelColumns(span, cols)}`,
+        gridColumn: fullRow ? "1 / -1" : `span ${span}`,
         height: !collapsed && height ? `${height}px` : undefined,
       }}
     >
@@ -171,7 +207,7 @@ export function PanelShell({
             clearTarget();
             setDragging(false);
             if (targetId && targetId !== id) {
-              update((p) => movePanel(p, [...presentPanels], id, targetId));
+              animateReflow(() => update((p) => movePanel(p, [...presentPanels], id, targetId)));
             }
           };
           const onCancel = () => {
@@ -190,15 +226,8 @@ export function PanelShell({
       </button>
       <MapPanelWidthContext.Provider
         value={{
-          wide: panelColumns(span, cols) === cols,
-          toggle: () =>
-            update((p) => ({
-              ...p,
-              span: {
-                ...p.span,
-                [id]: panelColumns(span, cols) === cols ? 1 : (cols as PanelSpan),
-              },
-            })),
+          wide: span === 12,
+          toggle: () => animateReflow(() => update((p) => saveSpan(p, span === 12 ? 6 : 12))),
         }}
       >
         {children(title)}
@@ -217,11 +246,11 @@ export function PanelShell({
             const startX = e.clientX;
             const startY = e.clientY;
             const startH = startRect.height;
-            const startColumns = panelColumns(span, cols);
+            const startColumns = span;
             const gridWidth = grid?.getBoundingClientRect().width ?? startRect.width;
             const gridStyle = grid ? window.getComputedStyle(grid) : null;
             const gap = Number.parseFloat(gridStyle?.columnGap ?? "0") || 0;
-            const columnWidth = (gridWidth - gap * Math.max(0, cols - 1)) / cols;
+            const columnWidth = (gridWidth - gap * (GRID_COLS - 1)) / GRID_COLS;
             let resizedColumns = startColumns;
             // Restored if the gesture is cancelled, so an interrupted drag
             // never leaves a half-applied size on screen.
@@ -247,17 +276,18 @@ export function PanelShell({
                 clampPanelHeight(startH + y - startY + autoScrolled),
               );
               el.style.height = `${h}px`;
-              if (!fullRow && cols > 1 && columnWidth > 0) {
+              if (!fullRow && minSpan < 12 && columnWidth > 0) {
                 const requestedWidth = startRect.width + x - startX;
-                resizedColumns = Math.max(
-                  1,
-                  Math.min(cols, Math.round((requestedWidth + gap) / (columnWidth + gap))),
+                // Snap to ¼, ⅓, ½, ⅔, ¾ or full of the work area.
+                resizedColumns = snapSpan12(
+                  (requestedWidth + gap) / (columnWidth + gap),
+                  minSpan,
                 );
                 el.style.gridColumn = `span ${resizedColumns}`;
               }
               // Live size read-out drawn by CSS next to the handle.
               el.dataset["resizeSize"] =
-                `${fullRow ? cols : resizedColumns}/${cols} · ${Math.round(h)} px`;
+                `${fullRow ? 12 : resizedColumns}/12 · ${Math.round(h)} px`;
               window.dispatchEvent(new CustomEvent("bc4:workspace-resize"));
               return h;
             };
@@ -310,11 +340,12 @@ export function PanelShell({
               // exactly what the pointer ended on, even if a frame was pending.
               const h = apply(m.clientX, m.clientY);
               delete el.dataset["resizeSize"];
-              update((p) => ({
-                ...p,
+              const committed = (p: PanelLayoutState): PanelLayoutState => ({
+                ...(fullRow ? p : saveSpan(p, resizedColumns)),
                 height: { ...p.height, [id]: h },
-                span: fullRow ? p.span : { ...p.span, [id]: resizedColumns as PanelSpan },
-              }));
+              });
+              if (resizedColumns !== startColumns) animateReflow(() => update(committed));
+              else update(committed);
               window.dispatchEvent(new CustomEvent("bc4:workspace-resize"));
             };
             const onCancel = () => {

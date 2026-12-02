@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { effectivePanelSpan, panelColumns, workspaceColumns } from "@/features/kpi/workspace-grid";
+import {
+  effectivePanelSpan,
+  effectiveSpan12,
+  minSpanForWidth,
+  panelColumns,
+  workspaceColumns,
+} from "@/features/kpi/workspace-grid";
 
 describe("workspace column rules", () => {
   it.each([1, 2, 3] as const)("retains explicit %i columns at all container widths", (cols) => {
@@ -26,5 +32,14 @@ describe("workspace column rules", () => {
       expect(panelColumns(effectivePanelSpan(true, 1), cols)).toBe(cols);
     }
     expect(effectivePanelSpan(false, 1)).toBe(1);
+  });
+  it("1.162.0 — narrows the allowed widths with the work area, never below one panel per row", () => {
+    expect(minSpanForWidth(0)).toBe(3);
+    expect(minSpanForWidth(600)).toBe(12);
+    expect(minSpanForWidth(900)).toBe(6);
+    expect(minSpanForWidth(1600)).toBe(3);
+    expect(effectiveSpan12(false, 4, 6)).toBe(6);
+    expect(effectiveSpan12(false, 8, 3)).toBe(8);
+    expect(effectiveSpan12(true, 4, 3)).toBe(12);
   });
 });

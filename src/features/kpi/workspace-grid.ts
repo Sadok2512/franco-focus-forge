@@ -13,6 +13,21 @@ export function workspaceColumns(layout: WorkspaceLayout, width: number, count: 
   );
 }
 
+/** 1.162.0 — narrowest width (in twelfths) a panel may take in a work area of
+ * this width: one panel per row below 720 px, two below 1100 px. An unknown
+ * width (0, before the first measure) keeps the full range. */
+export function minSpanForWidth(width: number): number {
+  if (width > 0 && width < 720) return 12;
+  if (width > 0 && width < 1100) return 6;
+  return 3;
+}
+
+/** 1.162.0 — width actually drawn, in twelfths. */
+export function effectiveSpan12(fullRow: boolean, saved: number, minSpan: number): number {
+  if (fullRow) return 12;
+  return Math.max(minSpan, Math.min(12, Math.round(saved)));
+}
+
 export function panelColumns(span: number | "full", cols: number): number {
   return span === "full" ? cols : Math.max(1, Math.min(span, cols));
 }

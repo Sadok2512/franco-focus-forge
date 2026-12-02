@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PanelGridContext } from "./PanelShell";
-import { workspaceColumns } from "./workspace-grid";
+import { minSpanForWidth } from "./workspace-grid";
 import type { WorkspaceLayout } from "./workspace-tabs";
 
 export function WorkspaceGrid({
@@ -33,7 +33,12 @@ export function WorkspaceGrid({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const cols = workspaceColumns(layout, width, count);
+  // 1.162.0 — fluid 12-column grid; the old "n per row" layout is gone.
+  // Each panel owns its width (¼ … full); `dense` packing back-fills holes.
+  const minSpan = minSpanForWidth(width);
+  const density = minSpan >= 12 ? 1 : minSpan >= 6 ? 2 : 3;
+  void layout;
+  void count;
   return (
     <div
       ref={ref}
@@ -42,15 +47,17 @@ export function WorkspaceGrid({
     >
       <div
         className="kpi-graph-grid"
-        data-layout={layout}
-        data-columns={cols}
+        data-columns={density}
         data-unified="true"
         data-testid="workspace-panel-grid"
         style={{
-          gridTemplateColumns: `repeat(${cols}, minmax(${cols === 1 ? "0" : "260px"}, 1fr))`,
+          gridTemplateColumns: "repeat(12, minmax(0, 1fr))",
+          gridAutoFlow: "row dense",
         }}
       >
-        <PanelGridContext.Provider value={{ cols }}>{children}</PanelGridContext.Provider>
+        <PanelGridContext.Provider value={{ cols: 12, minSpan }}>
+          {children}
+        </PanelGridContext.Provider>
       </div>
     </div>
   );

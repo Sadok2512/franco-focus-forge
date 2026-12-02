@@ -4,9 +4,16 @@
 import { useEffect, useState } from "react";
 
 export type PanelSpan = 1 | 2 | 3;
+/** 1.162.0 — the workspace is a fluid 12-column grid. A panel width is a
+ * number of twelfths, snapped to these stops (¼, ⅓, ½, ⅔, ¾, full). */
+export const GRID_COLS = 12;
+export const SPAN_STOPS = [3, 4, 6, 8, 9, 12] as const;
 export interface PanelLayoutState {
   order: string[];
+  /** Legacy width (thirds of a 3-column grid), read once as span × 4. */
   span: Record<string, PanelSpan>;
+  /** 1.162.0 — width in twelfths. */
+  span12: Record<string, number>;
   height: Record<string, number>;
   collapsed: Record<string, boolean>;
   titles: Record<string, string>;
@@ -15,6 +22,7 @@ export interface PanelLayoutState {
 export const EMPTY_LAYOUT: PanelLayoutState = {
   order: [],
   span: {},
+  span12: {},
   height: {},
   collapsed: {},
   titles: {},
@@ -48,7 +56,24 @@ export function panelOrder(s: PanelLayoutState, id: string, natural: number): nu
   return i < 0 ? 1000 + natural : i;
 }
 
-/** Exchange `from` and `to` within the full list of present panel ids. */
+/** Nearest width stop (¼, ⅓, ½, ⅔, ¾, full) to a requested number of twelfths. */
+export function snapSpan12(requested: number, minSpan: number = SPAN_STOPS[0]): number {
+  const allowed: number[] = SPAN_STOPS.filter((stop) => stop >= minSpan);
+  return allowed.reduce((best, stop) =>
+    Math.abs(stop - requested) < Math.abs(best - requested) ? stop : best,
+  );
+}
+
+/** Saved width in twelfths, reading a legacy thirds value as span × 4. */
+export function storedSpan12(s: PanelLayoutState, id: string): number | undefined {
+  const twelfths = s.span12?.[id];
+  if (twelfths !== undefined) return twelfths;
+  const thirds = s.span?.[id];
+  return thirds === undefined ? undefined : thirds * 4;
+}
+
+/** 1.162.0 — move `from` to the place of `to` (insertion, not exchange): the
+ * panels in between shift by one, like reordering a list. */
 export function movePanel(
   s: PanelLayoutState,
   present: string[],
@@ -61,7 +86,8 @@ export function movePanel(
   const fi = ids.indexOf(from),
     ti = ids.indexOf(to);
   if (fi < 0 || ti < 0 || fi === ti) return s;
-  [ids[fi], ids[ti]] = [ids[ti]!, ids[fi]!];
+  ids.splice(fi, 1);
+  ids.splice(ti, 0, from);
   return { ...s, order: ids };
 }
 

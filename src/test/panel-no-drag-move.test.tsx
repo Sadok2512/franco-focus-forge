@@ -145,9 +145,10 @@ describe("panel drag-to-move control", () => {
 
       const saved = loadLayout("both-axes");
       expect(shell.style.height).toBe("380px");
-      expect(shell.style.gridColumn).toBe("span 2");
+      // 1.162.0 — 630 px of a 932 px grid ≈ 8.1 twelfths → snapped to ⅔ (8).
+      expect(shell.style.gridColumn).toBe("span 8");
       expect(saved.height[id]).toBe(380);
-      expect(saved.span[id]).toBe(2);
+      expect(saved.span12[id]).toBe(8);
     },
   );
 
@@ -227,6 +228,6 @@ describe("panel drag-to-move control", () => {
       }),
     );
 
-    expect(loadLayout("wrapped-resize").span["radio-snapshot"]).toBe(2);
+    expect(loadLayout("wrapped-resize").span12["radio-snapshot"]).toBe(8);
   });
 });

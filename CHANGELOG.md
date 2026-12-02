@@ -1,3 +1,18 @@
+## 1.162.0 (minor) — BC4 2026-12-02 — Espace de travail : grille fluide 12 colonnes, sans sélecteur « Layout »
+
+- Suppression du sélecteur « Layout » (Auto / 1 / 2 / 3 par ligne) du bas de
+  l'espace de travail. Chaque panneau porte sa propre largeur.
+- Grille fluide de 12 colonnes : la largeur d'un panneau s'aimante sur ¼, ⅓,
+  ½, ⅔, ¾ ou pleine largeur (poignée d'angle, lecture « n/12 · h px »).
+  `grid-auto-flow: row dense` rebouche les trous.
+- Adaptatif au conteneur (pas à la fenêtre) : sous 1100 px au moins ½ par
+  panneau, sous 720 px un panneau par ligne.
+- Déplacement par insertion (le panneau prend la place visée, les autres se
+  décalent) au lieu d'un échange ; déplacements et redimensionnements sont
+  animés (FLIP 200 ms, désactivé si « réduire les animations »).
+- Migration sans perte : une largeur enregistrée en tiers (1/2/3) est lue
+  comme 4/8/12 douzièmes ; la nouvelle valeur est stockée dans `span12`.
+
 ## 1.161.26 (patch) — BC4 2026-12-02 — KPI Data Table : nom de cellule issu de cell_ref
 
 - Colonne Cell : « Serving · LTE · PCI 81 · ARFCN 3000 » devient

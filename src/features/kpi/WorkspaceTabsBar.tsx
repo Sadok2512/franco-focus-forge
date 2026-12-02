@@ -15,7 +15,6 @@ export function WorkspaceTabsBar({
   onClose,
   onRename,
   onReorder,
-  onLayoutChange,
   onOverlayToggle,
   columns = [],
 }: {
@@ -26,7 +25,8 @@ export function WorkspaceTabsBar({
   onClose: (tabId: string) => void;
   onRename: (tabId: string, name: string) => void;
   onReorder: (fromIndex: number, toIndex: number) => void;
-  onLayoutChange: (tabId: string, layout: WorkspaceLayout) => void;
+  /** 1.162.0 — the layout selector is gone; kept optional for callers. */
+  onLayoutChange?: (tabId: string, layout: WorkspaceLayout) => void;
   onOverlayToggle: (tabId: string, overlay: boolean) => void;
   columns?: { code: string; label: string }[];
 }) {
@@ -159,19 +159,6 @@ export function WorkspaceTabsBar({
           >
             Overlay
           </button>
-          <label className="kpi-tab-layout" data-testid="workspace-layout-select">
-            <span className="text-[10px] text-muted-foreground">{t("wss.layoutLabel")}</span>
-            <select
-              value={activeTab.layout}
-              onChange={(e) => onLayoutChange(activeTab.id, e.target.value as WorkspaceLayout)}
-              aria-label={t("wss.layoutLabel")}
-            >
-              <option value="auto">{t("wss.opt_auto")}</option>
-              <option value="1">{t("wss.perRow", { n: 1 })}</option>
-              <option value="2">{t("wss.perRow", { n: 2 })}</option>
-              <option value="3">{t("wss.perRow", { n: 3 })}</option>
-            </select>
-          </label>
         </>
       )}
     </nav>
