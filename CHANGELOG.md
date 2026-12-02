@@ -1,3 +1,25 @@
+## 1.161.24 (patch) — BC5 2026-12-02 — Projets : dialogues, page détail et panneaux d'import traduits (EN/FR)
+
+- Suite de 1.161.21 : plus aucune chaîne française en dur dans
+  `src/features/projects/*` ni dans `src/routes/_app.projects.$projectId.tsx`.
+  Les libellés passent par `t('projects.*')`, avec les clés dans `en.json` et `fr.json`.
+- `CreateProjectDialog` : titre, aide, champs, options, erreur, Annuler/Créer.
+  Les libellés Niveau/Binning reprennent les clés existantes
+  `projects.decodeLevel.label` (« Niveau de décodage ») et
+  `projects.binningMode.label` (« Agrégation »).
+- `DeleteProjectDialog` (texte riche via `<Trans>`), `ProjectShareDialog`.
+- `ProjectPage` et méta de la route détail, `DecodePanel` (statuts d'analyse,
+  progression, estimation, pluriels `_one`/`_other`), `NmfImportPanel`,
+  `NmfImportReportView`, `ProjectRowDetails`, message de suivi de
+  `useNmfUpload`.
+- `fmtBytes` : unités B/KiB/MiB/GiB en anglais, o/Kio/Mio/Gio en français.
+  `errMsg` : « Unknown error » / « Erreur inconnue ».
+- Valeurs absentes : toujours « N/D », jamais 0. Design inchangé.
+- Tests : nouveau `src/test/projects-detail-i18n.test.tsx` (rendu EN de tous
+  ces écrans sans aucune chaîne française, rendu FR conservé). Les deux tests
+  i18n lisent désormais le texte nœud par nœud : `textContent` collait les
+  éléments voisins (« précisée » + « Operators ») et masquait une régression.
+  Le contrôle de mutation détecte maintenant une valeur française dans `en.json`.
 ## 1.161.23 (patch) — BC4 2026-12-02 — Garde metrics-v3 : feuilles servies ⊂ release, pas égalité
 
 - Mesure BC3 (15:46, catalogue 2.68.6, back 0.137.4) : `n_leaves` = 8735,

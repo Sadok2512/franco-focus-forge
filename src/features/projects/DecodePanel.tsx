@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getDecodeStatus, startDeepDecode } from "@/lib/api/client";
 import { getSession, toUserMessage } from "@/lib/api/http";
+import { useTranslation } from "react-i18next";
 export function DecodePanel({
   projectId,
   captureId,
@@ -9,6 +10,7 @@ export function DecodePanel({
   projectId: string;
   captureId?: string | undefined;
 }) {
+  const { t } = useTranslation();
   const client = useQueryClient();
   const state = useQuery({
     queryKey: ["decode-status", projectId],
@@ -55,14 +57,17 @@ export function DecodePanel({
       data-testid={captureId ? "capture-decode" : "project-decode"}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-muted-foreground">{captureId ? "Capture" : "Projet"}</span>
+        <span className="text-muted-foreground">
+          {captureId ? t("projects.decode.capture") : t("projects.decode.project")}
+        </span>
         {captureId ? (
           cap ? (
             <span className="rounded border border-primary/40 bg-primary/10 px-2 py-1 font-medium">
-              {cap.decode_level === "deep" ? "Deep" : "Light"} {cap.decoder_version}
+              {t(`projects.decodeLevel.${cap.decode_level === "deep" ? "deep" : "light"}`)}{" "}
+              {cap.decoder_version}
             </span>
           ) : (
-            <span>N/D — décodage non disponible</span>
+            <span>{t("projects.decode.unavailable")}</span>
           )
         ) : (
           state.data?.levels.map((l) => (
@@ -70,11 +75,14 @@ export function DecodePanel({
               key={`${l.level}-${l.decoder_version}`}
               className="rounded border border-primary/40 bg-primary/10 px-2 py-1 font-medium"
             >
-              {l.level === "deep" ? "Deep" : "Light"} {l.decoder_version} · {l.captures} captures
+              {t(`projects.decodeLevel.${l.level === "deep" ? "deep" : "light"}`)} {l.decoder_version} ·{" "}
+              {t("projects.decode.levelCaptures", { count: l.captures })}
             </span>
           ))
         )}
-        {!!state.data?.undecoded && !captureId && <span>{state.data.undecoded} non décodées</span>}
+        {!!state.data?.undecoded && !captureId && (
+          <span>{t("projects.decode.undecoded", { count: state.data.undecoded })}</span>
+        )}
         {getSession()?.user.role === "admin" && (
           <button
             className="kpi-button disabled:opacity-50"
@@ -87,41 +95,50 @@ export function DecodePanel({
             }
             onClick={() => mutation.mutate()}
           >
-            Analyse approfondie
+            {t("projects.decode.deep")}
           </button>
         )}
         {remaining !== undefined && remaining > 0 && !active && (
-          <span title={state.data?.estimate_basis}>Estimation : {remaining} min</span>
+          <span title={state.data?.estimate_basis}>
+            {t("projects.decode.estimate", { minutes: remaining })}
+          </span>
         )}
       </div>
       {job && (
         <div role="status" className="space-y-1">
           <p>
-            {job.status === "queued"
-              ? "En attente"
-              : job.status === "running"
-                ? "Analyse en cours"
-                : job.status === "done"
-                  ? "Analyse terminée"
-                  : "Analyse interrompue"}{" "}
-            · {job.done} / {job.total} captures · {job.progress_percent} %
+            {t(
+              `projects.decode.status.${
+                job.status === "queued" || job.status === "running" || job.status === "done"
+                  ? job.status
+                  : "error"
+              }`,
+            )}{" "}
+            ·{" "}
+            {t("projects.decode.progress", {
+              done: job.done,
+              total: job.total,
+              percent: job.progress_percent,
+            })}
           </p>
           <progress
             className="w-full h-2 accent-primary"
             value={job.progress_percent}
             max={100}
-            aria-label="Progression du décodage"
+            aria-label={t("projects.decode.progressAria")}
           />
           {["queued", "running"].includes(job.status) && (
             <p title={state.data?.estimate_basis}>
-              Temps restant estimé : {job.estimated_remaining_minutes} min ·{" "}
-              {job.captures_remaining} captures restantes
+              {t("projects.decode.remaining", {
+                minutes: job.estimated_remaining_minutes,
+                count: job.captures_remaining,
+              })}
             </p>
           )}
         </div>
       )}
       {latest?.status === "error" && (
-        <p role="alert">Dernière analyse interrompue : {latest.error}. Relance disponible.</p>
+        <p role="alert">{t("projects.decode.lastError", { error: latest.error })}</p>
       )}
       {(state.error || mutation.error) && (
         <p role="alert">{toUserMessage(state.error ?? mutation.error)}</p>

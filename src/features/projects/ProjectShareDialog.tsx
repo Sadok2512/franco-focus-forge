@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { addProjectShare, getProjectShares, removeProjectShare } from "@/lib/api/project-shares";
 import { toUserMessage } from "@/lib/api/http";
+import { useTranslation } from "react-i18next";
 
 export function ProjectShareDialog({
   projectId,
@@ -18,6 +19,7 @@ export function ProjectShareDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const qc = useQueryClient();
   const key = ["project-shares", projectId];
@@ -46,7 +48,7 @@ export function ProjectShareDialog({
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Partager « {projectName} »</DialogTitle>
+          <DialogTitle>{t("projects.share.title", { name: projectName })}</DialogTitle>
         </DialogHeader>
         <form
           className="flex gap-2"
@@ -61,10 +63,10 @@ export function ProjectShareDialog({
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="utilisateur@bc4.local"
-            aria-label="Adresse e-mail exacte"
+            aria-label={t("projects.share.emailLabel")}
           />
           <Button type="submit" disabled={add.isPending || !email.trim()}>
-            <UserPlus className="mr-1 h-4 w-4" /> Ajouter
+            <UserPlus className="mr-1 h-4 w-4" /> {t("projects.share.add")}
           </Button>
         </form>
         {(add.error || remove.error) && (
@@ -74,7 +76,7 @@ export function ProjectShareDialog({
         )}
         <div className="divide-y rounded-md border">
           {shares.isPending ? (
-            <p className="p-3 text-sm text-muted-foreground">Chargement…</p>
+            <p className="p-3 text-sm text-muted-foreground">{t("projects.common.loading")}</p>
           ) : shares.data?.length ? (
             shares.data.map((share) => (
               <div
@@ -88,7 +90,7 @@ export function ProjectShareDialog({
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={`Retirer ${share.email}`}
+                  aria-label={t("projects.share.remove", { email: share.email })}
                   onClick={() => remove.mutate(share.user_id)}
                 >
                   <Trash2 className="h-4 w-4" />
@@ -96,7 +98,7 @@ export function ProjectShareDialog({
               </div>
             ))
           ) : (
-            <p className="p-3 text-sm text-muted-foreground">Aucun partage nominatif.</p>
+            <p className="p-3 text-sm text-muted-foreground">{t("projects.share.empty")}</p>
           )}
         </div>
       </DialogContent>

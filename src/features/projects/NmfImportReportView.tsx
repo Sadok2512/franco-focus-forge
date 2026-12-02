@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import type { NmfImportReport } from "@/lib/api/nmf-schemas";
+import { useTranslation } from "react-i18next";
 import { Card, nd, ndPct } from "./shared";
 
 function Breakdown({
@@ -23,6 +24,7 @@ function Breakdown({
 }
 
 export function NmfImportReportView({ report }: { report: NmfImportReport }) {
+  const { t } = useTranslation();
   const operators = Object.entries(report.operators_seen).sort((a, b) => b[1] - a[1]);
   const technos = Object.entries(report.technos_seen).sort((a, b) => b[1] - a[1]);
   const errored = report.by_file.filter((f) => f.status === "error");
@@ -30,28 +32,28 @@ export function NmfImportReportView({ report }: { report: NmfImportReport }) {
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Card title="Fichiers reçus">
+        <Card title={t("projects.report.filesReceived")}>
           <p className="text-xl font-semibold">{nd(report.files_received)}</p>
           <p className="text-[11px] text-muted-foreground">
-            {nd(report.files_done)} ok · {nd(report.files_error)} en échec
+            {t("projects.report.okFailed", { ok: nd(report.files_done), failed: nd(report.files_error) })}
           </p>
         </Card>
-        <Card title="Captures décodées">
+        <Card title={t("projects.report.capturesDecoded")}>
           <p className="text-xl font-semibold text-sev-good">{nd(report.n_captures)}</p>
-          <p className="text-[11px] text-muted-foreground">messages radio exploitables</p>
+          <p className="text-[11px] text-muted-foreground">{t("projects.report.capturesHint")}</p>
         </Card>
-        <Card title="Événements">
+        <Card title={t("projects.common.events")}>
           <p className="text-xl font-semibold">{nd(report.n_events)}</p>
-          <p className="text-[11px] text-muted-foreground">RRC / NAS / handovers</p>
+          <p className="text-[11px] text-muted-foreground">{t("projects.report.eventsHint")}</p>
         </Card>
-        <Card title="Couverture GPS">
+        <Card title={t("projects.common.gpsCoverage")}>
           <p className="text-xl font-semibold">{ndPct(report.gps_coverage_pct)}</p>
           <p className="text-[11px] text-muted-foreground">
-            Captures avec fix GPS valide ·{" "}
+            {t("projects.report.gpsHint")}{" "}
             <span className="italic">
               {report.gps_coverage_pct === null
-                ? "indoor pur ou GPS absent — non confondu avec 0 %"
-                : "ratio capté sur l'ensemble des captures"}
+                ? t("projects.report.gpsNull")
+                : t("projects.report.gpsRatio")}
             </span>
           </p>
         </Card>
@@ -65,14 +67,14 @@ export function NmfImportReportView({ report }: { report: NmfImportReport }) {
           <AlertTriangle className="mt-0.5 h-4 w-4 text-destructive" aria-hidden />
           <div className="space-y-1">
             <p className="font-semibold text-destructive">
-              Fichiers en échec ({nd(errored.length)}) — message brut du décodeur
+              {t("projects.report.failedFiles", { count: nd(errored.length) })}
             </p>
             <ul className="space-y-1">
               {errored.map((f) => (
                 <li key={f.filename} className="font-mono text-destructive/90">
                   <span className="font-semibold">{f.filename}</span>
                   {" — "}
-                  <span>{f.error_msg ?? "cause non précisée"}</span>
+                  <span>{f.error_msg ?? t("projects.report.noCause")}</span>
                 </li>
               ))}
             </ul>
@@ -81,26 +83,26 @@ export function NmfImportReportView({ report }: { report: NmfImportReport }) {
       )}
 
       <div className="grid gap-3 md:grid-cols-2">
-        <Card title="Opérateurs vus">
-          <Breakdown entries={operators} emptyLabel="Aucun opérateur détecté." />
+        <Card title={t("projects.report.operatorsSeen")}>
+          <Breakdown entries={operators} emptyLabel={t("projects.report.noOperators")} />
         </Card>
-        <Card title="Technologies vues">
-          <Breakdown entries={technos} emptyLabel="Aucune techno détectée." />
+        <Card title={t("projects.report.technosSeen")}>
+          <Breakdown entries={technos} emptyLabel={t("projects.report.noTechnos")} />
         </Card>
       </div>
 
-      <Card title="Détail par fichier">
+      <Card title={t("projects.report.perFile")}>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-xs">
             <thead className="bg-muted text-left text-[11px] uppercase tracking-wide text-muted-foreground">
               <tr>
-                <th className="px-3 py-2">Fichier</th>
-                <th className="px-3 py-2">Statut</th>
-                <th className="px-3 py-2 text-right">Captures</th>
-                <th className="px-3 py-2 text-right">Événements</th>
-                <th className="px-3 py-2 text-right">GPS</th>
-                <th className="px-3 py-2">Décodeur</th>
-                <th className="px-3 py-2">Erreur</th>
+                <th className="px-3 py-2">{t("projects.common.file")}</th>
+                <th className="px-3 py-2">{t("projects.columns.status")}</th>
+                <th className="px-3 py-2 text-right">{t("projects.columns.captures")}</th>
+                <th className="px-3 py-2 text-right">{t("projects.common.events")}</th>
+                <th className="px-3 py-2 text-right">{t("projects.common.gps")}</th>
+                <th className="px-3 py-2">{t("projects.common.decoder")}</th>
+                <th className="px-3 py-2">{t("projects.common.error")}</th>
               </tr>
             </thead>
             <tbody>

@@ -122,7 +122,12 @@ describe("Projects page i18n", () => {
     const attrs = Array.from(container.querySelectorAll("*")).flatMap((el) =>
       ["aria-label", "placeholder", "title"].map((a) => el.getAttribute(a) ?? ""),
     );
-    const haystack = [container.textContent ?? "", ...attrs].join("\n");
+    // One entry per text node: textContent would glue neighbouring elements and
+    // defeat the whole-word match below.
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    const texts: string[] = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) texts.push(n.textContent ?? "");
+    const haystack = [...texts, ...attrs].join("\n");
     // Whole-word match: "Technologie" must not flag the English "Technologies".
     const escape = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     for (const fr of FRENCH)

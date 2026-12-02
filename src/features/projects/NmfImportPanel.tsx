@@ -2,7 +2,7 @@ import { isLogFileName } from "./log-file-name";
 import { importProgressLabel } from "./shared";
 import { AlertTriangle, CheckCircle2, FileUp, Loader2, Upload, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { useNmfUpload, type NmfFileRow } from "./useNmfUpload";
 import type { NmfFileStatus, NmfImportReport } from "@/lib/api/client";
 import { Card, fmtBytes, nd } from "./shared";
@@ -14,10 +14,10 @@ import { Card, fmtBytes, nd } from "./shared";
 // hook via `ProjectRowNmfAction`.
 
 const STATUS_LABEL: Record<NmfFileStatus, string> = {
-  pending: "En attente",
-  decoding: "Décodage…",
-  done: "OK",
-  error: "Échec",
+  pending: "projects.importPanel.status.pending",
+  decoding: "projects.importPanel.status.decoding",
+  done: "projects.importPanel.status.done",
+  error: "projects.importPanel.status.error",
 };
 
 const STATUS_TONE: Record<NmfFileStatus, string> = {
@@ -74,7 +74,7 @@ export function NmfImportPanel({
         const basename = entry.name.split("/").pop() ?? entry.name;
         out.push(new File([blob], basename, { type: "application/octet-stream" }));
       }
-      if (!out.length) throw new Error(`Aucun .nmf / .veg trouvé dans ${f.name}`);
+      if (!out.length) throw new Error(t("projects.upload.noLogInZip", { name: f.name }));
       return out;
     }
     return []; // ignore silently (dossier contient d'autres fichiers)
@@ -130,7 +130,7 @@ export function NmfImportPanel({
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-[280px] flex-1 space-y-1">
           <label htmlFor="nmf-files" className="block text-xs font-medium">
-            Fichiers NMF
+            {t("projects.importPanel.filesLabel")}
           </label>
           <input
             id="nmf-files"
@@ -148,7 +148,7 @@ export function NmfImportPanel({
             htmlFor="nmf-folder"
             className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-md border bg-card px-3 py-1.5 text-[11px] font-medium hover:bg-muted"
           >
-            <Upload className="h-3.5 w-3.5" aria-hidden /> Choisir un dossier
+            <Upload className="h-3.5 w-3.5" aria-hidden /> {t("projects.importPanel.chooseFolder")}
           </label>
           <input
             id="nmf-folder"
@@ -162,9 +162,7 @@ export function NmfImportPanel({
             onChange={(e) => void addFiles(e.target.files)}
           />
           <p className="text-[11px] text-muted-foreground">
-            Multi-sélection acceptée. ZIP ouverts côté client (seuls les .nmf
-            sont extraits). Dossier → tous les .nmf du dossier et sous-dossiers.
-            XHR streaming + progression par fichier ci-dessous.
+            {t("projects.importPanel.help")}
           </p>
           {zipError && (
             <p role="alert" className="mt-1 text-[11px] text-destructive">
@@ -179,7 +177,7 @@ export function NmfImportPanel({
             disabled={!rows.length || uploading}
             className="inline-flex h-9 items-center rounded-md border bg-card px-3 text-xs font-medium hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
           >
-            <X className="mr-1 h-3.5 w-3.5" aria-hidden /> Vider la liste
+            <X className="mr-1 h-3.5 w-3.5" aria-hidden /> {t("projects.importPanel.clear")}
           </button>
           <button
             type="button"
@@ -189,15 +187,17 @@ export function NmfImportPanel({
           >
             <Upload className="mr-1 h-3.5 w-3.5" aria-hidden />
             {uploading
-              ? "Import en cours…"
-              : `Importer ${queued.length ? `(${queued.length})` : ""}`.trim()}
+              ? t("projects.importPanel.importing")
+              : queued.length
+                ? t("projects.importPanel.importCount", { count: queued.length })
+                : t("projects.importPanel.import")}
           </button>
         </div>
       </div>
 
       {totalBytes > 0 && (
         <p className="mt-2 text-[11px] text-muted-foreground">
-          Total à envoyer : {fmtBytes(totalBytes)}
+          {t("projects.importPanel.total", { size: fmtBytes(totalBytes) })}
         </p>
       )}
 
@@ -210,10 +210,7 @@ export function NmfImportPanel({
           className="mt-3 flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4" aria-hidden />
-          <span>
-            Échec de l'import : {nmf.globalError}. Les erreurs par fichier (le cas échéant) restent
-            affichées ci-dessous.
-          </span>
+          <span>{t("projects.importPanel.globalError", { error: nmf.globalError })}</span>
         </div>
       )}
 
@@ -241,14 +238,14 @@ export function NmfImportPanel({
                       )}
                       {r.status === "done" && <CheckCircle2 className="h-3 w-3" aria-hidden />}
                       {r.status === "error" && <AlertTriangle className="h-3 w-3" aria-hidden />}
-                      {STATUS_LABEL[r.status]}
+                      {t(STATUS_LABEL[r.status])}
                     </span>
                     {!uploading && (
                       <button
                         type="button"
                         onClick={() => removeAt(i)}
                         className="rounded border p-1 hover:bg-muted"
-                        aria-label={`Retirer ${r.file.name}`}
+                        aria-label={t("projects.importPanel.remove", { name: r.file.name })}
                       >
                         <X className="h-3 w-3" aria-hidden />
                       </button>
@@ -271,7 +268,7 @@ export function NmfImportPanel({
                 </div>
                 {r.error_msg && (
                   <p className="mt-2 text-[11px] text-destructive">
-                    <span className="font-semibold">Erreur :</span>{" "}
+                    <span className="font-semibold">{t("projects.importPanel.errorLabel")}</span>{" "}
                     <span className="font-mono">{r.error_msg}</span>
                   </p>
                 )}
@@ -283,8 +280,7 @@ export function NmfImportPanel({
 
       {rows.length === 0 && (
         <p className="mt-3 text-xs text-muted-foreground">
-          Aucun fichier sélectionné. Choisissez un ou plusieurs <code>.nmf</code> pour alimenter le
-          projet. La taille cumulée n'est pas plafonnée côté UI — le backend arbitre.
+          <Trans i18nKey="projects.importPanel.empty" components={{ code: <code /> }} />
         </p>
       )}
 
@@ -292,8 +288,11 @@ export function NmfImportPanel({
         <div className="mt-4 flex items-center gap-2 rounded-md border border-sev-good/40 bg-sev-good/10 p-3 text-xs text-sev-good">
           <CheckCircle2 className="h-4 w-4" aria-hidden />
           <span>
-            Import terminé — {nd(nmf.report.files_done)} fichier(s) ok, {nd(nmf.report.files_error)}{" "}
-            en échec, {nd(nmf.report.n_captures)} capture(s) décodée(s).
+            {t("projects.importPanel.success", {
+              done: nd(nmf.report.files_done),
+              failed: nd(nmf.report.files_error),
+              captures: nd(nmf.report.n_captures),
+            })}
           </span>
         </div>
       )}

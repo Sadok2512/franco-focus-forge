@@ -1,18 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ProjectPage } from "@/features/projects/ProjectPage";
+import i18n from "@/lib/i18n";
+import { APP_NAME } from "@/lib/version";
 
 export const Route = createFileRoute("/_app/projects/$projectId")({
   head: () => ({
     meta: [
-      { title: "Projet — Vega Studio" },
+      { title: i18n.t("projects.detail.metaTitle", { app: APP_NAME }) },
       {
         name: "description",
-        content: "Détail d'un projet Vega Studio : import de logs NMF et rapport d'import.",
+        content: i18n.t("projects.detail.metaDescription", { app: APP_NAME }),
       },
-      { property: "og:title", content: "Projet — Vega Studio" },
+      { property: "og:title", content: i18n.t("projects.detail.metaTitle", { app: APP_NAME }) },
       {
         property: "og:description",
-        content: "Détail d'un projet Vega Studio : import de logs NMF et rapport d'import.",
+        content: i18n.t("projects.detail.metaDescription", { app: APP_NAME }),
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

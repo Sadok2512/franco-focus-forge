@@ -22,6 +22,7 @@ import { uploadNmfFiles } from "@/lib/api/client";
 import type { NmfFileStatus, NmfImportReport, NmfPerFileProgress } from "@/lib/api/client";
 import type { NmfImportJob } from "@/lib/api/nmf-schemas";
 import { toUserMessage } from "@/lib/api/http";
+import i18n from "@/lib/i18n";
 
 export type NmfFileRow = {
   file: File;
@@ -125,7 +126,7 @@ export function useNmfUpload(projectId: string): UseNmfUploadResult {
       // Même traitement d'erreur que NmfImportPanel (P1-3) : la classe
       // est devinée par `toUserMessage`, pas par le composant.
       const userMsg = accepted
-        ? `Le suivi de l’import a échoué : ${toUserMessage(e)} Consultez son état dans la liste des projets.`
+        ? i18n.t("projects.importPanel.trackingFailed", { error: toUserMessage(e) })
         : toUserMessage(e);
       setGlobalError(userMsg);
       setRows((prev) =>

@@ -329,23 +329,25 @@ export function ProjectRowDetails({ project, open }: { project: Project; open: b
       <div className="grid gap-3 sm:grid-cols-3" data-testid="project-detail-kpis">
         <div className="flex h-[72px] flex-col justify-center rounded-md border bg-background px-3">
           <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-            Captures ingérées
+            {t("projects.rowDetails.capturesIngested")}
           </p>
           <p className="mt-0.5 text-[22px] font-semibold leading-tight tabular-nums">{nd(project.n_captures_ingest ?? null)}</p>
         </div>
         <div className="flex h-[72px] flex-col justify-center rounded-md border bg-background px-3">
-          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Événements</p>
+          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+            {t("projects.common.events")}
+          </p>
           <p className="mt-0.5 text-[22px] font-semibold leading-tight tabular-nums">{nd(project.n_events_ingest ?? null)}</p>
         </div>
         <div className="flex h-[72px] flex-col justify-center rounded-md border bg-background px-3">
           <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-            Couverture GPS
+            {t("projects.common.gpsCoverage")}
           </p>
           <p className="mt-0.5 text-[22px] font-semibold leading-tight tabular-nums">{ndPct(project.gps_coverage_pct ?? null)}</p>
           <p className="text-[10px] italic text-muted-foreground">
             {project.gps_coverage_pct == null
-              ? "indoor pur ou GPS absent — jamais 0 %"
-              : "fix GPS valide / captures"}
+              ? t("projects.rowDetails.gpsNull")
+              : t("projects.rowDetails.gpsRatio")}
           </p>
         </div>
       </div>
@@ -356,7 +358,7 @@ export function ProjectRowDetails({ project, open }: { project: Project; open: b
           le MÊME que celui de la liste projets (zéro duplication). */}
       <div>
         <p className="mb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
-          Technologies
+          {t("projects.columns.technologies")}
         </p>
         {technosFromProject.length === 0 ? (
           <span className="text-xs text-muted-foreground">N/D</span>
@@ -376,14 +378,20 @@ export function ProjectRowDetails({ project, open }: { project: Project; open: b
           la clé est un PLMN brut (non reconnu), la chip retombe sur un
           neutre slate — règle « jamais inventer un libellé ». */}
       <div>
-        <p className="mb-1 text-[11px] uppercase tracking-wide text-muted-foreground">Opérateurs</p>
+        <p className="mb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+          {t("projects.columns.operators")}
+        </p>
         {operatorsFromProject.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             N/D{" "}
             <span className="italic">
-              (aucun PLMN exposé dans ces fichiers
+              ({t("projects.rowDetails.noPlmn")}
               {decoderLabels.length > 0 ? (
-                <> — décodeur <span className="font-mono">{decoderLabels.join(", ")}</span></>
+                <>
+                  {" "}
+                  — {t("projects.rowDetails.decoderLabel")}{" "}
+                  <span className="font-mono">{decoderLabels.join(", ")}</span>
+                </>
               ) : null}
               )
             </span>
@@ -405,17 +413,17 @@ export function ProjectRowDetails({ project, open }: { project: Project; open: b
       {/* Fichiers importés — lazy fetch de /projects/{id}/import. */}
       <div>
         <p className="mb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
-          Fichiers importés
+          {t("projects.rowDetails.importedFiles")}
         </p>
         {q.isPending ? (
-          <p className="text-xs text-muted-foreground">Chargement du détail d&apos;import…</p>
+          <p className="text-xs text-muted-foreground">{t("projects.rowDetails.loadingImport")}</p>
         ) : q.isError ? (
           <p role="alert" className="text-xs text-destructive">
             {toUserMessage(q.error)}
           </p>
         ) : !q.data || q.data.by_file.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            Aucun fichier d&apos;ingestion n&apos;est référencé pour ce projet.
+            {t("projects.rowDetails.noFiles")}
           </p>
         ) : (
           <TooltipProvider delayDuration={150}>
@@ -430,12 +438,12 @@ export function ProjectRowDetails({ project, open }: { project: Project; open: b
                   <thead className="bg-muted/70 text-left text-[11.5px] font-semibold text-muted-foreground">
                     <tr>
                       {[
-                        ["filename", "Fichier"],
-                        ["status", "Statut"],
-                        ["n_captures", "Captures"],
-                        ["n_events", "Événements"],
-                        ["n_gps", "GPS"],
-                        ["decoder_version", "Décodeur"],
+                        ["filename", t("projects.common.file")],
+                        ["status", t("projects.columns.status")],
+                        ["n_captures", t("projects.columns.captures")],
+                        ["n_events", t("projects.common.events")],
+                        ["n_gps", t("projects.common.gps")],
+                        ["decoder_version", t("projects.common.decoder")],
                       ].map(([column, label]) => (
                         <th key={column} className="px-3 py-2">
                           <SortButton
@@ -460,7 +468,7 @@ export function ProjectRowDetails({ project, open }: { project: Project; open: b
                       <th className="px-3 py-2">
                         <SortButton
                           column="error_msg"
-                          label="Erreur"
+                          label={t("projects.common.error")}
                           activeColumn={sortColumn}
                           direction={sortDirection}
                           onSort={handleSort}

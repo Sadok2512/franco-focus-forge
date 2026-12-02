@@ -13,6 +13,7 @@
 // d'inventer.
 import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
+import i18n from "@/lib/i18n";
 import type { Operator } from "@/lib/api/schemas";
 import { isKnownOperator, isKnownTech, isKnownService, uncatalogedTooltip } from "@/lib/api/schemas";
 
@@ -30,16 +31,17 @@ export const ndPct = (v: number | null | undefined): string =>
 
 export const fmtBytes = (n: number): string => {
   if (!Number.isFinite(n)) return "N/D";
-  if (n < 1024) return `${n} o`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} Kio`;
-  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} Mio`;
-  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} Gio`;
+  if (n < 1024) return i18n.t("projects.units.b", { n });
+  if (n < 1024 * 1024) return i18n.t("projects.units.kib", { n: (n / 1024).toFixed(1) });
+  if (n < 1024 * 1024 * 1024)
+    return i18n.t("projects.units.mib", { n: (n / (1024 * 1024)).toFixed(1) });
+  return i18n.t("projects.units.gib", { n: (n / (1024 * 1024 * 1024)).toFixed(2) });
 };
 
 export const errMsg = (e: unknown): string =>
   e && typeof e === "object" && "message" in e
     ? String((e as { message: unknown }).message)
-    : "Erreur inconnue";
+    : i18n.t("projects.errors.unknown");
 
 /** 1.5.1 — rendu « clés jointes par · » d'un dict `{string: count}` reçu
  *  du back (opérateurs PLMN ou technos). Les clés sont triées par count

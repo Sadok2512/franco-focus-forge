@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, FolderOpen, Upload } from "lucide-react";
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { getProject } from "@/lib/api/client";
 import type { NmfImportReport } from "@/lib/api/nmf-schemas";
 import { ErrorState, LoadingSkeleton } from "@/components/bc4/States";
@@ -19,6 +20,7 @@ const NMF_INPUT_ID = "nmf-files";
 const NMF_SECTION_ID = "nmf-import-section";
 
 export function ProjectPage({ projectId }: { projectId: string }) {
+  const { t } = useTranslation();
   const [report, setReport] = useState<NmfImportReport | null>(null);
   const q = useQuery({
     queryKey: ["project", projectId],
@@ -49,13 +51,13 @@ export function ProjectPage({ projectId }: { projectId: string }) {
             search={(s) => s}
             className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
           >
-            <ArrowLeft className="h-3 w-3" aria-hidden /> Retour aux projets
+            <ArrowLeft className="h-3 w-3" aria-hidden /> {t("projects.detail.back")}
           </Link>
           <h1 className="mt-1 text-xl font-semibold">
-            {q.isPending ? "Chargement du projet…" : (q.data?.name ?? "Projet")}
+            {q.isPending ? t("projects.detail.loading") : (q.data?.name ?? t("projects.detail.fallbackTitle"))}
           </h1>
           <p className="text-xs text-muted-foreground">
-            Identifiant&nbsp;: <code className="font-mono">{projectId}</code>
+            {t("projects.detail.identifier")} <code className="font-mono">{projectId}</code>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -64,9 +66,9 @@ export function ProjectPage({ projectId }: { projectId: string }) {
             onClick={openPicker}
             disabled={q.isPending || q.isError}
             className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:pointer-events-none disabled:opacity-50"
-            aria-label="Ajouter des logs NMF au projet"
+            aria-label={t("projects.detail.addAria")}
           >
-            <Upload className="h-3.5 w-3.5" aria-hidden /> Ajouter des logs
+            <Upload className="h-3.5 w-3.5" aria-hidden /> {t("projects.upload.add")}
           </button>
           <Link
             to="/kpi"
@@ -86,7 +88,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
             })}
             className="inline-flex h-9 items-center gap-1.5 rounded-md border border-primary px-3 text-xs font-semibold text-primary hover:bg-accent"
           >
-            <FolderOpen className="h-3.5 w-3.5" aria-hidden /> Ouvrir KPI Analytics
+            <FolderOpen className="h-3.5 w-3.5" aria-hidden /> {t("projects.detail.openKpi")}
           </Link>
         </div>
       </div>
@@ -95,40 +97,40 @@ export function ProjectPage({ projectId }: { projectId: string }) {
       {q.isPending ? (
         <LoadingSkeleton className="h-24" />
       ) : q.isError ? (
-        <ErrorState message="Impossible de charger ce projet." onRetry={() => q.refetch()} />
+        <ErrorState message={t("projects.detail.loadError")} onRetry={() => q.refetch()} />
       ) : q.data ? (
         <Card>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs md:grid-cols-4">
             <div>
-              <dt className="text-muted-foreground">Périmètre</dt>
+              <dt className="text-muted-foreground">{t("projects.columns.scope")}</dt>
               <dd className="font-medium">{q.data.geography}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Statut</dt>
+              <dt className="text-muted-foreground">{t("projects.columns.status")}</dt>
               <dd className="font-medium">{q.data.status}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Captures</dt>
+              <dt className="text-muted-foreground">{t("projects.columns.captures")}</dt>
               <dd className="font-mono">{q.data.captures.toLocaleString("fr-FR")}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Importé le</dt>
+              <dt className="text-muted-foreground">{t("projects.detail.importedAt")}</dt>
               <dd className="font-mono">{q.data.importedAt}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Décodage</dt>
+              <dt className="text-muted-foreground">{t("projects.detail.decoding")}</dt>
               <dd className="font-medium">
-                {q.data.parse_decode_level === "deep" ? "Deep" : "Light"}
+                {t(`projects.decodeLevel.${q.data.parse_decode_level}`)}
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Binning</dt>
+              <dt className="text-muted-foreground">{t("projects.detail.binning")}</dt>
               <dd className="font-medium">
-                {q.data.parse_binning_mode === "temporal" ? "Temps" : "Distance"}
+                {t(`projects.binningMode.${q.data.parse_binning_mode}`)}
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Résolution</dt>
+              <dt className="text-muted-foreground">{t("projects.detail.resolution")}</dt>
               <dd className="font-mono">
                 {q.data.parse_binning_mode === "temporal"
                   ? q.data.parse_temporal_resolution
@@ -141,8 +143,8 @@ export function ProjectPage({ projectId }: { projectId: string }) {
 
       <div id={NMF_SECTION_ID}>
         <Section
-          title="Importer des logs NMF"
-          description="Sélectionnez un ou plusieurs fichiers .nmf. Chaque fichier est envoyé puis décodé — la progression est individuelle, les erreurs sont affichées par fichier et ne sont pas regroupées silencieusement."
+          title={t("projects.detail.importTitle")}
+          description={t("projects.detail.importDescription")}
         >
           <NmfImportPanel projectId={projectId} onReport={setReport} />
         </Section>
@@ -150,8 +152,8 @@ export function ProjectPage({ projectId }: { projectId: string }) {
 
       {report && (
         <Section
-          title="Rapport du dernier import NMF"
-          description="Totaux agrégés + détail par fichier. `null` est affiché « N/D », jamais 0 — notamment pour la couverture GPS inconnue."
+          title={t("projects.detail.reportTitle")}
+          description={t("projects.detail.reportDescription")}
         >
           <NmfImportReportView report={report} />
         </Section>

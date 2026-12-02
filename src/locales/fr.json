@@ -318,6 +318,135 @@
       "sending": "Envoi {{percent}}%",
       "requestFailed": "Requête d’import échouée",
       "noLogInZip": "Aucun .nmf / .veg trouvé dans {{name}}"
+    },
+    "common": {
+      "cancel": "Annuler",
+      "loading": "Chargement…",
+      "error": "Erreur",
+      "file": "Fichier",
+      "events": "Événements",
+      "gps": "GPS",
+      "decoder": "Décodeur",
+      "gpsCoverage": "Couverture GPS"
+    },
+    "units": {
+      "b": "{{n}} o",
+      "kib": "{{n}} Kio",
+      "mib": "{{n}} Mio",
+      "gib": "{{n}} Gio"
+    },
+    "errors": {
+      "unknown": "Erreur inconnue"
+    },
+    "create": {
+      "ariaLabel": "Créer un projet",
+      "hint": "Donnez un nom au projet. Il sera créé vide ; vous importerez ensuite des logs NMF pour le peupler.",
+      "namePlaceholder": "Ex. Benchmark IDF T4 2026",
+      "error": "Création impossible : {{message}}",
+      "creating": "Création…",
+      "submit": "Créer le projet"
+    },
+    "delete": {
+      "title": "Supprimer ce projet ?",
+      "body": "Le projet <name>{{name}}</name> et toutes ses données associées (fichiers NMF ingérés, événements, points de mesure, observations RRC) seront <strong>supprimés définitivement</strong>.",
+      "irreversible": "Cette action est irréversible.",
+      "deleting": "Suppression…"
+    },
+    "share": {
+      "title": "Partager « {{name}} »",
+      "emailLabel": "Adresse e-mail exacte",
+      "add": "Ajouter",
+      "remove": "Retirer {{email}}",
+      "empty": "Aucun partage nominatif."
+    },
+    "detail": {
+      "metaTitle": "Projet — {{app}}",
+      "metaDescription": "Détail d'un projet {{app}} : import de logs NMF et rapport d'import.",
+      "back": "Retour aux projets",
+      "loading": "Chargement du projet…",
+      "fallbackTitle": "Projet",
+      "identifier": "Identifiant :",
+      "addAria": "Ajouter des logs NMF au projet",
+      "openKpi": "Ouvrir KPI Analytics",
+      "loadError": "Impossible de charger ce projet.",
+      "importedAt": "Importé le",
+      "decoding": "Décodage",
+      "binning": "Binning",
+      "resolution": "Résolution",
+      "importTitle": "Importer des logs NMF",
+      "importDescription": "Sélectionnez un ou plusieurs fichiers .nmf. Chaque fichier est envoyé puis décodé — la progression est individuelle, les erreurs sont affichées par fichier et ne sont pas regroupées silencieusement.",
+      "reportTitle": "Rapport du dernier import NMF",
+      "reportDescription": "Totaux agrégés + détail par fichier. `null` est affiché « N/D », jamais 0 — notamment pour la couverture GPS inconnue."
+    },
+    "decode": {
+      "capture": "Capture",
+      "project": "Projet",
+      "unavailable": "N/D — décodage non disponible",
+      "levelCaptures_one": "{{count}} capture",
+      "levelCaptures_other": "{{count}} captures",
+      "undecoded_one": "{{count}} non décodée",
+      "undecoded_other": "{{count}} non décodées",
+      "deep": "Analyse approfondie",
+      "estimate": "Estimation : {{minutes}} min",
+      "status": {
+        "queued": "En attente",
+        "running": "Analyse en cours",
+        "done": "Analyse terminée",
+        "error": "Analyse interrompue"
+      },
+      "progress": "{{done}} / {{total}} captures · {{percent}} %",
+      "progressAria": "Progression du décodage",
+      "remaining": "Temps restant estimé : {{minutes}} min · {{count}} captures restantes",
+      "lastError": "Dernière analyse interrompue : {{error}}. Relance disponible."
+    },
+    "importPanel": {
+      "status": {
+        "pending": "En attente",
+        "decoding": "Décodage…",
+        "done": "OK",
+        "error": "Échec"
+      },
+      "filesLabel": "Fichiers NMF",
+      "chooseFolder": "Choisir un dossier",
+      "help": "Multi-sélection acceptée. ZIP ouverts côté client (seuls les .nmf sont extraits). Dossier → tous les .nmf du dossier et sous-dossiers. XHR streaming + progression par fichier ci-dessous.",
+      "clear": "Vider la liste",
+      "importing": "Import en cours…",
+      "import": "Importer",
+      "importCount": "Importer ({{count}})",
+      "total": "Total à envoyer : {{size}}",
+      "globalError": "Échec de l'import : {{error}}. Les erreurs par fichier (le cas échéant) restent affichées ci-dessous.",
+      "remove": "Retirer {{name}}",
+      "errorLabel": "Erreur :",
+      "empty": "Aucun fichier sélectionné. Choisissez un ou plusieurs <code>.nmf</code> pour alimenter le projet. La taille cumulée n'est pas plafonnée côté UI — le backend arbitre.",
+      "success": "Import terminé — {{done}} fichier(s) ok, {{failed}} en échec, {{captures}} capture(s) décodée(s).",
+      "trackingFailed": "Le suivi de l’import a échoué : {{error}} Consultez son état dans la liste des projets."
+    },
+    "report": {
+      "filesReceived": "Fichiers reçus",
+      "okFailed": "{{ok}} ok · {{failed}} en échec",
+      "capturesDecoded": "Captures décodées",
+      "capturesHint": "messages radio exploitables",
+      "eventsHint": "RRC / NAS / handovers",
+      "gpsHint": "Captures avec fix GPS valide ·",
+      "gpsNull": "indoor pur ou GPS absent — non confondu avec 0 %",
+      "gpsRatio": "ratio capté sur l'ensemble des captures",
+      "failedFiles": "Fichiers en échec ({{count}}) — message brut du décodeur",
+      "noCause": "cause non précisée",
+      "operatorsSeen": "Opérateurs vus",
+      "noOperators": "Aucun opérateur détecté.",
+      "technosSeen": "Technologies vues",
+      "noTechnos": "Aucune techno détectée.",
+      "perFile": "Détail par fichier"
+    },
+    "rowDetails": {
+      "capturesIngested": "Captures ingérées",
+      "gpsNull": "indoor pur ou GPS absent — jamais 0 %",
+      "gpsRatio": "fix GPS valide / captures",
+      "noPlmn": "aucun PLMN exposé dans ces fichiers",
+      "decoderLabel": "décodeur",
+      "importedFiles": "Fichiers importés",
+      "loadingImport": "Chargement du détail d'import…",
+      "noFiles": "Aucun fichier d'ingestion n'est référencé pour ce projet."
     }
   },
   "dataGrid": {

@@ -318,6 +318,135 @@
       "sending": "Uploading {{percent}}%",
       "requestFailed": "Import request failed",
       "noLogInZip": "No .nmf / .veg found in {{name}}"
+    },
+    "common": {
+      "cancel": "Cancel",
+      "loading": "Loading…",
+      "error": "Error",
+      "file": "File",
+      "events": "Events",
+      "gps": "GPS",
+      "decoder": "Decoder",
+      "gpsCoverage": "GPS coverage"
+    },
+    "units": {
+      "b": "{{n}} B",
+      "kib": "{{n}} KiB",
+      "mib": "{{n}} MiB",
+      "gib": "{{n}} GiB"
+    },
+    "errors": {
+      "unknown": "Unknown error"
+    },
+    "create": {
+      "ariaLabel": "Create a project",
+      "hint": "Name the project. It will be created empty; you will then import NMF logs to populate it.",
+      "namePlaceholder": "E.g. Benchmark IDF Q4 2026",
+      "error": "Creation failed: {{message}}",
+      "creating": "Creating…",
+      "submit": "Create project"
+    },
+    "delete": {
+      "title": "Delete this project?",
+      "body": "The project <name>{{name}}</name> and all its associated data (ingested NMF files, events, measurement points, RRC observations) will be <strong>permanently deleted</strong>.",
+      "irreversible": "This action cannot be undone.",
+      "deleting": "Deleting…"
+    },
+    "share": {
+      "title": "Share “{{name}}”",
+      "emailLabel": "Exact email address",
+      "add": "Add",
+      "remove": "Remove {{email}}",
+      "empty": "No individual shares."
+    },
+    "detail": {
+      "metaTitle": "Project — {{app}}",
+      "metaDescription": "{{app}} project details: NMF log import and import report.",
+      "back": "Back to projects",
+      "loading": "Loading project…",
+      "fallbackTitle": "Project",
+      "identifier": "ID:",
+      "addAria": "Add NMF logs to the project",
+      "openKpi": "Open KPI Analytics",
+      "loadError": "Unable to load this project.",
+      "importedAt": "Imported on",
+      "decoding": "Decoding",
+      "binning": "Binning",
+      "resolution": "Resolution",
+      "importTitle": "Import NMF logs",
+      "importDescription": "Select one or more .nmf files. Each file is uploaded then decoded — progress is per file, and errors are shown per file and never silently grouped.",
+      "reportTitle": "Latest NMF import report",
+      "reportDescription": "Aggregated totals + per-file details. `null` is shown as “N/D”, never 0 — notably for unknown GPS coverage."
+    },
+    "decode": {
+      "capture": "Capture",
+      "project": "Project",
+      "unavailable": "N/D — decoding unavailable",
+      "levelCaptures_one": "{{count}} capture",
+      "levelCaptures_other": "{{count}} captures",
+      "undecoded_one": "{{count}} undecoded",
+      "undecoded_other": "{{count}} undecoded",
+      "deep": "Deep analysis",
+      "estimate": "Estimate: {{minutes}} min",
+      "status": {
+        "queued": "Queued",
+        "running": "Analysis in progress",
+        "done": "Analysis complete",
+        "error": "Analysis interrupted"
+      },
+      "progress": "{{done}} / {{total}} captures · {{percent}} %",
+      "progressAria": "Decoding progress",
+      "remaining": "Estimated time remaining: {{minutes}} min · {{count}} captures remaining",
+      "lastError": "Last analysis interrupted: {{error}}. Retry available."
+    },
+    "importPanel": {
+      "status": {
+        "pending": "Pending",
+        "decoding": "Decoding…",
+        "done": "OK",
+        "error": "Failed"
+      },
+      "filesLabel": "NMF files",
+      "chooseFolder": "Choose a folder",
+      "help": "Multiple selection accepted. ZIP files are opened in the browser (only .nmf files are extracted). Folder → every .nmf in the folder and its subfolders. XHR streaming + per-file progress below.",
+      "clear": "Clear list",
+      "importing": "Importing…",
+      "import": "Import",
+      "importCount": "Import ({{count}})",
+      "total": "Total to upload: {{size}}",
+      "globalError": "Import failed: {{error}}. Per-file errors (if any) remain shown below.",
+      "remove": "Remove {{name}}",
+      "errorLabel": "Error:",
+      "empty": "No file selected. Choose one or more <code>.nmf</code> files to populate the project. The total size is not capped in the UI — the backend decides.",
+      "success": "Import complete — {{done}} file(s) ok, {{failed}} failed, {{captures}} capture(s) decoded.",
+      "trackingFailed": "Import tracking failed: {{error}} Check its status in the projects list."
+    },
+    "report": {
+      "filesReceived": "Files received",
+      "okFailed": "{{ok}} ok · {{failed}} failed",
+      "capturesDecoded": "Decoded captures",
+      "capturesHint": "usable radio messages",
+      "eventsHint": "RRC / NAS / handovers",
+      "gpsHint": "Captures with a valid GPS fix ·",
+      "gpsNull": "pure indoor or no GPS — not confused with 0 %",
+      "gpsRatio": "ratio over all captures",
+      "failedFiles": "Failed files ({{count}}) — raw decoder message",
+      "noCause": "cause not specified",
+      "operatorsSeen": "Operators seen",
+      "noOperators": "No operator detected.",
+      "technosSeen": "Technologies seen",
+      "noTechnos": "No technology detected.",
+      "perFile": "Per-file details"
+    },
+    "rowDetails": {
+      "capturesIngested": "Ingested captures",
+      "gpsNull": "pure indoor or no GPS — never 0 %",
+      "gpsRatio": "valid GPS fix / captures",
+      "noPlmn": "no PLMN exposed in these files",
+      "decoderLabel": "decoder",
+      "importedFiles": "Imported files",
+      "loadingImport": "Loading import details…",
+      "noFiles": "No ingestion file is referenced for this project."
     }
   },
   "dataGrid": {

@@ -21,6 +21,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toUserMessage } from "@/lib/api/http";
+import { Trans, useTranslation } from "react-i18next";
 
 export function DeleteProjectDialog({
   open,
@@ -35,6 +36,7 @@ export function DeleteProjectDialog({
   onConfirm: () => Promise<void>;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [errMsg, setErrMsg] = useState<string | null>(null);
 
@@ -70,17 +72,21 @@ export function DeleteProjectDialog({
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-destructive" aria-hidden />
-            Supprimer ce projet ?
+            {t("projects.delete.title")}
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-2 text-sm text-muted-foreground">
               <p>
-                Le projet <span className="font-semibold text-foreground">{projectName}</span> et
-                toutes ses données associées (fichiers NMF ingérés, événements, points de mesure,
-                observations RRC) seront{" "}
-                <span className="font-semibold text-destructive">supprimés définitivement</span>.
+                <Trans
+                  i18nKey="projects.delete.body"
+                  values={{ name: projectName }}
+                  components={{
+                    name: <span className="font-semibold text-foreground" />,
+                    strong: <span className="font-semibold text-destructive" />,
+                  }}
+                />
               </p>
-              <p>Cette action est irréversible.</p>
+              <p>{t("projects.delete.irreversible")}</p>
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -93,13 +99,13 @@ export function DeleteProjectDialog({
           </div>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>Annuler</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>{t("projects.common.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={handleConfirm}
             disabled={busy}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive"
           >
-            {busy ? "Suppression…" : "Supprimer le projet"}
+            {busy ? t("projects.delete.deleting") : t("projects.actions.delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
