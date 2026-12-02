@@ -605,18 +605,7 @@ export function KpiMapOSM({
           </span>
         </div>
       )}
-      {/* Bouton plein écran ⤢ en haut à droite (le rail du mode workspace en a un). */}
-      {!workspace && (
-        <Button
-          variant="outline" size="icon"
-          onClick={() => void mapFullscreen.advance()}
-          aria-label={translate(mapFullscreen.level === 2 ? "mapWorkspace.exitFullscreen" : full ? "mapWorkspace.totalFullscreen" : "mapWorkspace.frameFullscreen")}
-          className="absolute right-[50px] top-2 z-10 h-7 w-7 bg-card/95"
-        >
-          {mapFullscreen.level === 2 ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-        </Button>
-      )}
-      {!workspace && full && <Button variant="outline" size="icon" className="absolute right-[82px] top-2 z-10 h-7 w-7 bg-card/95" aria-label={translate("mapWorkspace.restoreMap")} title={translate("mapWorkspace.restoreMap")} onClick={() => void mapFullscreen.restore()}><Minimize2 className="h-3.5 w-3.5" /></Button>}
+      {/* 1.162.1 — no full-screen button on maps (owner decision). */}
       {/* Légende opérateur en bas à gauche — couleurs de marque BC4. */}
       {showOperatorLegend && !workspace && (
         <div className="absolute bottom-2 left-2 z-10 rounded border border-[#E2E8F0] bg-card/95 px-2 py-1 text-[10px] shadow-sm">

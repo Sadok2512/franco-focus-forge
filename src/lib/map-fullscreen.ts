@@ -74,13 +74,9 @@ export function useMapFullscreen(initialExpanded = false) {
   const native = useElementFullscreen<HTMLDivElement>();
   const [expanded, setExpanded] = useState(initialExpanded);
   const level = native.active ? 2 : expanded ? 1 : 0;
-  const advance = useCallback(async () => {
-    if (!expanded) {
-      setExpanded(true);
-      return true;
-    }
-    return native.toggle();
-  }, [expanded, native.toggle]);
+  // 1.162.1 — owner decision: no browser full screen for maps, ever.
+  // The map stays inside the app layout; advancing is a no-op.
+  const advance = useCallback(async () => false, []);
   const restore = useCallback(async () => {
     if (native.active) await native.toggle();
     setExpanded(false);

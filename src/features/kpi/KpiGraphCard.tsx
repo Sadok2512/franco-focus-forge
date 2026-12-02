@@ -538,9 +538,6 @@ export function KpiGraphCard({
                   >
                     <Info size={14} /> {translate("panel.info")}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setFull(true)}>
-                    <Maximize2 size={14} /> {translate("panel.fullscreen")}
-                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuLabel>{translate("kpi.a9b06cf1234b")}</DropdownMenuLabel>
                   <VisualizationItems

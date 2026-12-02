@@ -1543,9 +1543,6 @@ export function MetricGraphCard({
               </DropdownMenuItem>
             )}
             {view === "graph" && <DropdownMenuSeparator />}
-            <DropdownMenuItem onSelect={() => void cardRef.current?.requestFullscreen?.()}>
-              <Maximize2 size={14} /> {translate("panel.fullscreen")}
-            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <SharePanelMenuItem projectId={projectId} testId="metric-share-graph" />
             <DropdownMenuSeparator />

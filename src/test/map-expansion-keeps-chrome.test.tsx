@@ -120,23 +120,16 @@ function renderInPanel() {
   return view;
 }
 
-describe("map expansion keeps the app chrome", () => {
-  it("expands inside the content panel, leaving the sidebar area free", async () => {
+describe("map has no full-screen control (1.162.1, owner decision)", () => {
+  it("renders no expand / full-screen button and never leaves the panel", async () => {
     const { container } = renderInPanel();
-    const button = await screen.findByRole("button", {
-      name: /expand map within the app|agrandir la carte dans l/i,
-    });
-    fireEvent.click(button);
-    const map = await waitFor(() => {
-      const el = container.querySelector<HTMLElement>("[data-map-level='1']");
-      if (!el) throw new Error("map not expanded");
-      return el;
-    });
-    // The sidebar occupies 0→300px: the expanded map must start at its edge.
-    expect(map.style.left).toBe("300px");
-    expect(map.style.top).toBe("56px");
-    expect(map.style.right).toBe("0px");
-    expect(map.style.bottom).toBe("0px");
+    await waitFor(() => expect(container.querySelector(".maplibregl-map, [data-map-level]")).not.toBeNull());
+    expect(
+      screen.queryByRole("button", {
+        name: /expand map within the app|agrandir la carte dans l|full ?screen|plein écran/i,
+      }),
+    ).toBeNull();
+    expect(container.querySelector("[data-map-level='1'], [data-map-level='2']")).toBeNull();
     expect(document.fullscreenElement ?? null).toBeNull();
   });
 });

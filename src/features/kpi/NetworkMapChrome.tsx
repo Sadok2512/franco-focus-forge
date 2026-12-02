@@ -692,32 +692,7 @@ export function NetworkMapChrome(props: NetworkMapChromeProps) {
             <ExternalLink className="h-4 w-4" />
           </Button>
         )}
-        <Button
-          variant="ghost"
-          size="icon"
-          className={railBtn(props.fullscreen)}
-          aria-label={fullscreenLabel}
-          title={fullscreenLabel}
-          onClick={props.onToggleFullscreen}
-        >
-          {props.fullscreenLevel === 2 ? (
-            <Minimize2 className="h-4 w-4" />
-          ) : (
-            <Maximize2 className="h-4 w-4" />
-          )}
-        </Button>
-        {props.fullscreen && props.onRestore && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className={railBtn()}
-            aria-label={t("mapWorkspace.restoreMap")}
-            title={t("mapWorkspace.restoreMap")}
-            onClick={props.onRestore}
-          >
-            <Minimize2 className="h-4 w-4" />
-          </Button>
-        )}
+        {/* 1.162.1 — no full-screen / restore button on maps (owner decision). */}
         <button
           type="button"
           className={railBtn(settingsOpen)}
