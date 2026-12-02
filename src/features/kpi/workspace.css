@@ -5202,6 +5202,12 @@ button.kpi-row-flag.is-marked {
   inset: 0;
   z-index: 40;
   width: auto;
+  /* 1.162.5 — the table shell is `fit-content` + `justify-self: start`;
+     on an absolutely positioned box that shrinks it to its content (BC1:
+     738 px of a 1428 px work area). Stretch it to the whole frame. */
+  justify-self: stretch;
+  align-self: stretch;
+  max-width: none;
   height: auto !important;
   animation: none;
   transform: none;
@@ -5237,6 +5243,7 @@ button.kpi-row-flag.is-marked {
   display: flex;
   flex-direction: column;
   height: 100%;
+  width: 100%;
 }
 .kpi-data-table.is-frame-max .kpi-table-scroll {
   flex: 1 1 auto;

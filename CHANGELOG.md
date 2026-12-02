@@ -1,3 +1,11 @@
+## 1.162.5 (patch) — BC4 2026-12-02 — Tableau agrandi : toute la largeur de la zone de travail
+
+- Recette BC1 (1.162.4) : le tableau agrandi prenait toute la hauteur mais
+  738,8 px de largeur sur 1428,4 px. Cause : la coque du tableau est
+  `width: fit-content` + `justify-self: start` ; sur une boîte en position
+  absolue, cet alignement la réduit à son contenu. L'état agrandi force
+  `justify-self/align-self: stretch`, `max-width: none` et largeur 100 %.
+
 ## 1.162.4 (patch) — BC4 2026-12-02 — Menu ⋮ des graphes Metrics réorganisé, Marqueurs dans le menu
 
 - Le bouton « Markers » de l'en-tête des graphes disparaît : les marqueurs
