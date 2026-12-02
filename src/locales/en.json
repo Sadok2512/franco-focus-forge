@@ -130,7 +130,9 @@
     "max": "Max",
     "unit": "Unit",
     "axisColor": "Axis Color",
-    "resetAxis": "Reset Axis"
+    "resetAxis": "Reset Axis",
+    "area": "Area",
+    "step": "Step"
   },
   "passwordChange": {
     "title": "Change my password",
@@ -1543,7 +1545,9 @@
     "export_csv": "Export CSV",
     "fullscreen": "Fullscreen",
     "info": "Information",
-    "analysis": "Analysis"
+    "analysis": "Analysis",
+    "plot_area": "Area",
+    "plot_step": "Step"
   },
   "superstream": {
     "createTitle": "Create Superstream",
@@ -2246,5 +2250,26 @@
     "collapseAll": "Collapse all",
     "noMatch": "No matching path or value.",
     "redacted": "REDACTED"
+  },
+  "graphOptions": {
+    "yAxis": "Y axis",
+    "y_auto": "Auto",
+    "y_range": "Min–Max",
+    "y_log": "Log scale",
+    "min": "Min",
+    "max": "Max",
+    "grid": "Grid",
+    "legend": "Legend",
+    "logRefused": "Log scale N/D: the visible data holds values ≤ 0, so the axis stays linear.",
+    "smoothing": "Smoothing (moving average)",
+    "smoothingOff": "Off",
+    "smoothingWindow_one": "{{count}} point",
+    "smoothingWindow_other": "{{count}} points",
+    "smoothingName": "{{name}} · moving avg. {{count}}",
+    "export": "Export",
+    "exportPng": "PNG image",
+    "exportCsv": "CSV (plotted points)",
+    "exportUnavailable": "Export unavailable: the time plot is not shown.",
+    "exportPngFailed": "PNG export failed."
   }
 }

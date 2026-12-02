@@ -1,10 +1,10 @@
 // Style d'un graphe de métrique : type de tracé + couleur. Mémorisé par onglet
 // de workspace, exactement comme les visualisations (metric-views).
-export type MetricPlot = "line" | "bar" | "point";
+export type MetricPlot = "line" | "bar" | "point" | "area" | "step";
 export type MetricStyle = { plot: MetricPlot; color: string };
 export type MetricStyles = Record<string, MetricStyle>;
 
-export const METRIC_PLOTS: MetricPlot[] = ["line", "bar", "point"];
+export const METRIC_PLOTS: MetricPlot[] = ["line", "bar", "point", "area", "step"];
 
 // Palette fixe : une couleur distincte par série, jamais un dégradé.
 export const METRIC_COLORS = [
@@ -34,10 +34,11 @@ export function readMetricStyles(tabId?: string): MetricStyles {
       if (!value || typeof value !== "object") continue;
       const style = value as Record<string, unknown>;
       if (
-        (style["plot"] === "line" || style["plot"] === "bar" || style["plot"] === "point") &&
+        typeof style["plot"] === "string" &&
+        (METRIC_PLOTS as string[]).includes(style["plot"]) &&
         typeof style["color"] === "string"
       ) {
-        styles[code] = { plot: style["plot"], color: style["color"] };
+        styles[code] = { plot: style["plot"] as MetricPlot, color: style["color"] };
       }
     }
     return styles;

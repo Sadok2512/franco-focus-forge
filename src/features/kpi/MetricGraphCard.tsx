@@ -2,7 +2,7 @@ import { formatNumber } from "@/lib/i18n";
 import { ChartSpinner } from "./ChartSpinner";
 import { useTranslation } from "react-i18next";
 import i18n from "@/lib/i18n";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { createPortal } from "react-dom";
 import { Trash2 as MarkerTrash } from "lucide-react";
 import {
@@ -24,6 +24,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import type { ECharts, EChartsOption } from "echarts";
 import {
+  Area,
   Bar,
   Brush,
   CartesianGrid,
@@ -39,8 +40,13 @@ import {
   YAxis,
 } from "recharts";
 import {
+  Activity,
+  AreaChart,
   BarChart3,
+  Download,
+  FileSpreadsheet,
   Flag,
+  ImageDown,
   ChartNoAxesCombined,
   CircleDot,
   Eye,
@@ -72,12 +78,15 @@ import {
   canAssignSeriesAxis,
   defaultAxisSettings,
   GRAPH_LINE_MARKERS,
+  GRAPH_SMOOTHING_WINDOWS,
   graphAxisDomain,
+  graphChartOptions,
   initialGraphSeriesSettings,
   readGraphSeriesSettings,
   writeGraphSeriesSettings,
   type GraphAxisSide,
   type GraphAxisSettings,
+  type GraphChartOptions,
   type GraphSeriesDisplay,
   type GraphSeriesSettings,
   type ManagedGraphSeries,
@@ -94,6 +103,8 @@ const METRIC_PLOT_ICONS: Record<MetricPlot, typeof BarChart3> = {
   line: TrendingUp,
   bar: BarChart3,
   point: CircleDot,
+  area: AreaChart,
+  step: Activity,
 };
 import { MetricCorrelationPlot } from "./MetricCorrelationPlot";
 import { WorkspacePanelMenu } from "./WorkspacePanelMenu";
@@ -237,11 +248,136 @@ export function metricSeriesPlotPoints(
 }
 
 function displayForPlot(plot: MetricPlot): GraphSeriesDisplay {
-  return plot === "bar" ? "bar" : plot === "point" ? "point" : "line";
+  return plot;
 }
 
 function plotForDisplay(display: GraphSeriesDisplay): MetricPlot {
-  return display === "bar" ? "bar" : display === "point" ? "point" : "line";
+  return display === "point-line" ? "line" : display;
+}
+
+/** Displays drawn as a continuous stroke: they break at real acquisition gaps. */
+function strokedDisplay(display: GraphSeriesDisplay): boolean {
+  return display === "line" || display === "point-line" || display === "area" || display === "step";
+}
+
+/** Trailing moving average over `window` consecutive real samples. A null
+ * (missing value or acquisition gap) restarts the window, so the average never
+ * bridges a gap; a point without `window` samples behind it stays null. The
+ * source points are not modified. */
+export function movingAveragePoints(
+  points: readonly MetricPlotPoint[],
+  window: number,
+): MetricPlotPoint[] {
+  const buffer: number[] = [];
+  return points.map((point) => {
+    if (point.value === null) {
+      buffer.length = 0;
+      return { ...point, value: null };
+    }
+    buffer.push(point.value);
+    if (buffer.length > window) buffer.shift();
+    return {
+      ...point,
+      value:
+        buffer.length === window ? buffer.reduce((sum, value) => sum + value, 0) / window : null,
+    };
+  });
+}
+
+export type PlottedCsvColumn = {
+  header: string;
+  points: readonly MetricPlotPoint[];
+};
+
+function csvField(value: string): string {
+  return /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+}
+
+/** CSV of the plotted points: one row per source sequence (canonical order),
+ * its capture-relative time, then one column per plotted series. A series
+ * without a real value at that sequence leaves the cell empty — never 0. A
+ * null never overwrites a value already read for the same sequence (gap
+ * markers reuse the previous sample's sequence). */
+export function plottedPointsCsv(captureId: string, columns: readonly PlottedCsvColumn[]): string {
+  const rows = new Map<number, { t: number; cells: Array<number | null> }>();
+  columns.forEach((column, index) => {
+    for (const point of column.points) {
+      const row = rows.get(point.seq) ?? {
+        t: point.t_rel_s,
+        cells: columns.map(() => null),
+      };
+      if (point.value !== null && Number.isFinite(point.value)) row.cells[index] = point.value;
+      rows.set(point.seq, row);
+    }
+  });
+  const lines = [["capture_id", "seq", "t_rel_s", ...columns.map((column) => column.header)]];
+  for (const [seq, row] of [...rows.entries()].sort((a, b) => a[0] - b[0])) {
+    lines.push([
+      captureId,
+      String(seq),
+      String(row.t),
+      ...row.cells.map((value) => (value === null ? "" : String(value))),
+    ]);
+  }
+  return lines.map((line) => line.map(csvField).join(",")).join("\n") + "\n";
+}
+
+function downloadBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+/** PNG of the chart node: the Recharts SVG drawn on a white canvas at the
+ * screen's pixel ratio. */
+async function downloadSvgAsPng(svg: SVGSVGElement, fileName: string): Promise<void> {
+  const { width, height } = svg.getBoundingClientRect();
+  if (!width || !height) throw new Error("empty chart");
+  const clone = svg.cloneNode(true) as SVGSVGElement;
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("width", String(width));
+  clone.setAttribute("height", String(height));
+  const source = new XMLSerializer().serializeToString(clone);
+  const url = URL.createObjectURL(new Blob([source], { type: "image/svg+xml;charset=utf-8" }));
+  try {
+    const image = new Image();
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error("svg image"));
+      image.src = url;
+    });
+    const scale = window.devicePixelRatio || 1;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("canvas");
+    context.scale(scale, scale);
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, width, height);
+    context.drawImage(image, 0, 0, width, height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob) throw new Error("png");
+    downloadBlob(blob, fileName);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** What the card's ⋮ Export reads from the time plot currently shown. */
+type GraphExportSource = {
+  captureId: string;
+  csv: () => string;
+  svg: () => SVGSVGElement | null;
+};
+
+function exportFileBase(code: string, captureId: string): string {
+  return `${code}_${captureId}`.replace(/[^\w.-]+/g, "_");
 }
 
 function MetricPointShape({
@@ -443,6 +579,8 @@ function ManageGraphSeriesPopover({
             <option value="line">{t("graphSeries.line")}</option>
             <option value="bar">{t("graphSeries.bars")}</option>
             <option value="point-line">{t("graphSeries.pointsLine")}</option>
+            <option value="area">{t("graphSeries.area")}</option>
+            <option value="step">{t("graphSeries.step")}</option>
           </select>
         </label>
         <label className="mb-1.5 flex h-8 shrink-0 items-center justify-between gap-2 rounded-md bg-muted/45 px-2 text-[11px] font-medium">
@@ -564,9 +702,14 @@ function ManageGraphSeriesPopover({
                         <option value="line">{t("graphSeries.line")}</option>
                         <option value="bar">{t("graphSeries.bars")}</option>
                         <option value="point-line">{t("graphSeries.pointsLine")}</option>
+            <option value="area">{t("graphSeries.area")}</option>
+            <option value="step">{t("graphSeries.step")}</option>
                       </select>
                     </label>
-                    {(series.display === "line" || series.display === "point-line") && (
+                    {(series.display === "line" ||
+                      series.display === "point-line" ||
+                      series.display === "area" ||
+                      series.display === "step") && (
                       <label className="mt-1 flex items-center justify-between gap-2 text-[10px]">
                         {t("graphSeries.lineWidth")}
                         <input
@@ -1263,6 +1406,50 @@ export function MetricGraphCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
   const [over, setOver] = useState(false);
+  const exportRef = useRef<GraphExportSource | null>(null);
+  const chartOptions = graphChartOptions(resolvedSeriesSettings);
+  const saveChartOptions = (
+    patch: Partial<GraphChartOptions>,
+    leftAxis?: Partial<GraphAxisSettings>,
+  ) =>
+    saveSeriesSettings({
+      ...resolvedSeriesSettings,
+      chart: { ...chartOptions, ...patch },
+      axes: leftAxis
+        ? {
+            ...resolvedSeriesSettings.axes,
+            left: { ...resolvedSeriesSettings.axes.left, ...leftAxis },
+          }
+        : resolvedSeriesSettings.axes,
+    });
+  const yAxisMode = chartOptions.yLog
+    ? "log"
+    : resolvedSeriesSettings.axes.left.auto
+      ? "auto"
+      : "range";
+  const exportGraph = (format: "png" | "csv") => {
+    const source = exportRef.current;
+    if (!source) {
+      toast.error(translate("graphOptions.exportUnavailable"));
+      return;
+    }
+    const captureFile = exportFileBase(code, source.captureId);
+    if (format === "csv") {
+      downloadBlob(
+        new Blob([source.csv()], { type: "text/csv;charset=utf-8" }),
+        `${captureFile}.csv`,
+      );
+      return;
+    }
+    const svg = source.svg();
+    if (!svg) {
+      toast.error(translate("graphOptions.exportUnavailable"));
+      return;
+    }
+    void downloadSvgAsPng(svg, `${captureFile}.png`).catch(() =>
+      toast.error(translate("graphOptions.exportPngFailed")),
+    );
+  };
   const [seriesManagerOpen, setSeriesManagerOpen] = useState(false);
   const [distributionSettingsOpen, setDistributionSettingsOpen] = useState(false);
   const openSeriesManager = () => {
@@ -1402,7 +1589,9 @@ export function MetricGraphCard({
                   const renderedPlot = plotForDisplay(base.display);
                   return (
                     <>
-                      {renderedPlot === "line" && (
+                      {(renderedPlot === "line" ||
+                        renderedPlot === "step" ||
+                        renderedPlot === "area") && (
                         <label className="flex items-center justify-between gap-2 px-2 py-1 text-[11px]">
                           {translate("graphSeries.lineWidth")}
                           <input
@@ -1464,6 +1653,67 @@ export function MetricGraphCard({
                     </>
                   );
                 })()}
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>{translate("graphOptions.yAxis")}</DropdownMenuLabel>
+                {(["auto", "range", "log"] as const).map((mode) => (
+                  <DropdownMenuItem
+                    key={mode}
+                    data-testid={`metric-y-${mode}`}
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      if (mode === "log") saveChartOptions({ yLog: true });
+                      else saveChartOptions({ yLog: false }, { auto: mode === "auto" });
+                    }}
+                  >
+                    {translate(`graphOptions.y_${mode}`)}
+                    {mode === yAxisMode ? " ✓" : ""}
+                  </DropdownMenuItem>
+                ))}
+                {yAxisMode === "range" && (
+                  <div className="grid grid-cols-2 gap-1.5 px-2 pb-1.5 text-[11px]">
+                    {(["min", "max"] as const).map((bound) => (
+                      <label key={bound} className="flex flex-col gap-0.5">
+                        {translate(`graphOptions.${bound}`)}
+                        <input
+                          data-testid={`metric-y-${bound}`}
+                          type="number"
+                          value={resolvedSeriesSettings.axes.left[bound] ?? ""}
+                          className="h-6 w-full rounded border bg-background px-1"
+                          onKeyDown={(event) => event.stopPropagation()}
+                          onChange={(event) =>
+                            saveChartOptions(
+                              {},
+                              {
+                                [bound]:
+                                  event.target.value === "" ||
+                                  !Number.isFinite(Number(event.target.value))
+                                    ? null
+                                    : Number(event.target.value),
+                              },
+                            )
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuCheckboxItem
+                  data-testid="metric-grid-toggle"
+                  checked={chartOptions.grid}
+                  onSelect={(event) => event.preventDefault()}
+                  onCheckedChange={(checked) => saveChartOptions({ grid: checked === true })}
+                >
+                  {translate("graphOptions.grid")}
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  data-testid="metric-legend-toggle"
+                  checked={chartOptions.legend}
+                  onSelect={(event) => event.preventDefault()}
+                  onCheckedChange={(checked) => saveChartOptions({ legend: checked === true })}
+                >
+                  {translate("graphOptions.legend")}
+                </DropdownMenuCheckboxItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel>{translate("panel.color")}</DropdownMenuLabel>
                 <div className="grid grid-cols-4 gap-1.5 px-2 pb-1.5">
@@ -1544,6 +1794,27 @@ export function MetricGraphCard({
                 <BarChart3 size={14} /> {translate("graphSeries.histogramSettings")}
               </DropdownMenuItem>
             )}
+                {view === "graph" && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel>{translate("graphOptions.smoothing")}</DropdownMenuLabel>
+                    {([null, ...GRAPH_SMOOTHING_WINDOWS] as const).map((window) => (
+                      <DropdownMenuItem
+                        key={window ?? "off"}
+                        data-testid={`metric-smoothing-${window ?? "off"}`}
+                        onSelect={(event) => {
+                          event.preventDefault();
+                          saveChartOptions({ smoothing: window });
+                        }}
+                      >
+                        {window === null
+                          ? translate("graphOptions.smoothingOff")
+                          : translate("graphOptions.smoothingWindow", { count: window })}
+                        {window === chartOptions.smoothing ? " ✓" : ""}
+                      </DropdownMenuItem>
+                    ))}
+                  </>
+                )}
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
             )}
@@ -1617,10 +1888,31 @@ export function MetricGraphCard({
                 <RotateCcw size={14} /> {translate("panel.resetZoom")}
               </DropdownMenuItem>
             )}
+            {view === "graph" && (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger data-testid="metric-export-sub">
+                  <Download size={14} /> {translate("graphOptions.export")}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="w-[190px]" data-testid="metric-export-menu">
+                  <DropdownMenuItem
+                    data-testid="metric-export-png"
+                    onSelect={() => exportGraph("png")}
+                  >
+                    <ImageDown size={14} /> {translate("graphOptions.exportPng")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    data-testid="metric-export-csv"
+                    onSelect={() => exportGraph("csv")}
+                  >
+                    <FileSpreadsheet size={14} /> {translate("graphOptions.exportCsv")}
+                  </DropdownMenuItem>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            )}
             <DropdownMenuSeparator />
             <SharePanelMenuItem projectId={projectId} testId="metric-share-graph" />
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={onRemove}>
+            <DropdownMenuItem data-testid="metric-remove" onSelect={onRemove}>
               <X size={14} /> {translate("panel.remove")}
             </DropdownMenuItem>
           </WorkspacePanelMenu>
@@ -1669,6 +1961,7 @@ export function MetricGraphCard({
           prefetchedSeriesError={prefetchedSeriesError}
           onPrefetchedSeriesRetry={onPrefetchedSeriesRetry}
           onMarkersKey={setMarkerKey}
+          exportRef={exportRef}
         />
       ) : view === "table" ? (
         <MetricAggregateTable
@@ -2325,8 +2618,10 @@ function MetricTimePlot({
   prefetchedSeriesError,
   onPrefetchedSeriesRetry,
   onMarkersKey,
+  exportRef,
 }: {
   onMarkersKey?: ((key: string | null) => void) | undefined;
+  exportRef?: MutableRefObject<GraphExportSource | null> | undefined;
   projectId: string;
   code: string;
   label: string;
@@ -2404,10 +2699,8 @@ function MetricTimePlot({
       // from the catalogue-resolved managed series.
       label: requested.label,
       unit: api?.unit ?? requested.unit,
-      points: metricSeriesPlotPoints(
-        sourcePoints,
-        renderMode === "line" || renderMode === "point-line" ? "line" : "point",
-      ),
+      points: metricSeriesPlotPoints(sourcePoints, strokedDisplay(renderMode) ? "line" : "point"),
+      sourcePoints: sortedMetricPoints(sourcePoints),
       // Statistical views always use every numeric source sample. They must
       // not inherit the visual line downsampling used by the time graph.
       values: numeric.map((point) => point.value),
@@ -2415,6 +2708,62 @@ function MetricTimePlot({
     };
   });
   const rightAxis = seriesList.some((item) => item.axis === "right");
+  const chart = graphChartOptions(settings);
+  // Smoothing is an extra dashed line per visible series; the raw series stays
+  // drawn untouched. The average restarts at every gap (see movingAveragePoints).
+  const smoothingLines = chart.smoothing
+    ? seriesList
+        .filter((item) => item.visible)
+        .map((item) => ({
+          code: item.code,
+          axis: item.axis,
+          color: item.color,
+          unit: item.unit,
+          name: translate("graphOptions.smoothingName", {
+            name: item.label,
+            count: chart.smoothing ?? 0,
+          }),
+          points: movingAveragePoints(
+            metricSeriesPlotPoints(item.sourcePoints, "line"),
+            chart.smoothing ?? 1,
+          ),
+        }))
+    : [];
+  useEffect(() => {
+    if (!exportRef) return;
+    const captureForExport = eventsCaptureId ?? captures.data?.[0]?.capture_id;
+    exportRef.current =
+      // Export covers the time plot only: Histogram/CDF/Percentile and X-Y
+      // views plot other points, so the item reports it as unavailable.
+      captureForExport && !statisticsActive && !correlationX
+        ? {
+            captureId: captureForExport,
+            csv: () =>
+              plottedPointsCsv(captureForExport, [
+                ...seriesList
+                  .filter((item) => item.visible)
+                  .map((item) => ({
+                    header: item.unit ? `${item.label} (${item.unit})` : item.label,
+                    points: item.sourcePoints,
+                  })),
+                ...smoothingLines.map((item) => ({
+                  header: item.unit ? `${item.name} (${item.unit})` : item.name,
+                  points: item.points,
+                })),
+              ]),
+            svg: () =>
+              plotRef.current?.querySelector<SVGSVGElement>(
+                ".kpi-metric-time-canvas svg.recharts-surface",
+              ) ?? null,
+          }
+        : null;
+  });
+  useEffect(
+    () => () => {
+      if (exportRef) exportRef.current = null;
+    },
+    [exportRef],
+  );
   const toggleSeries = (seriesCode: string) => {
     const next = {
       ...settings,
@@ -2588,6 +2937,23 @@ function MetricTimePlot({
     typeof selectedTime === "number" ? Math.min(visibleXMin, selectedTime) : visibleXMin;
   const synchronizedXMax =
     typeof selectedTime === "number" ? Math.max(visibleXMax, selectedTime) : visibleXMax;
+  // Log scale is refused (never clamped) as soon as one visible sample of the
+  // main axis, inside the displayed time window, is ≤ 0.
+  const logRefused =
+    chart.yLog &&
+    seriesList.some(
+      (item) =>
+        item.visible &&
+        item.axis === "left" &&
+        item.points.some(
+          (point) =>
+            point.value !== null &&
+            point.value <= 0 &&
+            point.t_rel_s >= synchronizedXMin &&
+            point.t_rel_s <= synchronizedXMax,
+        ),
+    );
+  const leftLog = chart.yLog && !logRefused;
 
   useEffect(() => {
     if (!series.data || !plotRef.current || !renderProbe.current.startedAt) return;
@@ -2797,6 +3163,11 @@ function MetricTimePlot({
       data-analysis-mode={
         statisticsActive ? activeDistributionModes.join("+") : correlationX ? "xy" : "timeline"
       }
+      data-y-scale={leftLog ? "log" : "linear"}
+      data-log-refused={logRefused ? "true" : "false"}
+      data-grid={chart.grid ? "on" : "off"}
+      data-legend={chart.legend ? "on" : "off"}
+      data-smoothing={chart.smoothing ? `${chart.smoothing}:${smoothingLines.length}` : "off"}
     >
       {statisticsActive && (
         <div className="absolute inset-0">
@@ -2842,7 +3213,7 @@ function MetricTimePlot({
             }}
             {...(syncId ? { syncId } : {})}
           >
-            <CartesianGrid stroke="#e2e8f0" vertical={false} />
+            {chart.grid && <CartesianGrid stroke="#e2e8f0" vertical={false} />}
             <XAxis
               type="number"
               dataKey="t_rel_s"
@@ -2858,7 +3229,8 @@ function MetricTimePlot({
               yAxisId="left"
               width={64}
               hide={!settings.axes.left.visible}
-              domain={graphAxisDomain(settings.axes.left)}
+              scale={leftLog ? "log" : "auto"}
+              domain={leftLog ? ["auto", "auto"] : graphAxisDomain(settings.axes.left)}
               stroke={settings.axes.left.color}
               tick={{ fontSize: 10, fill: settings.axes.left.color }}
               {...(settings.axes.left.unit
@@ -2970,6 +3342,44 @@ function MetricTimePlot({
                   />,
                 ];
               }
+              if (s.renderMode === "area") {
+                return [
+                  <Area
+                    key={s.code}
+                    yAxisId={s.axis}
+                    type="linear"
+                    data={s.points}
+                    dataKey="value"
+                    name={s.label}
+                    stroke={s.color}
+                    strokeWidth={s.lineWidth}
+                    fill={s.color}
+                    fillOpacity={0.18}
+                    {...GRAPH_LINE_MARKERS}
+                    connectNulls={false}
+                    hide={!s.visible}
+                    isAnimationActive={false}
+                  />,
+                ];
+              }
+              if (s.renderMode === "step") {
+                return [
+                  <Line
+                    key={s.code}
+                    yAxisId={s.axis}
+                    type="stepAfter"
+                    data={s.points}
+                    dataKey="value"
+                    name={s.label}
+                    stroke={s.color}
+                    strokeWidth={s.lineWidth}
+                    {...GRAPH_LINE_MARKERS}
+                    connectNulls={false}
+                    hide={!s.visible}
+                    isAnimationActive={false}
+                  />,
+                ];
+              }
               if (s.renderMode === "bar") {
                 return [
                   <Bar
@@ -3001,6 +3411,23 @@ function MetricTimePlot({
                 />,
               ];
             })}
+            {smoothingLines.map((s) => (
+              <Line
+                key={`${s.code}:smoothing`}
+                yAxisId={s.axis}
+                type="linear"
+                data={s.points}
+                dataKey="value"
+                name={s.name}
+                stroke={s.color}
+                strokeWidth={1.25}
+                strokeDasharray="5 4"
+                {...GRAPH_LINE_MARKERS}
+                connectNulls={false}
+                isAnimationActive={false}
+                className="kpi-smoothing-line"
+              />
+            ))}
             {activeEvents
               .filter(
                 (e) =>
@@ -3074,7 +3501,12 @@ function MetricTimePlot({
       </div>
       {/* Series legend: always under the plot and its zoom slider, centred,
           wrapping onto more rows when needed — never beside the plot. */}
-      {seriesList.length > 0 && !statisticsActive && !correlationX && (
+      {logRefused && !statisticsActive && !correlationX && (
+        <p className="kpi-graph-option-note" role="note" data-testid="metric-log-refused">
+          {translate("graphOptions.logRefused")}
+        </p>
+      )}
+      {chart.legend && seriesList.length > 0 && !statisticsActive && !correlationX && (
         <div
           className="kpi-series-legend flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-1"
           data-testid="metric-series-legend"

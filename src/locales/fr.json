@@ -130,7 +130,9 @@
     "max": "Max",
     "unit": "Unité",
     "axisColor": "Couleur de l’axe",
-    "resetAxis": "Réinitialiser l’axe"
+    "resetAxis": "Réinitialiser l’axe",
+    "area": "Aire",
+    "step": "Escalier"
   },
   "passwordChange": {
     "title": "Changer mon mot de passe",
@@ -1543,7 +1545,9 @@
     "export_csv": "Exporter CSV",
     "fullscreen": "Plein écran",
     "info": "Informations",
-    "analysis": "Analyse"
+    "analysis": "Analyse",
+    "plot_area": "Aire",
+    "plot_step": "Escalier"
   },
   "superstream": {
     "createTitle": "Créer un Superstream",
@@ -2245,5 +2249,26 @@
     "collapseAll": "Tout réduire",
     "noMatch": "Aucun chemin ou valeur correspondant.",
     "redacted": "MASQUÉ"
+  },
+  "graphOptions": {
+    "yAxis": "Axe Y",
+    "y_auto": "Auto",
+    "y_range": "Min–Max",
+    "y_log": "Échelle log",
+    "min": "Min",
+    "max": "Max",
+    "grid": "Grille",
+    "legend": "Légende",
+    "logRefused": "Échelle log N/D : les données visibles contiennent des valeurs ≤ 0, l'axe reste linéaire.",
+    "smoothing": "Lissage (moyenne glissante)",
+    "smoothingOff": "Désactivé",
+    "smoothingWindow_one": "{{count}} point",
+    "smoothingWindow_other": "{{count}} points",
+    "smoothingName": "{{name}} · moy. glissante {{count}}",
+    "export": "Exporter",
+    "exportPng": "Image PNG",
+    "exportCsv": "CSV (points tracés)",
+    "exportUnavailable": "Export indisponible : le tracé temporel n'est pas affiché.",
+    "exportPngFailed": "Échec de l'export PNG."
   }
 }

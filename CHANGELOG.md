@@ -1,3 +1,13 @@
+## 1.163.4 (patch) — BC3 2026-12-02 — Graphes de métriques : options Axe Y, Grille, Légende, Aire/Escalier, Lissage et Export dans le ⋮
+
+- Audit préalable du ⋮ : l'ordre est conservé (vues · tableau · Style › · Gérer les séries · Analysis › · Repères › · Réinitialiser le zoom · Partager · Fermer). Seules des options réellement appliquées au rendu Recharts ont été ajoutées.
+- Style › Axe Y : Auto / Min–Max (deux champs, mêmes réglages que l'axe gauche de « Axe avancé ») / Échelle log. Le log est refusé, avec la note « Échelle log N/D », dès qu'une valeur visible de l'axe principal est ≤ 0 ; aucune valeur n'est écrêtée et le choix reste mémorisé.
+- Style › Grille et Légende (activées par défaut). Les types de tracé ajoutent « Aire » et « Escalier » (`stepAfter`), sans relier les trous.
+- Analysis › Lissage : moyenne glissante sur 3, 5 ou 10 points, désactivée par défaut. Elle est tracée en pointillé en plus de la série brute, qui reste inchangée, et repart de zéro à chaque valeur manquante ou trou.
+- Nouvel élément Export › (entre Réinitialiser le zoom et Partager) : PNG du graphe, et CSV des points tracés (`capture_id, seq, t_rel_s`, une colonne par série visible et par lissage, cellule vide pour une valeur absente, jamais 0).
+- Chaque option est enregistrée avec les séries du graphe (`GraphSeriesSettings.chart`, localStorage par workspace) et restaurée au rechargement. Les réglages enregistrés avant cette version gardent les valeurs par défaut.
+- Tests `metric-graph-options.test.tsx` : ordre du menu, props reçues par le graphe (domaine et échelle de l'axe Y, grille, légende, Aire/Escalier, nombre de lignes de lissage), contenu du CSV avec une valeur manquante, persistance après rechargement. Preuves par mutation sur l'axe Y et sur le CSV.
+
 ## 1.163.3 (patch) — BC4 2026-12-02 — Tableau KPI : nom de cellule « probable » étiqueté comme sur la carte
 
 - La carte rattache chaque point à sa cellule servante par bande + PCI + site le plus proche (≤ 10 km), étiqueté « Probable ». Le tableau, lui, n'acceptait que l'ECI exact ou un couple ARFCN/PCI unique — d'où PCI/ARFCN sans nom. Le back va publier dans le tableau le même rattachement que la carte (prompt BC1) ; le front l'affiche avec une étiquette « probable » et l'explication en infobulle. Les correspondances prouvées (ECI, ARFCN/PCI unique) restent sans étiquette.

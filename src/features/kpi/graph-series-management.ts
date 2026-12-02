@@ -11,7 +11,15 @@ import {
 } from "./graph-distribution";
 
 export type GraphAxisSide = "left" | "right";
-export type GraphSeriesDisplay = "point" | "line" | "bar" | "point-line";
+export type GraphSeriesDisplay = "point" | "line" | "bar" | "point-line" | "area" | "step";
+const GRAPH_SERIES_DISPLAYS: readonly GraphSeriesDisplay[] = [
+  "point",
+  "line",
+  "bar",
+  "point-line",
+  "area",
+  "step",
+];
 
 export type ManagedGraphSeries = GraphSeries & {
   visible: boolean;
@@ -41,7 +49,48 @@ export type GraphSeriesSettings = {
   /** Code of the series used as horizontal axis (X-Y view). Null or absent:
    * the graph is plotted against time. */
   xSeries?: string | null;
+  /** Presentation options of the time plot (⋮ Style / Analysis). Absent in
+   * settings stored before 1.163.4: read through `graphChartOptions`. */
+  chart?: GraphChartOptions;
 };
+
+export const GRAPH_SMOOTHING_WINDOWS = [3, 5, 10] as const;
+export type GraphSmoothingWindow = (typeof GRAPH_SMOOTHING_WINDOWS)[number];
+
+/** Time-plot presentation only: none of these options changes a value,
+ * a request or the stored series. */
+export type GraphChartOptions = {
+  /** Log scale on the main (left) Y axis; refused at render time when the
+   * visible data holds a value ≤ 0 (never clamped). */
+  yLog: boolean;
+  grid: boolean;
+  legend: boolean;
+  /** Moving-average window in points, drawn as an extra dashed line; null = off. */
+  smoothing: GraphSmoothingWindow | null;
+};
+
+export const DEFAULT_GRAPH_CHART_OPTIONS: GraphChartOptions = {
+  yLog: false,
+  grid: true,
+  legend: true,
+  smoothing: null,
+};
+
+export function graphChartOptions(settings: Pick<GraphSeriesSettings, "chart">): GraphChartOptions {
+  return { ...DEFAULT_GRAPH_CHART_OPTIONS, ...settings.chart };
+}
+
+function parseChartOptions(value: unknown): GraphChartOptions {
+  if (!value || typeof value !== "object") return { ...DEFAULT_GRAPH_CHART_OPTIONS };
+  const item = value as Record<string, unknown>;
+  const smoothing = GRAPH_SMOOTHING_WINDOWS.find((window) => window === item["smoothing"]);
+  return {
+    yLog: item["yLog"] === true,
+    grid: item["grid"] !== false,
+    legend: item["legend"] !== false,
+    smoothing: smoothing ?? null,
+  };
+}
 
 const DEFAULT_AXIS_COLOR = "#64748b";
 
@@ -214,12 +263,7 @@ export function readGraphSeriesSettings(
           color: item["color"],
           visible: item["visible"] !== false,
           axis: item["axis"] === "right" ? "right" : "left",
-          display:
-            item["display"] === "line" ||
-            item["display"] === "bar" ||
-            item["display"] === "point-line"
-              ? item["display"]
-              : "point",
+          display: GRAPH_SERIES_DISPLAYS.find((display) => display === item["display"]) ?? "point",
           lineWidth: Math.max(1, Math.min(8, finite(item["lineWidth"], DEFAULT_GRAPH_LINE_WIDTH))),
           markerSize: Math.max(
             2,
@@ -247,6 +291,9 @@ export function readGraphSeriesSettings(
       xSeries,
       analysisMode,
       distribution: parseDistribution(root["distribution"], analysisMode),
+      // Settings stored before the chart options keep no `chart` key; the
+      // defaults are applied when rendering (`graphChartOptions`).
+      ...(root["chart"] !== undefined ? { chart: parseChartOptions(root["chart"]) } : {}),
       axes: {
         left: parseAxis(axes["left"], defaultAxisSettings()),
         right: parseAxis(axes["right"], defaultAxisSettings()),
@@ -300,6 +347,7 @@ export function initialGraphSeriesSettings(
   return {
     series,
     analysisMode: "timeline",
+    chart: { ...DEFAULT_GRAPH_CHART_OPTIONS },
     distribution: {
       ...DEFAULT_DISTRIBUTION_SETTINGS,
       // A regular Graph opens on its time series. Histogram remains the
