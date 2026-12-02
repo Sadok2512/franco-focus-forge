@@ -1,3 +1,15 @@
+## 1.162.4 (patch) — BC4 2026-12-02 — Menu ⋮ des graphes Metrics réorganisé, Marqueurs dans le menu
+
+- Le bouton « Markers » de l'en-tête des graphes disparaît : les marqueurs
+  sont un sous-menu du ⋮ (couleur du prochain marqueur, liste avec
+  suppression par ligne, tout effacer, rappel « double-clic pour ajouter »).
+  Même stockage qu'avant (projet / capture / workspace), touche Suppr
+  inchangée sur le graphe.
+- Ordre du menu : Visualisation · Ouvrir le tableau · Style (type de tracé,
+  couleur, épaisseur / taille) · Gérer les séries · Analyse (Histogramme,
+  CDF, Percentiles, réglages d'histogramme) · Marqueurs · Réinitialiser le
+  zoom · Partager · Retirer. Séparateurs en double supprimés.
+
 ## 1.162.3 (patch) — BC4 2026-12-02 — Table L3 : état RRC prouvé par le message, contenu des reconfigurations
 
 - Colonne RRC State : hors intervalle prouvé (connexion déjà ouverte au

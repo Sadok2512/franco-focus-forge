@@ -40,6 +40,7 @@ import {
 } from "recharts";
 import {
   BarChart3,
+  Flag,
   ChartNoAxesCombined,
   CircleDot,
   Eye,
@@ -1139,7 +1140,11 @@ export function MetricGraphCard({
   onPrefetchedSeriesRetry?: (() => void) | undefined;
 }) {
   const { t: translate } = useTranslation();
-  const [markersHost, setMarkersHost] = useState<HTMLElement | null>(null);
+  // 1.162.4 — markers live in the ⋮ menu. The plot reports its marker key
+  // (project / capture / workspace) and the menu reads the same store.
+  const [markerKey, setMarkerKey] = useState<string | null>(null);
+  const [markerState, updateMarkerState] = useMarkers(markerKey);
+  const menuMarkers = useMemo(() => visibleTimeMarkers(markerState, code), [markerState, code]);
   const [localView, setLocalView] = useState<MetricView>("histogram");
   const view = viewProp ?? localView;
   const setView = (v: MetricView) => {
@@ -1334,7 +1339,6 @@ export function MetricGraphCard({
           </p>
         </div>
         <div className="flex gap-0.5 shrink-0 items-center">
-          <span ref={setMarkersHost} className="kpi-markers-host" />
           <WorkspacePanelMenu label={`Actions ${label}`}>
             <DropdownMenuLabel>{translate("panel.visualization")}</DropdownMenuLabel>
             {(Object.keys(METRIC_VIEW_LABELS) as MetricView[])
@@ -1497,8 +1501,13 @@ export function MetricGraphCard({
                 <SlidersHorizontal size={14} /> {translate("graphSeries.manage")}
               </DropdownMenuItem>
             )}
-            {(view === "graph" || view === "histogram") &&
-              (["histogram", "cdf", "percentile"] as const).map((analysisMode) => {
+            {(view === "graph" || view === "histogram") && (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger data-testid="metric-analysis-sub">
+                  <BarChart3 size={14} /> {translate("panel.analysis")}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="w-[210px]" data-testid="metric-analysis-menu">
+                {(["histogram", "cdf", "percentile"] as const).map((analysisMode) => {
                 const current = normalizeDistributionModes(
                   renderedSeriesSettings.distribution.modes,
                 );
@@ -1524,13 +1533,79 @@ export function MetricGraphCard({
                   </DropdownMenuCheckboxItem>
                 );
               })}
-            {view === "graph" && (
+                {view === "graph" && (
+                  <DropdownMenuSeparator />
+                )}
+                {view === "graph" && (
               <DropdownMenuItem
                 data-testid="histogram-settings-trigger"
                 onSelect={() => window.setTimeout(() => setDistributionSettingsOpen(true), 100)}
               >
                 <BarChart3 size={14} /> {translate("graphSeries.histogramSettings")}
               </DropdownMenuItem>
+            )}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            )}
+            {view === "graph" && (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger data-testid="graph-markers-trigger">
+                  <Flag size={14} /> {translate("markers.title")}
+                  {menuMarkers.length > 0 && (
+                    <b className="ml-auto text-[10px]">{menuMarkers.length}</b>
+                  )}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="kpi-markers-menu w-64" data-testid="graph-markers-menu">
+                  <DropdownMenuLabel className="flex items-center justify-between text-[11px] font-normal text-muted-foreground">
+                    <span>{translate("markers.add")}</span>
+                    <kbd>{translate("markers.doubleClick")}</kbd>
+                  </DropdownMenuLabel>
+                  <div className="kpi-markers-row">
+                    <span>{translate("markers.color")}</span>
+                    <MarkerPalette
+                      value={markerState.nextColor}
+                      onPick={(color) =>
+                        updateMarkerState((current) => setNextMarkerColor(current, color))
+                      }
+                      label={translate("markers.color")}
+                    />
+                  </div>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel className="text-[11px] font-normal text-muted-foreground">
+                    {translate("markers.list", { count: menuMarkers.length })}
+                  </DropdownMenuLabel>
+                  {menuMarkers.map((marker) => (
+                    <DropdownMenuItem
+                      key={marker.id}
+                      data-testid={`graph-marker-item-${marker.id}`}
+                      onSelect={(event) => {
+                        event.preventDefault();
+                        updateMarkerState((current) => removeTimeMarker(current, marker.id));
+                      }}
+                      title={translate("markers.deleteOne")}
+                    >
+                      <i
+                        className="inline-block h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: marker.color }}
+                        aria-hidden="true"
+                      />
+                      <strong>{marker.id}</strong>
+                      <span className="text-muted-foreground">{marker.t.toFixed(3)} s</span>
+                      <X size={12} className="ml-auto" aria-hidden="true" />
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    disabled={menuMarkers.length === 0}
+                    data-testid="graph-markers-clear"
+                    onSelect={() =>
+                      updateMarkerState((current) => clearTimeMarkers(current, code))
+                    }
+                  >
+                    <X size={14} /> {translate("markers.clearAll")}
+                  </DropdownMenuItem>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
             )}
             <DropdownMenuSeparator />
             {view === "graph" && (
@@ -1542,7 +1617,6 @@ export function MetricGraphCard({
                 <RotateCcw size={14} /> {translate("panel.resetZoom")}
               </DropdownMenuItem>
             )}
-            {view === "graph" && <DropdownMenuSeparator />}
             <DropdownMenuSeparator />
             <SharePanelMenuItem projectId={projectId} testId="metric-share-graph" />
             <DropdownMenuSeparator />
@@ -1594,7 +1668,7 @@ export function MetricGraphCard({
           prefetchedSeriesPending={prefetchedSeriesPending}
           prefetchedSeriesError={prefetchedSeriesError}
           onPrefetchedSeriesRetry={onPrefetchedSeriesRetry}
-          markersHost={markersHost}
+          onMarkersKey={setMarkerKey}
         />
       ) : view === "table" ? (
         <MetricAggregateTable
@@ -2250,9 +2324,9 @@ function MetricTimePlot({
   prefetchedSeriesPending,
   prefetchedSeriesError,
   onPrefetchedSeriesRetry,
-  markersHost,
+  onMarkersKey,
 }: {
-  markersHost?: HTMLElement | null;
+  onMarkersKey?: ((key: string | null) => void) | undefined;
   projectId: string;
   code: string;
   label: string;
@@ -2406,9 +2480,11 @@ function MetricTimePlot({
   // ── User markers: permanent vertical marks, kept per project / capture /
   // workspace. Created with Sync ON they are shared by the workspace; with
   // Sync OFF they stay on this graph. They never touch the series or the zoom.
-  const [markerState, updateMarkerState] = useMarkers(
-    captureId ? markersKey(projectId, captureId, workspaceId ?? "metrics") : null,
-  );
+  const ownMarkerKey = captureId ? markersKey(projectId, captureId, workspaceId ?? "metrics") : null;
+  const [markerState, updateMarkerState] = useMarkers(ownMarkerKey);
+  useEffect(() => {
+    onMarkersKey?.(ownMarkerKey);
+  }, [onMarkersKey, ownMarkerKey]);
   const graphMarkers = useMemo(() => visibleTimeMarkers(markerState, code), [markerState, code]);
   const [selectedMarker, setSelectedMarker] = useState<string | null>(null);
   const [markerMenu, setMarkerMenu] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -3091,25 +3167,6 @@ function MetricTimePlot({
           </MarkerMenuItem>
         </MarkerContextMenu>
       )}
-      {markersHost &&
-        createPortal(
-          <GraphMarkersMenu
-            markers={graphMarkers}
-            nextColor={markerState.nextColor}
-            selectedId={selectedMarker}
-            formatTime={markerTime}
-            onNextColor={(color) =>
-              updateMarkerState((current) => setNextMarkerColor(current, color))
-            }
-            onSelect={setSelectedMarker}
-            onDelete={deleteMarker}
-            onClear={() => {
-              updateMarkerState((current) => clearTimeMarkers(current, code));
-              setSelectedMarker(null);
-            }}
-          />,
-          markersHost,
-        )}
     </div>
   );
 }
