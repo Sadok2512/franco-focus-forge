@@ -1,3 +1,12 @@
+## 1.161.19 (patch) — BC4 2026-12-02 — Écarts de recette BC1 : panneau agrandi pleine largeur, segments RRC courts
+
+- Panneau agrandi : la gouttière de barre de défilement réservée
+  (`scrollbar-gutter: stable`) laissait ~10 px vides à droite de la zone de
+  travail (mesure BC1). Gouttière libérée tant qu'un panneau est agrandi.
+- Event Stream : un état RRC plus court que ~1,5 % de l'axe garde sa vraie
+  largeur (sans padding, sans libellé) et ne déborde plus sur la bande
+  d'état ouvert qui le suit.
+
 ## 1.161.18 (patch) — BC4 2026-12-02 — Table L3 : RSRP/RSRQ/SINR de la cellule serveuse, une seule fois par mesure
 
 - Les colonnes RSRP / RSRQ / SINR demandaient les codes nus `cell_rsrp`,

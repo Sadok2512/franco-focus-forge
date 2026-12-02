@@ -5191,6 +5191,8 @@ button.kpi-row-flag.is-marked {
    `transform` on the shell, so it is removed while enlarged. */
 .kpi-analysis-scroll:has(.is-frame-max) {
   overflow: hidden;
+  /* 1.161.19 — the stable gutter kept ~10 px empty on the right. */
+  scrollbar-gutter: auto;
 }
 .kpi-analysis-scroll:has(.is-frame-max) .kpi-workspace-grid-viewport {
   position: static;
@@ -5217,4 +5219,14 @@ button.kpi-row-flag.is-marked {
     color-mix(in srgb, #dcfce7 90%, transparent) 0 6px,
     transparent 6px 12px
   );
+}
+
+/* 1.161.19 — a state shorter than ~1.5 % of the axis keeps its real width:
+   no padding, no label, so it never spills over the next segment. */
+.kpi-es-segment.is-tiny {
+  padding: 0;
+  border-width: 0;
+}
+.kpi-es-segment.is-tiny > span {
+  display: none;
 }
