@@ -1,3 +1,13 @@
+## 1.161.26 (patch) — BC4 2026-12-02 — KPI Data Table : nom de cellule issu de cell_ref
+
+- Colonne Cell : « Serving · LTE · PCI 81 · ARFCN 3000 » devient
+  « Serving · LTE · <nom de cellule> » quand l'API publie une correspondance
+  prouvée dans cell_ref (`cell_name`, sinon site · secteur ; back 0.137.3).
+  PCI / ARFCN restent dans l'infobulle.
+- Sans correspondance prouvée (aucune ou plusieurs cellules pour ce couple
+  PCI / ARFCN, pas d'ECI), la colonne garde PCI / ARFCN : aucun nom n'est
+  deviné côté front.
+
 ## 1.161.25 (patch) — BC4 2026-12-02 — Tests : délai par test 5 s → 20 s
 
 - Les runs complets de BC1 et BC3 montraient des `Test timed out in 5000ms`

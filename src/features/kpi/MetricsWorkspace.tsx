@@ -2904,14 +2904,28 @@ export function MetricsWorkspace({
                           <tbody>
                             {gridRows.map((r, rowIndex) => {
                               const rowReason = reasonLabel(r.reason);
+                              // 1.161.26 — the cell is named from cell_ref when the API
+                              // publishes a proven match (cell_name, else site · sector);
+                              // PCI / ARFCN are shown only when no reference matched.
+                              const radioIdOf = (row: typeof r) =>
+                                cellSummary([
+                                  row.cell_pci != null ? `PCI ${row.cell_pci}` : null,
+                                  row.cell_arfcn != null ? `ARFCN ${row.cell_arfcn}` : null,
+                                ]);
+                              const referenceNameOf = (row: typeof r) =>
+                                row.cell_name?.trim() ||
+                                cellSummary([row.cell_site_name, row.cell_sector]) ||
+                                null;
                               const cellOf = (row: typeof r) =>
                                 cellSummary([
                                   row.cell_label ?? data.columns[0]?.cell_label,
                                   row.cell_system ?? data.columns[0]?.cell_system,
-                                  row.cell_pci != null ? `PCI ${row.cell_pci}` : null,
-                                  row.cell_arfcn != null ? `ARFCN ${row.cell_arfcn}` : null,
+                                  referenceNameOf(row) ?? radioIdOf(row),
                                 ]);
                               const cellText = cellOf(r);
+                              const cellTitle = referenceNameOf(r)
+                                ? cellSummary([cellText, radioIdOf(r)])
+                                : cellText;
                               const previousRow = rowIndex > 0 ? gridRows[rowIndex - 1] : undefined;
                               // The cell is written on every row; a repeat is muted so a
                               // serving-cell change stands out without any ditto mark.
@@ -3114,7 +3128,7 @@ export function MetricsWorkspace({
                                   {visibleLeanColumns.has("cell") && (
                                     <td
                                       className={`col-cell${cellRepeated ? " is-repeat" : ""}${cellChanged ? " is-change" : ""}`}
-                                      title={cellText ?? undefined}
+                                      title={cellTitle ?? undefined}
                                       data-col={CELL_COLUMN}
                                       style={gridCellStyle}
                                       data-cell-changed={cellChanged ? "true" : undefined}
