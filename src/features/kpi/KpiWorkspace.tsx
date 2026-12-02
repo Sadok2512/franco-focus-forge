@@ -1,3 +1,4 @@
+import { preloadCaptureData } from "@/features/signaling/signaling-queries";
 import {
   kpiCatalogQuery,
   kpiFiltersQuery,
@@ -386,6 +387,23 @@ function Workspace({
     search["analysis_scope"] === "capture" && typeof search["capture_id"] === "string"
       ? search["capture_id"]
       : captureId;
+  // 1.163.1 — opening a project preloads the capture-level L3 data (complete
+  // message population, serving radio series) once the page is idle, into the
+  // same cache entries the L3 panel reads. Kept 60 min (query-cache.ts).
+  useEffect(() => {
+    if (!requestedCapture) return;
+    let cancelled = false;
+    const start = () => {
+      if (!cancelled) void preloadCaptureData(queryClient, projectId, requestedCapture);
+    };
+    const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => number })
+      .requestIdleCallback;
+    const handle = idle ? idle(start) : window.setTimeout(start, 1500);
+    return () => {
+      cancelled = true;
+      if (!idle) window.clearTimeout(handle);
+    };
+  }, [queryClient, projectId, requestedCapture]);
   const analysisScope: AnalysisScope | null = requestedSuperstream
     ? {
         type: "superstream",

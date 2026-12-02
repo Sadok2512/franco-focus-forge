@@ -1,3 +1,10 @@
+## 1.163.1 (patch) — BC4 2026-12-02 — Données de capture : préchargées à l'ouverture du projet, gardées pendant la navigation
+
+- Audit : seules 6 familles de requêtes étaient gardées (30 min). Tout le reste — tableau des mesures (`metrics-v3`), cartes, séries, L3 — était jeté après 5 min hors écran et, pour la plupart, redemandé à chaque changement d'onglet de workspace (« Loading measurements » à chaque retour).
+- Les données d'une capture importée ne changent pas : 32 familles de requêtes de capture sont désormais gardées 60 min, sans rechargement au retour ; un import ou une suppression les invalide toujours (instantané de la liste des projets).
+- Ouverture d'un projet : dès que la page est au repos, préchargement de la population complète des messages L3 (comptes du filtre) et de la série radio servante (colonnes RSRP/RSRQ/SINR), dans les mêmes entrées de cache que le panneau L3 lit (`signaling-queries.ts`).
+- Tests : `capture-data-cache` ; suite complète : 693/693 tests, mêmes 26 fichiers non chargeables qu'avant (modules echarts/maplibre absents en local).
+
 ## 1.163.0 (minor) — BC4 2026-12-02 — L3 : filtres dans les en-têtes de colonnes + messages visibles à l'ouverture
 
 - Filtre (entonnoir) dans les en-têtes Layer, Dir, Message et Tech : cases à cocher (Layer, Message, avec recherche et comptes de la capture) ou choix unique (Dir, Tech). Ils modifient les mêmes filtres que le panneau Filtres — jamais un second filtrage ; l'entonnoir est bleu quand le filtre est actif, « Tout » le retire, la dernière valeur ne peut pas être décochée.

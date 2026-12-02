@@ -13,6 +13,42 @@ export function shouldRetryQuery(failureCount: number, error: unknown): boolean 
 
 const analyticalKeys = ["overview", "dict-v2", "dict", "project-kpi", "project-metrics", "kpi"];
 
+/** Query roots whose answer depends only on an imported capture. */
+export const captureDataKeys = [
+  "metrics-v3",
+  "metric-map",
+  "metric-series",
+  "metric-series-workspace",
+  "metric-aggregate",
+  "metric-captures",
+  "metrics-catalog",
+  "kpi-captures",
+  "kpi-timeseries",
+  "kpi-timeseries-table",
+  "kpi-l3-signaling",
+  "kpi-event-stream-states",
+  "signaling",
+  "signaling-captures",
+  "signaling-message-types",
+  "signaling-message-population",
+  "signaling-rf",
+  "signaling-rf-radio",
+  "signaling-rf-radio-window",
+  "signaling-rf-overview",
+  "signaling-rf-summary",
+  "signaling-timeline",
+  "signaling-points",
+  "signaling-events",
+  "signaling-map-events",
+  "signaling-procedures",
+  "signaling-details",
+  "signaling-context",
+  "signaling-callflow",
+  "signaling-selected-message",
+  "task-series",
+  "task-points",
+];
+
 // Keep completed analytical results across page navigation. Explicit invalidation
 // still reloads them; a different project/filter key always gets its own result.
 export function createQueryClient() {
@@ -38,7 +74,9 @@ export function createQueryClient() {
         // The projects list retains its existing refresh and import polling.
         if (changed) {
           void client.invalidateQueries({
-            predicate: (entry) => analyticalKeys.includes(String(entry.queryKey[0])),
+            predicate: (entry) =>
+              analyticalKeys.includes(String(entry.queryKey[0])) ||
+              captureDataKeys.includes(String(entry.queryKey[0])),
           });
         }
       },
@@ -47,6 +85,18 @@ export function createQueryClient() {
   for (const key of analyticalKeys) {
     client.setQueryDefaults([key], {
       gcTime: 30 * 60_000,
+      refetchOnMount: (query) => query.state.isInvalidated,
+      refetchOnWindowFocus: false,
+    });
+  }
+  // 1.163.1 — capture data is immutable once imported: switching workspace
+  // tabs, panels or pages must reuse it, not reload it (it was dropped after
+  // 5 min and re-requested on every remount). Kept 60 min; an import or a
+  // deletion still invalidates through the projects snapshot above.
+  for (const key of captureDataKeys) {
+    client.setQueryDefaults([key], {
+      staleTime: Infinity,
+      gcTime: 60 * 60_000,
       refetchOnMount: (query) => query.state.isInvalidated,
       refetchOnWindowFocus: false,
     });

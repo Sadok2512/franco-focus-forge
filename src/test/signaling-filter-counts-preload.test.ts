@@ -11,7 +11,12 @@ describe("signaling message filter: counts preloaded", () => {
     expect(page).toMatch(/if \(capture && firstPageShown\) setCatalogRequested\(true\);/);
   });
   it("keeps the catalog query keyed per capture (one load, cached)", () => {
-    expect(page).toMatch(/queryKey: \["signaling-message-types", projectId, capture\]/);
-    expect(page).toMatch(/staleTime: Infinity/);
+    const queries = readFileSync(
+      resolve(__dirname, "../features/signaling/signaling-queries.ts"),
+      "utf8",
+    );
+    expect(page).toMatch(/\.\.\.messageTypesQuery\(projectId, capture \?\? ""\)/);
+    expect(queries).toMatch(/queryKey: \["signaling-message-types", projectId, capture\] as const/);
+    expect(queries).toMatch(/staleTime: Infinity/);
   });
 });

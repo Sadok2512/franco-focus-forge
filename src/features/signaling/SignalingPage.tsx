@@ -26,7 +26,6 @@ import {
   getAllSignalingEvents,
   getSignaling,
   getAllSignalingRows,
-  getMetricRadioSeries,
   getMetricSeries,
   getProject,
 } from "@/lib/api/client";
@@ -133,6 +132,13 @@ import { MessageFilterPopover } from "./MessageFilterPopover";
 import { MessageColorPopover } from "./MessageColorPopover";
 import { messageRowColor, parseMessageColoring, type MessageColoring } from "./message-coloring";
 import { HeaderColumnFilter } from "./HeaderColumnFilter";
+import {
+  RADIO_COLUMN_CODES,
+  SIGNALING_LAYERS,
+  messageTypesQuery,
+  radioSeriesQuery,
+  signalingCapturesQuery,
+} from "./signaling-queries";
 import "./signaling.css";
 
 const RfTimeline = lazy(() =>
@@ -160,7 +166,7 @@ const SignalingMetricsSection = lazy(() =>
   })),
 );
 
-const layers = ["RRC LTE", "RRC NR", "NAS", "Événements Nemo", "MAC-RACH"];
+const layers = SIGNALING_LAYERS;
 const colors = layers.map((layer) => rfProtocolColors[layer]!);
 /** Grey of the plotted GPS route line. */
 const ROUTE_COLOR = "#64748b";
@@ -1227,14 +1233,6 @@ function SignalMap({
 }
 
 /** 1.161.18 — serving-cell radio columns: LTE PCell, NR PSCell. */
-const RADIO_COLUMN_CODES = [
-  "cell_rsrp@lte-type-0",
-  "cell_rsrq@lte-type-0",
-  "cell_sinr@lte-type-0",
-  "cell_rsrp@nr-type-199",
-  "cell_rsrq@nr-type-199",
-  "cell_sinr@nr-type-199",
-];
 
 export function SignalingPage({
   projectId,
@@ -1491,10 +1489,7 @@ export function SignalingPage({
   const [linkedMessages, setLinkedMessages] = useState<number[]>([]);
   const [selectedRecord, setSelectedRecord] = useState<Partial<SignalingLine>>();
   const selectionCapture = useRef<string | undefined>(undefined);
-  const caps = useQuery({
-    queryKey: ["signaling-captures", projectId],
-    queryFn: ({ signal }) => getSignaling(projectId, "captures", {}, signal),
-  });
+  const caps = useQuery(signalingCapturesQuery(projectId));
   const capture = selectSignalingCapture(caps.data?.captures ?? [], sharedCapture);
   // Metric columns added from the catalogue: picker dialog + per-selector series.
   const [metricPickerOpen, setMetricPickerOpen] = useState(false);
@@ -1564,18 +1559,11 @@ export function SignalingPage({
     staleTime: 60000,
   });
   const captureRadio = useQuery({
-    queryKey: ["signaling-rf-radio", projectId, capture],
+    ...radioSeriesQuery(projectId, capture ?? ""),
     // The standalone page always needs the series (timeline). The embedded
     // panel has no timeline, so it asks only while an RSRP / RSRQ / SINR
     // column is shown — otherwise those columns could never be filled.
     enabled: !!capture && (!embedded || radioColumnsShown),
-    queryFn: ({ signal }) => {
-      if (!capture) throw new Error("Capture unavailable");
-      // 1.161.18 — explicit serving cells (LTE PCell, NR PSCell) at full
-      // resolution: the bare "cell_rsrp" code no longer names the serving
-      // cell, and a down-sampled series cannot be matched to one message.
-      return getMetricRadioSeries(projectId, capture, RADIO_COLUMN_CODES, signal, 100000);
-    },
     staleTime: 60000,
   });
   const captureDuration =
@@ -1639,12 +1627,8 @@ export function SignalingPage({
     messageFilter.categories !== null || messageFilter.names !== null,
   );
   const catalog = useQuery({
-    queryKey: ["signaling-message-types", projectId, capture],
+    ...messageTypesQuery(projectId, capture ?? ""),
     enabled: !!capture && catalogRequested,
-    queryFn: ({ signal }) =>
-      getAllSignalingRows(projectId, { capture_id: capture, protocols: layers.join(",") }, signal),
-    staleTime: Infinity,
-    retry: false,
   });
   const types = useMemo(() => messageTypes(catalog.data?.rows ?? []), [catalog.data]);
   const messageSelection: MessageSelection = useMemo(

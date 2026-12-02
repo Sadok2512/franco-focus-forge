@@ -93,3 +93,4 @@
 - 1.162.2 — Les templates de workspace sérialisent `panelLayout.span12`; un ancien template sans ce champ le lit comme `{}` afin de conserver la migration `span × 4`.
 - 1.162.2 — Agrandir un panneau = remplir la zone de travail (`.is-frame-max` dans `.kpi-analysis-scroll`), jamais le navigateur. Appliqué aux panneaux Signaling et au tableau des mesures (⋮ → « Agrandir dans la zone de travail », Échap restaure).
 - Un panneau dont on masque une partie (ex. tableau de l'Event Stream) se referme sur son contenu : jamais de zone vide sous une hauteur mémorisée (1.162.6).
+- Données de capture (racines `captureDataKeys` de `src/lib/query-cache.ts`) : jamais périmées, gardées 60 min, rechargées seulement si invalidées ; toute nouvelle requête de capture y ajoute sa racine. Préchargement à l'ouverture via `preloadCaptureData`, mêmes clés que la page (1.163.1).
