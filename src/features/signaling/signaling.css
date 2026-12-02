@@ -1659,3 +1659,83 @@ html:not(.dark) :is(.signaling-workspace, .signaling-workspace-embedded) {
   font-variant-numeric: tabular-nums;
   color: var(--muted-foreground);
 }
+/* 1.162.10 — column header filters */
+.sig-table th .sig-head-filter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 4px;
+  vertical-align: middle;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+  opacity: 0.45;
+}
+.sig-table th:hover .sig-head-filter,
+.sig-table th .sig-head-filter:focus-visible {
+  opacity: 1;
+}
+.sig-table th .sig-head-filter:hover {
+  background: var(--muted);
+}
+.sig-table th .sig-head-filter.is-active {
+  opacity: 1;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.sig-head-filter-pop {
+  width: 260px;
+  padding: 8px;
+  font-size: 12px;
+}
+.sig-head-filter-pop header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.sig-head-filter-pop header button {
+  color: var(--primary);
+  font-size: 12px;
+}
+.sig-head-filter-pop header button:disabled {
+  color: var(--muted-foreground);
+}
+.sig-head-filter-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.sig-head-filter-search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  outline: none;
+}
+.sig-head-filter-pop ul {
+  max-height: 280px;
+  overflow: auto;
+}
+.sig-head-filter-pop li label {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 2px;
+  cursor: pointer;
+}
+.sig-head-filter-pop li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sig-head-filter-pop li em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}

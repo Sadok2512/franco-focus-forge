@@ -132,6 +132,7 @@ import {
 import { MessageFilterPopover } from "./MessageFilterPopover";
 import { MessageColorPopover } from "./MessageColorPopover";
 import { messageRowColor, parseMessageColoring, type MessageColoring } from "./message-coloring";
+import { HeaderColumnFilter } from "./HeaderColumnFilter";
 import "./signaling.css";
 
 const RfTimeline = lazy(() =>
@@ -1673,8 +1674,13 @@ export function SignalingPage({
     () => filterMessageRows(selectedPopulation.data?.rows ?? [], messageSelection),
     [selectedPopulation.data, messageSelection],
   );
-  const listing =
-    messageSelection === null
+  // 1.162.10 — a saved message filter needs the type catalog to resolve. While
+  // it loads, the selection is empty ([]) and the table looked empty ("not
+  // loaded"): it now shows the loading state until the catalog is there.
+  const selectionPending = messageSelection !== null && !catalog.data && !catalog.isError;
+  const listing = selectionPending
+    ? { ...selectedPopulation, data: undefined, isFetching: true }
+    : messageSelection === null
       ? remoteListing
       : {
           ...selectedPopulation,
@@ -1691,6 +1697,85 @@ export function SignalingPage({
                 : undefined,
           isFetching: messageSelection.length > 0 && selectedPopulation.isFetching,
         };
+  // 1.162.10 — column header filters (user request). They edit the same
+  // proven filters as the Filters popover; nothing is filtered twice.
+  const messageNameOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const type of types) counts.set(type.name, (counts.get(type.name) ?? 0) + type.count);
+    return [...counts]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([name, count]) => ({ value: name, label: name, count }));
+  }, [types]);
+  const headerFilter = (column: string, label: string) => {
+    if (column === "layer")
+      return (
+        <HeaderColumnFilter
+          column={column}
+          label={label}
+          options={layers.map((l) => ({ value: l, label: LAYER_BADGE[l]?.label ?? l }))}
+          selected={protocols.length === layers.length ? [] : protocols}
+          onChange={(next) => {
+            setProtocols(next.length ? layers.filter((l) => next.includes(l)) : layers);
+            resetPage();
+          }}
+        />
+      );
+    if (column === "direction")
+      return (
+        <HeaderColumnFilter
+          column={column}
+          label={label}
+          single
+          options={[
+            { value: "UL", label: "UL" },
+            { value: "DL", label: "DL" },
+            { value: "unknown", label: t("sigTable.undocumented") },
+          ]}
+          selected={direction ? [direction] : []}
+          onChange={(next) => {
+            setDirection(next[0] ?? "");
+            resetPage();
+          }}
+        />
+      );
+    if (column === "technology")
+      return (
+        <HeaderColumnFilter
+          column={column}
+          label={label}
+          single
+          options={[
+            { value: "LTE", label: "LTE" },
+            { value: "NR", label: "NR" },
+          ]}
+          selected={technology ? [technology] : []}
+          onChange={(next) => {
+            setTechnology(next[0] ?? "");
+            resetPage();
+          }}
+        />
+      );
+    if (column === "message_name")
+      return (
+        <HeaderColumnFilter
+          column={column}
+          label={label}
+          options={messageNameOptions}
+          loading={!catalog.data}
+          selected={messageFilter.names ?? []}
+          onChange={(next) => {
+            setCatalogRequested(true);
+            setMessageFilter({
+              ...messageFilter,
+              names: next.length ? next : null,
+              preset: null,
+            });
+            resetPage();
+          }}
+        />
+      );
+    return null;
+  };
   // The Call Flow lists the messages around the selected one. They come from
   // the page that holds it and are kept when the list moves to another page,
   // so the diagram does not empty while the message stays selected.
@@ -2986,6 +3071,7 @@ export function SignalingPage({
                                     ) : (
                                       label
                                     )}
+                                    {headerFilter(c, label)}
                                   </th>
                                 );
                               })}

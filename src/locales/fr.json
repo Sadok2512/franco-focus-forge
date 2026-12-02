@@ -1159,6 +1159,9 @@
     "close": "Fermer"
   },
   "sigTable": {
+    "headerFilter": "Filtrer {{col}}",
+    "headerFilterAll": "Tout",
+    "headerFilterSearch": "Rechercher…",
     "filters": "Filtres",
     "filterMessages": "Messages",
     "filterLayer": "Couche",

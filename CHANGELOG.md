@@ -1,3 +1,9 @@
+## 1.163.0 (minor) — BC4 2026-12-02 — L3 : filtres dans les en-têtes de colonnes + messages visibles à l'ouverture
+
+- Filtre (entonnoir) dans les en-têtes Layer, Dir, Message et Tech : cases à cocher (Layer, Message, avec recherche et comptes de la capture) ou choix unique (Dir, Tech). Ils modifient les mêmes filtres que le panneau Filtres — jamais un second filtrage ; l'entonnoir est bleu quand le filtre est actif, « Tout » le retire, la dernière valeur ne peut pas être décochée.
+- Ouverture d'un projet : avec un filtre Messages enregistré, le tableau restait vide tant que la liste complète des types n'était pas chargée (sélection vide = aucune ligne). Il affiche désormais « Chargement… » jusqu'à ce qu'elle arrive, puis les lignes.
+- Tests : `signaling-header-filter` (multi, dernière valeur, choix unique, état de chargement) ; preuve par mutation.
+
 ## 1.162.9 (patch) — BC4 2026-12-02 — L3 : intensité des couleurs de messages
 
 - « Colorer les messages » : curseur « Intensité des couleurs » de 25 % à 300 % (pas de 25 %), 100 % = pastel actuel. Sous 100 % la couleur s'estompe ; au-dessus elle est saturée et foncée (luminosité jamais sous 55 %, texte lisible). S'applique aux catégories et aux règles personnalisées, aperçu dans les pastilles, enregistré avec le workspace.
