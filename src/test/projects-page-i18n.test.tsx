@@ -9,6 +9,8 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-router")>()),
   createFileRoute: () => (options: Record<string, unknown>) => ({ options }),
   useNavigate: () => vi.fn(),
+  // Rendered outside a router: no child route (project detail) is active.
+  useChildMatches: () => false,
 }));
 
 // Values are visibly TEST-marked; they never stand for real reference data.

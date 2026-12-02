@@ -1,3 +1,9 @@
+## 1.162.10 (patch) — BC3 2026-12-02 — Projets : la fiche projet s'affiche enfin
+
+- Bug : `/projects/$projectId` est une route enfant de `/projects`, mais `_app.projects.tsx` ne rendait pas de `<Outlet />`. La fiche projet était matchée mais jamais affichée : la liste restait à l'écran.
+- Correctif : quand une route enfant est active (`useChildMatches`), la route `/projects` rend l'`<Outlet />` à la place de la liste. Design inchangé, aucun nouveau texte.
+- Test de routage (`projects-detail-routing.test.tsx`, historique mémoire) : `/projects/TEST-p1` affiche la fiche, `/projects` affiche la liste. Preuve par mutation : sans l'Outlet, le test de la fiche échoue.
+
 ## 1.162.9 (patch) — BC4 2026-12-02 — L3 : intensité des couleurs de messages
 
 - « Colorer les messages » : curseur « Intensité des couleurs » de 25 % à 300 % (pas de 25 %), 100 % = pastel actuel. Sous 100 % la couleur s'estompe ; au-dessus elle est saturée et foncée (luminosité jamais sous 55 %, texte lisible). S'applique aux catégories et aux règles personnalisées, aperçu dans les pastilles, enregistré avec le workspace.
