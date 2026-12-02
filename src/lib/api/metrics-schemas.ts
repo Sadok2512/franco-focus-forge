@@ -356,6 +356,7 @@ const MetricAnalysisPayloadSchema = z.object({
       serving_cell_lng: z.number().nullable().optional(),
       serving_cell_pci: z.number().int().nullable().optional(),
       serving_cell_arfcn: z.number().int().nullable().optional(),
+      serving_cell_system: z.string().nullable().optional(),
       serving_link_distance_m: z.number().nullable().optional(),
       serving_link_confidence: z
         .enum([

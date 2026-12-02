@@ -159,7 +159,7 @@ describe("Selection ring of a drive point", () => {
     await waitFor(() =>
       expect(
         links?.setData.mock.calls.some(([data]) =>
-          JSON.stringify(data).includes('"link_type":"serving"'),
+          JSON.stringify(data).includes('"role":"lte_pcell"'),
         ),
       ).toBe(true),
     );
@@ -175,7 +175,7 @@ describe("Selection ring of a drive point", () => {
     ).toBe(true);
     expect(
       links?.setData.mock.calls.some(([data]) =>
-        JSON.stringify(data).includes('"link_type":"nr_anchor"'),
+        JSON.stringify(data).includes('"role":"nr_pscell"'),
       ),
     ).toBe(true);
     expect(

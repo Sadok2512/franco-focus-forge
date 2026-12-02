@@ -1,4 +1,5 @@
 import { isProbableCellRef } from "./cell-ref-confidence";
+import { legendInterval, legendPercent } from "./legend-format";
 import {
   ArrowDown,
   ArrowUp,
@@ -190,12 +191,6 @@ const GRID_COLUMN_MIME = "application/x-bc4-table-column";
 const ALL_ROWS_PAGE_SIZE = 5000;
 type TablePageSize = 25 | 50 | 100 | typeof ALL_ROWS_PAGE_SIZE;
 const COLORS = ["#60a5fa", "#34d399", "#fbbf24", "#c084fc", "#fb7185", "#22d3ee", "#fb923c"];
-function metricClassRange(item: MetricClass): string {
-  if (item.min === -Infinity && item.max === Infinity) return "all";
-  if (item.min === -Infinity) return `< ${Number(item.max.toPrecision(3))}`;
-  if (item.max === Infinity) return `≥ ${Number(item.min.toPrecision(3))}`;
-  return `${Number(item.min.toPrecision(3))} – ${Number(item.max.toPrecision(3))}`;
-}
 export type View = "table" | "graph" | "histogram" | "scatter" | "map";
 export type MetricPane = "charts" | "table" | "overlay";
 
@@ -1069,7 +1064,22 @@ function MetricMap({
     <div className="space-y-1" data-testid="metric-map-legend">
       {closed ? null : (
         <MapLegendSection
-          title={`${label}${unit ? ` · ${unit}` : ""}`}
+          title={
+            <span className="map-legend-title" title={label}>
+              <span className="block break-words">{readableMetricName(label)}</span>
+              <span className="block text-[10px] font-normal text-muted-foreground">
+                {[
+                  unit || null,
+                  translate("mapLegend.samples", {
+                    count: mapFeaturesWithClasses.length,
+                    formatted: mapFeaturesWithClasses.length.toLocaleString(),
+                  }),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </span>
+          }
           action={
             <>
               <MapLegendHeaderActions
@@ -1115,18 +1125,16 @@ function MetricMap({
                   const count = mapFeaturesWithClasses.filter(
                     (feature) => "cls" in feature.properties && feature.properties.cls === item.id,
                   ).length;
-                  const meta = [];
-                  if (legendSettings.showCount) meta.push(count.toLocaleString());
+                  const cells: string[] = [];
+                  if (legendSettings.showCount) cells.push(count.toLocaleString());
                   if (legendSettings.showPercent)
-                    meta.push(
-                      `${mapFeaturesWithClasses.length ? ((count / mapFeaturesWithClasses.length) * 100).toFixed(1) : "0.0"}%`,
-                    );
+                    cells.push(legendPercent(count, mapFeaturesWithClasses.length));
                   return (
                     <MapLegendRow
                       key={item.id}
                       color={item.color}
-                      label={metricClassRange(item)}
-                      meta={meta.join(" · ")}
+                      label={legendInterval(item.min, item.max)}
+                      cells={cells}
                       checked={!presentation.hidden.includes(item.id)}
                       onToggle={() =>
                         setPresentation({
@@ -1154,28 +1162,15 @@ function MetricMap({
 
           {settingsOpen && (
             <div ref={settingsRef} className="space-y-2" data-testid="metric-map-settings">
-              {!categories && (
-                <MetricLegendSettingsPanel
-                  metric={label}
-                  classes={numericClasses}
-                  settings={legendSettings}
-                  onChange={setLegendSettings}
-                  onClose={() => setSettingsOpen(false)}
-                />
-              )}
-              <div className="kpi-metric-map-settings">
-                <div className="kpi-metric-map-settings-head">
-                  <strong>{translate("mapWorkspace.legendSettings")}</strong>
-                  <button
-                    type="button"
-                    aria-label={translate("mapWorkspace.closeLegend")}
-                    onClick={() => {
-                      setSettingsOpen(false);
-                    }}
-                  >
-                    <X size={13} />
-                  </button>
-                </div>
+              <MetricLegendSettingsPanel
+                metric={readableMetricName(label)}
+                classes={numericClasses}
+                settings={legendSettings}
+                onChange={setLegendSettings}
+                onClose={() => setSettingsOpen(false)}
+                numeric={!categories}
+                extra={
+                  <div className="kpi-metric-map-settings is-inline">
                 <label>
                   {translate("metrics.mapPalette")}
                   <select
@@ -1218,7 +1213,9 @@ function MetricMap({
                     }
                   />
                 </label>
-              </div>
+                  </div>
+                }
+              />
             </div>
           )}
         </MapLegendSection>

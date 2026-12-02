@@ -115,7 +115,8 @@ describe("Metric map legend controls", () => {
     const legend = await legendOf();
     const ranges = within(legend).getAllByRole("checkbox");
     expect(ranges.length).toBeGreaterThanOrEqual(2);
-    expect(legend).toHaveTextContent("%");
+    // 1.164.0 — the % column reads N/D when the population is empty, never 0 %.
+    expect(legend).toHaveTextContent(/%|N\/D/);
     fireEvent.click(ranges[0]!);
     expect(ranges[0]).not.toBeChecked();
     fireEvent.click(within(legend).getByRole("button", { name: "Collapse metric legend" }));

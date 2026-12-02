@@ -13,7 +13,8 @@ const GEOREF_BAND_COLORS: Record<string, string> = {
 };
 
 /** GEOREF normalizeBandKey + DEFAULT_BAND_COLORS for the supported cell bands. */
-export function getGeorefBandColor(band: unknown, technology: unknown): string {
+/** Band key (NR3500, L1800…) of a band label, or null when unrecognised. */
+export function georefBandKey(band: unknown, technology: unknown): string | null {
   const normalized = String(band ?? "")
     .replace(/[\s_-]+/g, "")
     .replace(/MHZ/gi, "")
@@ -29,6 +30,14 @@ export function getGeorefBandColor(band: unknown, technology: unknown): string {
   else if (!is5g && (normalized.includes("2100") || normalized === "B1")) key = "L2100";
   else if (!is5g && (normalized.includes("800") || normalized.includes("B20"))) key = "L800";
   else if (!is5g && (normalized.includes("700") || normalized === "B28")) key = "L700";
+  return key;
+}
+
+export function getGeorefBandColor(band: unknown, technology: unknown): string {
+  const key = georefBandKey(band, technology);
+  const tech = String(technology ?? "").toUpperCase();
+  const is5g =
+    tech.includes("5G") || tech === "NR" || /^N\d+$/i.test(String(band ?? "").replace(/[\s_-]+/g, ""));
   return (key && GEOREF_BAND_COLORS[key]) || (is5g ? "#7C3AED" : "#F39C12");
 }
 

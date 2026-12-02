@@ -31,11 +31,6 @@ import {
   type RsrpPosition,
 } from "./drive-rsrp";
 import {
-  CELL_LINK_COLORS,
-  CELL_LINK_KINDS,
-  CELL_LINK_STYLE,
-  cellLinkDasharray,
-  cellLinkWidth,
   certifiedPointCellLinks,
   preferredCertifiedPoint,
   pointDetails,
@@ -44,6 +39,21 @@ import {
 } from "./measurement-point-popup";
 import { MapLegendList, MapLegendRow, MapLegendSection, MapLegendSettings } from "./map-legend";
 import { metricMapKey } from "./query-keys";
+import {
+  LINK_BASE_WIDTH,
+  LINK_COLORS,
+  LINK_DASH,
+  LINK_GROUPS,
+  buildLinkFeatures,
+  groupKind,
+  groupVisible,
+  linkRole,
+  roleGroup,
+  sectorFocusOf,
+  type LinkDisplayMode,
+  type LinkGroup,
+} from "./cell-link-model";
+import { setSectorFocus } from "./sector-focus";
 import { readPreferencesWithLinkReset } from "./mapLinkPreferenceMigration";
 import type { MetricMapResponse } from "@/lib/api/metrics-schemas";
 
@@ -53,38 +63,20 @@ const SELECTED_LAYER = "bc4-drive-rsrp-selected";
 const SERVING_SITE_SOURCE = "bc4-drive-rsrp-serving-site";
 const SERVING_SITE_LAYER = "bc4-drive-rsrp-serving-site";
 const LINK_SOURCE = "bc4-drive-rsrp-serving-links";
-const NEIGHBOUR_LINK_LAYER = "bc4-drive-rsrp-neighbour-links";
-const NR_ANCHOR_LINK_LAYER = "bc4-drive-rsrp-nr-anchor-links";
-const SERVING_PROBABLE_LINK_LAYER = "bc4-drive-rsrp-serving-probable-links";
-const SERVING_LINK_LAYER = "bc4-drive-rsrp-serving-links";
+
+/** 1.164.0 — one line layer (and its outline) per link group, painted
+ * neighbours → NR → LTE so the LTE PCell is on top. Probable links share the
+ * group style but are faded (`alpha`), never painted like a proof. */
 export const DRIVE_CELL_LINK_LAYER_SPECS = [
-  { id: NEIGHBOUR_LINK_LAYER, kind: "neighbour" },
-  { id: NR_ANCHOR_LINK_LAYER, kind: "nr_anchor" },
-  // Probable serving evidence stays visible but dashed; proven evidence is
-  // painted last and solid if both ever share the same endpoint.
-  { id: SERVING_PROBABLE_LINK_LAYER, kind: "serving", confidence: "probable" },
-  { id: SERVING_LINK_LAYER, kind: "serving", confidence: "proven" },
-] as const;
+  { id: "bc4-drive-link-neighbour", group: "neighbour" },
+  { id: "bc4-drive-link-nr", group: "nr" },
+  { id: "bc4-drive-link-lte", group: "lte" },
+] as const satisfies readonly { id: string; group: LinkGroup }[];
 
 export function cellLinkHaloLayerId(layerId: string) {
   return `${layerId}-halo`;
 }
 
-/**
- * Coincident server links need a presentation-only separation or the last
- * painted kind hides every other kind. The radio endpoint itself stays
- * untouched; MapLibre applies this offset in screen pixels while painting.
- */
-export function cellLinkVisualOffset(link: RadioCellLink, links: readonly RadioCellLink[]): number {
-  const endpoint = `${link.lat.toFixed(6)}:${link.lng.toFixed(6)}`;
-  const coincident = links.filter(
-    (candidate) => `${candidate.lat.toFixed(6)}:${candidate.lng.toFixed(6)}` === endpoint,
-  );
-  if (coincident.length < 2) return 0;
-  if (link.kind === "neighbour") return -2;
-  if (link.kind === "nr_anchor") return 2;
-  return 0;
-}
 /**
  * A measurement's own legend colour. The selection ring borrows it so the
  * point is never framed in a colour that is not its own.
@@ -105,12 +97,20 @@ type Prefs = {
   opacity: number;
   hidden: RsrpClassId[];
   links: Record<CellLinkKind, boolean>;
+  /** 1.164.0 — which points draw their links (default: selected only). */
+  linkMode: LinkDisplayMode;
+  /** Line width scale in % (50–200) and opacity in % (20–100). */
+  linkWidth: number;
+  linkOpacity: number;
 };
 const DEFAULT: Prefs = {
   on: true,
   opacity: 90,
   hidden: [],
   links: { serving: true, neighbour: false, nr_anchor: true },
+  linkMode: "selected",
+  linkWidth: 100,
+  linkOpacity: 100,
 };
 const LAST_CAPTURE_STORE = "bc4.driveRsrp.lastCapture";
 
@@ -484,40 +484,74 @@ export function DriveRsrpLayer({
     () => activePointCellLinks(pointLinks, selectedPoint, projectId, effectiveCaptureId),
     [effectiveCaptureId, pointLinks, projectId, selectedPoint],
   );
+  // 1.164.0 — viewport for the "visible points" mode (updated on moveend).
+  const [linkBounds, setLinkBounds] = useState<{
+    west: number;
+    south: number;
+    east: number;
+    north: number;
+  } | null>(null);
+  useEffect(() => {
+    if (!map || prefs.linkMode !== "visible") return;
+    const read = () => {
+      const b = map.getBounds?.();
+      if (b)
+        setLinkBounds({
+          west: b.getWest(),
+          south: b.getSouth(),
+          east: b.getEast(),
+          north: b.getNorth(),
+        });
+    };
+    read();
+    map.on("moveend", read);
+    return () => {
+      map.off("moveend", read);
+    };
+  }, [map, prefs.linkMode]);
   const linkFeatures = useMemo(() => {
-    if (!activeLinks || !effectiveCaptureId) return [];
-    const { point, links } = activeLinks;
-    return links
-      .filter((link) => effectiveLinkVisibility[link.kind])
-      .map((link) => ({
-        type: "Feature" as const,
-        geometry: {
-          type: "LineString" as const,
-          coordinates: [
-            [point.lng, point.lat],
-            [link.lng, link.lat],
-          ],
-        },
-        properties: {
-          project_id: projectId,
-          capture_id: effectiveCaptureId,
-          seq: point.seq,
-          link_type: link.kind,
-          confidence: link.confidence,
-          source: link.source ?? "",
-          visual_offset: cellLinkVisualOffset(link, links),
-          selected: true,
-          has_selection: true,
-        },
-      }));
-  }, [activeLinks, effectiveCaptureId, effectiveLinkVisibility, projectId]);
+    if (!effectiveCaptureId) return [];
+    const selectedSeq =
+      selectedPoint &&
+      selectedPoint.projectId === projectId &&
+      selectedPoint.captureId === effectiveCaptureId
+        ? selectedPoint.seq
+        : null;
+    if (prefs.linkMode === "selected" && selectedSeq == null) return [];
+    return buildLinkFeatures(pointLinks, {
+      mode: prefs.linkMode,
+      selectedSeq,
+      visibility: effectiveLinkVisibility,
+      bounds: linkBounds,
+    });
+  }, [
+    effectiveCaptureId,
+    effectiveLinkVisibility,
+    linkBounds,
+    pointLinks,
+    prefs.linkMode,
+    projectId,
+    selectedPoint,
+  ]);
+  // Highlight the selected point's serving sectors and dim the others.
+  useEffect(() => {
+    if (!map) return;
+    setSectorFocus(map, prefs.on ? sectorFocusOf(linkFeatures) : []);
+  }, [map, linkFeatures, prefs.on]);
+  useEffect(() => {
+    if (!map) return;
+    return () => setSectorFocus(map, []);
+  }, [map]);
   const linkCounts = useMemo(
     () =>
       pointLinks
         .flatMap(({ links }) => links)
-        .reduce<Record<CellLinkKind, number>>(
-          (counts, link) => ({ ...counts, [link.kind]: counts[link.kind] + 1 }),
-          { serving: 0, neighbour: 0, nr_anchor: 0 },
+        .reduce<Record<LinkGroup, number>>(
+          (counts, link) => {
+            const group = roleGroup(linkRole(link));
+            return { ...counts, [group]: counts[group] + 1 };
+          },
+          { lte: 0, nr: 0, neighbour: 0 },
         ),
     [pointLinks],
   );
@@ -580,10 +614,7 @@ export function DriveRsrpLayer({
       // measurement component. Keep every selected radio link above those
       // overlays; serving remains last in the declared order. Point circles
       // remain independently clickable through layer-specific hit testing.
-      const ordered = [
-        ...DRIVE_CELL_LINK_LAYER_SPECS.filter((layer) => layer.kind !== "serving"),
-        ...DRIVE_CELL_LINK_LAYER_SPECS.filter((layer) => layer.kind === "serving"),
-      ];
+      const ordered = DRIVE_CELL_LINK_LAYER_SPECS;
       for (const spec of ordered) {
         const haloId = cellLinkHaloLayerId(spec.id);
         if (map.getLayer(haloId)) map.moveLayer(haloId);
@@ -601,19 +632,13 @@ export function DriveRsrpLayer({
           data: { type: "FeatureCollection", features: [] },
         });
       }
+      const widthScale = prefs.linkWidth / 100;
+      const opacityScale = prefs.linkOpacity / 100;
       for (const spec of DRIVE_CELL_LINK_LAYER_SPECS) {
-        const dasharray =
-          "confidence" in spec && spec.confidence === "probable"
-            ? ([3, 3] as [number, number])
-            : cellLinkDasharray(spec.kind);
-        const filter: FilterSpecification =
-          "confidence" in spec
-            ? [
-                "all",
-                ["==", ["get", "link_type"], spec.kind],
-                ["==", ["get", "confidence"], spec.confidence],
-              ]
-            : ["==", ["get", "link_type"], spec.kind];
+        const dasharray = LINK_DASH[spec.group];
+        const filter: FilterSpecification = ["==", ["get", "group"], spec.group];
+        const width = LINK_BASE_WIDTH[spec.group] * widthScale;
+        const alpha = ["*", opacityScale, ["get", "alpha"]] as unknown as number;
         const haloId = cellLinkHaloLayerId(spec.id);
         if (!map.getLayer(haloId)) {
           map.addLayer({
@@ -623,11 +648,12 @@ export function DriveRsrpLayer({
             filter,
             layout: { "line-cap": "round", "line-join": "round" },
             paint: {
-              "line-color": "rgba(255,255,255,0.94)",
-              "line-width": cellLinkWidth(spec.kind) + 3,
-              "line-opacity": 0.9,
-              "line-offset": ["get", "visual_offset"],
-              ...(dasharray ? { "line-dasharray": dasharray } : {}),
+              // Subtle contrasting outline: keeps the line readable on
+              // satellite imagery without changing its colour.
+              "line-color": "rgba(255,255,255,0.9)",
+              "line-width": width + 2.5,
+              "line-opacity": alpha,
+              "line-offset": ["get", "offset"],
             },
           });
         }
@@ -639,17 +665,21 @@ export function DriveRsrpLayer({
             filter,
             layout: { "line-cap": "round", "line-join": "round" },
             paint: {
-              "line-color": CELL_LINK_COLORS[spec.kind],
-              "line-width": cellLinkWidth(spec.kind),
-              "line-opacity": CELL_LINK_STYLE.selectedOpacity,
-              "line-offset": ["get", "visual_offset"],
+              "line-color": LINK_COLORS[spec.group],
+              "line-width": width,
+              "line-opacity": alpha,
+              "line-offset": ["get", "offset"],
               ...(dasharray ? { "line-dasharray": dasharray } : {}),
             },
           });
         }
-        // Also repair maps whose source survived a style/component refresh.
         map.setFilter(haloId, filter);
         map.setFilter(spec.id, filter);
+        // Width / opacity settings change paint only (no source rebuild).
+        map.setPaintProperty?.(haloId, "line-width", width + 2.5);
+        map.setPaintProperty?.(haloId, "line-opacity", alpha);
+        map.setPaintProperty?.(spec.id, "line-width", width);
+        map.setPaintProperty?.(spec.id, "line-opacity", alpha);
       }
       if (!map.getSource(SOURCE)) {
         map.addSource(SOURCE, {
@@ -742,6 +772,97 @@ export function DriveRsrpLayer({
     };
   }, [map, sourceFeatures, linkFeatures, prefs, metricSize, selectedPoint, hostOwnsPoints]);
 
+  // 1.164.0 — link tooltip (hover; a click pins it): role, PCI, channel,
+  // band, site, distance and mapping confidence of that exact link.
+  useEffect(() => {
+    if (!map) return;
+    let popup: { remove: () => void } | null = null;
+    let pinned = false;
+    const layers = DRIVE_CELL_LINK_LAYER_SPECS.map((spec) => spec.id);
+    const html = (props: Record<string, unknown>) => {
+      const role = String(props["role"] ?? "");
+      const channel = props["channel"];
+      const nr = role === "nr_pscell" || role === "nr_pcell";
+      const rows: Array<[string, unknown]> = [
+        [t("mapLinks.pci"), props["pci"]],
+        [nr ? "NR-ARFCN" : "EARFCN", channel],
+        [t("mapLinks.band"), props["band"]],
+        [t("mapLinks.site"), props["site"]],
+        [
+          t("mapLinks.distance"),
+          typeof props["distance_m"] === "number"
+            ? `${Math.round(props["distance_m"] as number)} m`
+            : null,
+        ],
+      ];
+      const root = document.createElement("div");
+      root.className = "bc4-link-tip";
+      const title = document.createElement("strong");
+      title.textContent = t(`mapLinks.role.${role}`);
+      root.append(title);
+      const conf = document.createElement("span");
+      conf.className = `bc4-link-tip-conf is-${String(props["confidence"])}`;
+      conf.textContent = t(`mapLinks.confidence.${String(props["confidence"])}`);
+      root.append(conf);
+      for (const [label, value] of rows) {
+        const row = document.createElement("div");
+        const k = document.createElement("span");
+        k.textContent = label;
+        const v = document.createElement("b");
+        v.textContent = value == null || value === "" ? "N/D" : String(value);
+        row.append(k, v);
+        root.append(row);
+      }
+      return root;
+    };
+    const show = async (e: MapLayerMouseEvent, pin: boolean) => {
+      const feature = e.features?.[0];
+      if (!feature) return;
+      if (pinned && !pin) return;
+      const { Popup } = await import("maplibre-gl");
+      popup?.remove();
+      pinned = pin;
+      const next = new Popup({
+        closeButton: pin,
+        closeOnClick: pin,
+        offset: 8,
+        className: "bc4-link-popup",
+      })
+        .setLngLat(e.lngLat)
+        .setDOMContent(html(feature.properties ?? {}))
+        .addTo(map);
+      next.on?.("close", () => {
+        pinned = false;
+      });
+      popup = next;
+    };
+    const enter = (e: MapLayerMouseEvent) => {
+      map.getCanvas().style.cursor = "pointer";
+      void show(e, false);
+    };
+    const leave = () => {
+      map.getCanvas().style.cursor = "";
+      if (!pinned) {
+        popup?.remove();
+        popup = null;
+      }
+    };
+    const click = (e: MapLayerMouseEvent) => void show(e, true);
+    for (const id of layers) {
+      map.on("mousemove", id, enter);
+      map.on("mouseleave", id, leave);
+      map.on("click", id, click);
+    }
+    return () => {
+      for (const id of layers) {
+        map.off("mousemove", id, enter);
+        map.off("mouseleave", id, leave);
+        map.off("click", id, click);
+      }
+      popup?.remove();
+    };
+  }, [map, t]);
+
   // Serving site circle: a pulsing ring at the API-published serving cell
   // position of the selected point (never inferred).
   useEffect(() => {
@@ -774,7 +895,7 @@ export function DriveRsrpLayer({
             "circle-color": "rgba(37,99,235,0.16)",
             "circle-opacity": 1,
             "circle-stroke-width": 2.5,
-            "circle-stroke-color": CELL_LINK_COLORS.serving,
+            "circle-stroke-color": LINK_COLORS.lte,
           },
         });
       map.moveLayer(SERVING_SITE_LAYER);
@@ -1067,22 +1188,64 @@ export function DriveRsrpLayer({
   // Legend rows shared by the control card and the host map's own legend panel:
   // the RSRP classes (click to hide or show them) and the proven cell links.
   const cellLinkLegend = (
-    <MapLegendSettings title={t("metrics.mapCellLinks")}>
+    <MapLegendSettings title={t("mapLinks.title")}>
       <MapLegendList>
-        {CELL_LINK_KINDS.map((kind) => (
-          <MapLegendRow
-            key={kind}
-            swatch="line"
-            color={CELL_LINK_COLORS[kind]}
-            lineStyle={cellLinkDasharray(kind) ? "dashed" : "solid"}
-            lineWidth={cellLinkWidth(kind)}
-            label={t(`metrics.mapLink.${kind}`)}
-            meta={linkCounts[kind]}
-            checked={effectiveLinkVisibility[kind]}
-            onToggle={() => updateLinkVisibility(kind)}
-          />
-        ))}
+        {LINK_GROUPS.map((group) => {
+          const kind = groupKind(group);
+          return (
+            <MapLegendRow
+              key={group}
+              swatch="line"
+              color={LINK_COLORS[group]}
+              lineStyle={group === "lte" ? "solid" : group === "nr" ? "dashed" : "dotted"}
+              lineWidth={Math.max(1, LINK_BASE_WIDTH[group])}
+              label={t(`mapLinks.group.${group}`)}
+              meta={linkCounts[group]}
+              checked={groupVisible(group, effectiveLinkVisibility)}
+              onToggle={() => updateLinkVisibility(kind)}
+            />
+          );
+        })}
       </MapLegendList>
+      <p className="bc4-link-legend-note">{t("mapLinks.probableNote")}</p>
+      <div className="bc4-link-legend-controls">
+        <label>
+          <span>{t("mapLinks.mode")}</span>
+          <select
+            value={prefs.linkMode}
+            onChange={(event) => update({ linkMode: event.target.value as LinkDisplayMode })}
+            data-testid="map-link-mode"
+          >
+            <option value="selected">{t("mapLinks.modeSelected")}</option>
+            <option value="visible">{t("mapLinks.modeVisible")}</option>
+            <option value="all">{t("mapLinks.modeAll")}</option>
+          </select>
+        </label>
+        <label>
+          <span>{t("mapLinks.width")}</span>
+          <input
+            type="range"
+            min={50}
+            max={200}
+            step={10}
+            value={prefs.linkWidth}
+            onChange={(event) => update({ linkWidth: Number(event.target.value) })}
+          />
+          <output>{prefs.linkWidth} %</output>
+        </label>
+        <label>
+          <span>{t("mapLinks.opacity")}</span>
+          <input
+            type="range"
+            min={20}
+            max={100}
+            step={5}
+            value={prefs.linkOpacity}
+            onChange={(event) => update({ linkOpacity: Number(event.target.value) })}
+          />
+          <output>{prefs.linkOpacity} %</output>
+        </label>
+      </div>
     </MapLegendSettings>
   );
   const legendRows = (

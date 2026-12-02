@@ -16,6 +16,7 @@ import {
 } from "./georef-cell-geometry";
 import { buildCellCard, buildSiteCard, cellKey } from "./site-cell-popup";
 import { beamOpacity, beamRadiusScale } from "./beam-display";
+import { getSectorFocus, reliableFocus, sectorMatchExpression, subscribeSectorFocus } from "./sector-focus";
 
 const SITE_SOURCE_ID = "bc4-sites";
 const CELL_SOURCE_ID = "bc4-cells";
@@ -612,6 +613,13 @@ export function useSitesLayer(
     source.setData({ type: "FeatureCollection", features: [...beams, ...cellFeatures] });
   }, [map, cellsEnabled, status.cells, status.zoom, display.beamSize]);
 
+  // 1.164.0 — sector focus published by the link layer for the selected point.
+  const [focusTick, setFocusTick] = useState(0);
+  useEffect(() => {
+    if (!map) return;
+    return subscribeSectorFocus(map, () => setFocusTick((n) => n + 1));
+  }, [map]);
+
   // Beams / labels visibility toggles (Layers panel) — layout only, no refetch.
   useEffect(() => {
     if (!map) return;
@@ -623,13 +631,31 @@ export function useSitesLayer(
       set(CELL_BEAM_OUTLINE_LAYER_ID, display.beams);
       set(SITE_LABEL_LAYER_ID, display.labels);
       const opacity = beamOpacity(display.beamIntensity);
-      if (map.getLayer(CELL_BEAM_LAYER_ID)) map.setPaintProperty?.(CELL_BEAM_LAYER_ID, "fill-opacity", opacity);
-      if (map.getLayer(CELL_BEAM_OUTLINE_LAYER_ID)) map.setPaintProperty?.(CELL_BEAM_OUTLINE_LAYER_ID, "line-opacity", opacity === 0 ? 0 : Math.min(1, opacity * 2));
+      const outline = opacity === 0 ? 0 : Math.min(1, opacity * 2);
+      // Selected point: its serving sectors (PCI + site) are emphasised and
+      // every other sector is dimmed; a probable mapping gets a lighter
+      // emphasis than a proven one. No selection → the user's intensity.
+      const focus = reliableFocus(getSectorFocus(map));
+      const proven = sectorMatchExpression(focus, false);
+      const probable = sectorMatchExpression(focus, true);
+      type NumExpr = import("maplibre-gl").DataDrivenPropertyValueSpecification<number>;
+      const fill = (focus.length
+        ? ["case", proven, Math.min(0.75, opacity * 2.4 + 0.15), probable, Math.min(0.55, opacity * 1.8 + 0.08), opacity * 0.35]
+        : opacity) as NumExpr;
+      const line = (focus.length
+        ? ["case", proven, 1, probable, 0.8, outline * 0.35]
+        : outline) as NumExpr;
+      const lineWidth = (focus.length ? ["case", proven, 2.4, probable, 1.8, 0.85] : 0.85) as NumExpr;
+      if (map.getLayer(CELL_BEAM_LAYER_ID)) map.setPaintProperty?.(CELL_BEAM_LAYER_ID, "fill-opacity", fill);
+      if (map.getLayer(CELL_BEAM_OUTLINE_LAYER_ID)) {
+        map.setPaintProperty?.(CELL_BEAM_OUTLINE_LAYER_ID, "line-opacity", line);
+        map.setPaintProperty?.(CELL_BEAM_OUTLINE_LAYER_ID, "line-width", lineWidth);
+      }
     };
     apply();
     const id = setTimeout(apply, 120);
     return () => clearTimeout(id);
-  }, [map, display.beams, display.labels, display.beamIntensity]);
+  }, [map, display.beams, display.labels, display.beamIntensity, focusTick]);
 
   return status;
 }

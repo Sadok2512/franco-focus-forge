@@ -44,7 +44,10 @@
     "showCount": "Afficher Count",
     "showPercent": "Afficher %",
     "gradient": "Gradient",
-    "closeSettings": "Fermer les réglages"
+    "closeSettings": "Fermer les réglages",
+    "samples_one": "{{formatted}} échantillon",
+    "samples_other": "{{formatted}} échantillons",
+    "resetColors": "Réinitialiser les couleurs"
   },
   "mapMetricDrop": {
     "visibility": "Afficher / masquer {{metric}}",
@@ -1805,7 +1808,9 @@
       "metrics": "Métriques",
       "noMetrics": "Aucune autre métrique publiée pour ce point."
     },
-    "gpsPoints": "Points GPS"
+    "gpsPoints": "Points GPS",
+    "resizeSidebar": "Redimensionner le panneau",
+    "legendEmpty": "Pas encore de légende pour cette carte : ajoutez une métrique ou la couche drive."
   },
   "settingsGeo": {
     "cellReferenceDetectedTitle": "Référentiel cellulaire détecté",
@@ -2270,5 +2275,34 @@
     "exportCsv": "CSV (points tracés)",
     "exportUnavailable": "Export indisponible : le tracé temporel n'est pas affiché.",
     "exportPngFailed": "Échec de l'export PNG."
+  },
+  "mapLinks": {
+    "title": "Liens serving et voisines",
+    "group": {
+      "lte": "LTE PCell",
+      "nr": "NR PSCell (NSA) / PCell (SA)",
+      "neighbour": "Cellules voisines"
+    },
+    "role": {
+      "lte_pcell": "LTE PCell",
+      "nr_pscell": "NR PSCell (NSA)",
+      "nr_pcell": "NR PCell (SA)",
+      "neighbour": "Cellule voisine"
+    },
+    "confidence": {
+      "proven": "Rattachement confirmé",
+      "probable": "Rattachement probable (bande + PCI + site le plus proche)"
+    },
+    "probableNote": "Trait estompé = rattachement probable (bande + PCI + site le plus proche), jamais présenté comme confirmé.",
+    "mode": "Liens affichés pour",
+    "modeSelected": "Point sélectionné seulement",
+    "modeVisible": "Points visibles",
+    "modeAll": "Tous les points",
+    "width": "Épaisseur des traits",
+    "opacity": "Opacité des traits",
+    "pci": "PCI",
+    "band": "Bande",
+    "site": "Site",
+    "distance": "Distance"
   }
 }

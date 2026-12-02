@@ -44,7 +44,10 @@
     "showCount": "Show Count",
     "showPercent": "Show %",
     "gradient": "Gradient",
-    "closeSettings": "Close settings"
+    "closeSettings": "Close settings",
+    "samples_one": "{{formatted}} sample",
+    "samples_other": "{{formatted}} samples",
+    "resetColors": "Reset colours"
   },
   "mapMetricDrop": {
     "visibility": "Show / hide {{metric}}",
@@ -1805,7 +1808,9 @@
       "metrics": "Metrics",
       "noMetrics": "No other metric published for this point."
     },
-    "gpsPoints": "GPS points"
+    "gpsPoints": "GPS points",
+    "resizeSidebar": "Resize the panel",
+    "legendEmpty": "No legend for this map yet: add a metric or the drive layer."
   },
   "settingsGeo": {
     "cellReferenceDetectedTitle": "Cell reference detected",
@@ -2271,5 +2276,34 @@
     "exportCsv": "CSV (plotted points)",
     "exportUnavailable": "Export unavailable: the time plot is not shown.",
     "exportPngFailed": "PNG export failed."
+  },
+  "mapLinks": {
+    "title": "Serving & Neighbour Links",
+    "group": {
+      "lte": "LTE PCell",
+      "nr": "NR PSCell (NSA) / PCell (SA)",
+      "neighbour": "Neighbour cells"
+    },
+    "role": {
+      "lte_pcell": "LTE PCell",
+      "nr_pscell": "NR PSCell (NSA)",
+      "nr_pcell": "NR PCell (SA)",
+      "neighbour": "Neighbour cell"
+    },
+    "confidence": {
+      "proven": "Confirmed mapping",
+      "probable": "Probable mapping (band + PCI + nearest site)"
+    },
+    "probableNote": "Faded line = probable mapping (band + PCI + nearest site), never shown as confirmed.",
+    "mode": "Show links for",
+    "modeSelected": "Selected point only",
+    "modeVisible": "Visible points",
+    "modeAll": "All points",
+    "width": "Line width",
+    "opacity": "Line opacity",
+    "pci": "PCI",
+    "band": "Band",
+    "site": "Site",
+    "distance": "Distance"
   }
 }

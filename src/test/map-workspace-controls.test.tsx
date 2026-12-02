@@ -111,7 +111,34 @@ describe("Map workspace chrome", () => {
     fireEvent.click(screen.getByRole("button", { name: "Legend" }));
     expect(screen.getByText("Dynamic metric legend")).toBeVisible();
     expect(localStorage.getItem("bc4.map.chrome.sidebar.v1")).toBe("open");
-    fireEvent.click(screen.getByRole("button", { name: "Close legend" }));
+    // 1.164.0 — one collapse button, separate from the tab labels.
+    fireEvent.click(screen.getByTestId("map-sidebar-collapse"));
     expect(screen.queryByText("Dynamic metric legend")).toBeNull();
+    expect(localStorage.getItem("bc4.map.chrome.sidebar.v1")).toBe("closed");
+  });
+
+  it("1.164.0: no Operator section, three tabs always visible, sidebar 300–420 px", () => {
+    localStorage.setItem("bc4.map.chrome.sidebar.v1", "open");
+    localStorage.setItem("bc4.map.chrome.sidebar.width.v1", "999");
+    render(
+      <SitesMapWorkspaceControls
+        enabled
+        cellsEnabled
+        cellsAvailable
+        filters={{ technos: [], bands: [], operators: [] }}
+        onToggleEnabled={() => {}}
+        onToggleCells={() => {}}
+        onToggleTechno={() => {}}
+        onToggleBand={() => {}}
+        onToggleOperator={() => {}}
+        onReset={() => {}}
+      />,
+    );
+    expect(screen.queryByText("Operator")).toBeNull();
+    expect(screen.queryByText("Orange")).toBeNull();
+    for (const id of ["layers", "legend", "rf"])
+      expect(screen.getByTestId(`map-panel-tab-${id}`)).toBeInTheDocument();
+    expect(screen.getByTestId("map-sidebar").getAttribute("aria-label")).toBeTruthy();
+    expect(screen.getByTestId("map-sidebar-resize").getAttribute("aria-valuenow")).toBe("420");
   });
 });

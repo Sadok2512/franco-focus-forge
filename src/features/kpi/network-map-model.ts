@@ -102,3 +102,48 @@ export function searchNetwork(query: string, sites: SearchableFeature[], cells: 
   scan(cells, "cell");
   return hits;
 }
+
+/**
+ * 1.164.0 — bands and technologies present in the loaded sites/cells, so the
+ * Layers panel lists only what the data carries. Band keys come from the same
+ * `getGeorefBandColor` normalisation the sectors are painted with.
+ */
+export function availableNetworkBands(
+  features: readonly SearchableFeature[],
+  bandKey: (band: unknown, techno: unknown) => string | null,
+): Set<string> {
+  const out = new Set<string>();
+  for (const feature of features) {
+    const p = feature.properties;
+    const many = Array.isArray(p["bands"]) ? (p["bands"] as unknown[]) : [];
+    for (const band of many.length ? many : [p["band"]]) {
+      const key = bandKey(band, p["techno"] ?? p["rat"]);
+      if (key) out.add(key);
+    }
+  }
+  return out;
+}
+
+export function availableTechnologies(
+  features: readonly SearchableFeature[],
+): Set<"5G" | "4G" | "3G"> {
+  const out = new Set<"5G" | "4G" | "3G">();
+  for (const feature of features) {
+    const tech = String(
+      feature.properties["techno"] ?? feature.properties["rat"] ?? "",
+    ).toUpperCase();
+    if (tech.includes("5G") || tech === "NR") out.add("5G");
+    else if (tech.includes("4G") || tech === "LTE") out.add("4G");
+    else if (tech.includes("3G") || tech === "UMTS" || tech === "WCDMA") out.add("3G");
+  }
+  return out;
+}
+
+/** 1.164.0 — map sidebar width bounds (px). */
+export const SIDEBAR_MIN_WIDTH = 300;
+export const SIDEBAR_MAX_WIDTH = 420;
+export const SIDEBAR_DEFAULT_WIDTH = 320;
+export function clampSidebarWidth(width: number): number {
+  if (!Number.isFinite(width) || width <= 0) return SIDEBAR_DEFAULT_WIDTH;
+  return Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, Math.round(width)));
+}

@@ -5304,3 +5304,83 @@ button.kpi-row-flag.is-marked {
   background: #fef3c7;
   vertical-align: 1px;
 }
+/* 1.164.0 — UE → cell link tooltip and legend controls */
+.bc4-link-popup .maplibregl-popup-content {
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  color: var(--foreground);
+  background: var(--card);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--foreground) 18%, transparent);
+}
+.bc4-link-tip {
+  display: grid;
+  gap: 3px;
+  min-width: 180px;
+}
+.bc4-link-tip > strong {
+  font-size: 12px;
+}
+.bc4-link-tip-conf {
+  justify-self: start;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+}
+.bc4-link-tip-conf.is-proven {
+  color: #166534;
+  background: #dcfce7;
+}
+.bc4-link-tip-conf.is-probable {
+  color: #b45309;
+  background: #fef3c7;
+}
+.bc4-link-tip > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.bc4-link-tip > div > span {
+  color: var(--muted-foreground);
+}
+.bc4-link-tip > div > b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.bc4-link-legend-note {
+  margin: 4px 0 2px;
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.bc4-link-legend-controls {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+}
+.bc4-link-legend-controls label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+}
+.bc4-link-legend-controls select,
+.bc4-link-legend-controls input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.bc4-link-legend-controls select {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  padding: 2px 4px;
+}
+.bc4-link-legend-controls label > span {
+  grid-column: 1;
+}
+.bc4-link-legend-controls output {
+  grid-row: 1;
+  grid-column: 2;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}

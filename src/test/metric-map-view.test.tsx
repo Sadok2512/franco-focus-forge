@@ -342,7 +342,9 @@ describe("Map selection keeps its own panel", () => {
     expect(metricMapFeatures(dimension)[0]?.properties.value).toBe(3650);
     expect(metricMapNumericExtent(dimension)).toEqual([3649, 3651]);
 
-    expect(screen.getByTestId("metric-map-legend")).toHaveTextContent("RSRP (LTE) @ Serving · dBm");
+    // 1.164.0 — readable title, then unit and sample count on the line below.
+    expect(screen.getByTestId("metric-map-legend")).toHaveTextContent("RSRP (LTE) @ Serving");
+    expect(screen.getByTestId("metric-map-legend")).toHaveTextContent(/dBm · [\d,]+ samples/);
     await waitFor(() =>
       expect(screen.getByTestId("metric-map-legend").closest('[data-view="map"]')).toHaveAttribute(
         "data-point-count",

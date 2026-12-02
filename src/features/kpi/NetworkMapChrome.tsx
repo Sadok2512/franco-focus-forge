@@ -31,7 +31,7 @@ import {
   writeBasemap,
   type BasemapId,
 } from "./basemaps";
-import { OPERATORS, type SitesLayerControlsProps } from "./SitesLayerControls";
+import { type SitesLayerControlsProps } from "./SitesLayerControls";
 import { MAP_HEIGHT_OPTIONS, type MapHeightSetting } from "./map-height";
 import { BeamDisplayControls } from "./BeamDisplayControls";
 import { useMapRfPanel } from "./map-rf-panel";
@@ -51,7 +51,14 @@ import {
   searchNetwork,
   toggleWithin,
   type SearchableFeature,
+  SIDEBAR_DEFAULT_WIDTH,
+  SIDEBAR_MAX_WIDTH,
+  SIDEBAR_MIN_WIDTH,
+  availableNetworkBands,
+  availableTechnologies,
+  clampSidebarWidth,
 } from "./network-map-model";
+import { georefBandKey } from "./georef-cell-geometry";
 
 export type NetworkMapChromeProps = SitesLayerControlsProps & {
   map?: MlMap | null;
@@ -94,7 +101,6 @@ export function NetworkMapChrome(props: NetworkMapChromeProps) {
     onToggleCells,
     onToggleTechno,
     onToggleBand,
-    onToggleOperator,
     onSetTechnos,
     onSetBands,
     onReset,
@@ -124,13 +130,39 @@ export function NetworkMapChrome(props: NetworkMapChromeProps) {
     requestAnimationFrame(() => window.dispatchEvent(new CustomEvent("bc4:workspace-resize")));
   };
   const showPanel = panelOpen ?? !compact;
+  // 1.164.0 — resizable sidebar (300–420 px), width kept per browser.
+  const [panelWidth, setPanelWidthState] = useState<number>(() => {
+    try {
+      return clampSidebarWidth(Number(localStorage.getItem("bc4.map.chrome.sidebar.width.v1")));
+    } catch {
+      return SIDEBAR_DEFAULT_WIDTH;
+    }
+  });
+  const setPanelWidth = (width: number) => {
+    const next = clampSidebarWidth(width);
+    setPanelWidthState(next);
+    try {
+      localStorage.setItem("bc4.map.chrome.sidebar.width.v1", String(next));
+    } catch {
+      /* storage unavailable */
+    }
+  };
+  const seenBands = useRef(new Set<string>());
+  const seenTechs = useRef(new Set<string>());
+  const cellAndSiteFeatures = [...(props.sitesFeatures ?? []), ...(props.cellsFeatures ?? [])];
+  for (const key of availableNetworkBands(cellAndSiteFeatures, georefBandKey))
+    seenBands.current.add(key);
+  for (const tech of availableTechnologies(cellAndSiteFeatures)) seenTechs.current.add(tech);
+  const bandList = NETWORK_BANDS.filter(
+    (b) =>
+      seenBands.current.size === 0 ||
+      seenBands.current.has(b.key) ||
+      filters.bands.includes(b.code),
+  );
   const rfPanel = useMapRfPanel();
   const [panelTab, setPanelTab] = useState<"layers" | "legend" | "rf">("layers");
-  const tabs = [
-    "layers" as const,
-    ...(props.layersLegend ? (["legend"] as const) : []),
-    ...(rfPanel ? (["rf"] as const) : []),
-  ];
+  // 1.164.0 — the three tabs are always shown; an empty one says so.
+  const tabs = ["layers", "legend", "rf"] as const;
   const tab = tabs.includes(panelTab) ? panelTab : "layers";
   // A new point selection brings its RF details forward in the same sidebar.
   const selectionTick = rfPanel?.selectionTick ?? 0;
@@ -389,47 +421,42 @@ export function NetworkMapChrome(props: NetworkMapChromeProps) {
       {showPanel ? (
         <aside
           aria-label={t("mapWorkspace.layers")}
-          className={`pointer-events-auto absolute left-2 top-2 flex w-64 max-w-[calc(100%-4rem)] flex-col overflow-hidden rounded-xl ${glass} bottom-12`}
+          data-testid="map-sidebar"
+          style={{ width: `min(${panelWidth}px, calc(100% - 4rem))` }}
+          className={`pointer-events-auto absolute left-2 top-2 flex flex-col overflow-hidden rounded-xl ${glass} bottom-12`}
         >
-          <div className="flex items-center justify-between border-b px-3 py-2">
-            {tabs.length > 1 ? (
-              <div role="tablist" className="flex min-w-0 gap-1 text-xs font-semibold">
-                {tabs.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === id}
-                    data-testid={`map-panel-tab-${id}`}
-                    onClick={() => setPanelTab(id)}
-                    className={`whitespace-nowrap rounded px-2 py-0.5 ${tab === id ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
-                  >
-                    {t(
-                      id === "layers"
-                        ? "mapWorkspace.layers"
-                        : id === "legend"
-                          ? "mapWorkspace.legend"
-                          : "mapWorkspace.rfTab",
-                    )}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <h2 className="text-xs font-semibold">{t("mapWorkspace.layers")}</h2>
-            )}
+          <div className="flex items-center gap-2 border-b px-2 py-1.5">
+            <div role="tablist" className="flex min-w-0 flex-1 gap-1 text-xs font-semibold">
+              {tabs.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === id}
+                  data-testid={`map-panel-tab-${id}`}
+                  onClick={() => setPanelTab(id)}
+                  className={`whitespace-nowrap rounded px-2 py-1 ${tab === id ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+                >
+                  {t(
+                    id === "layers"
+                      ? "mapWorkspace.layers"
+                      : id === "legend"
+                        ? "mapWorkspace.legend"
+                        : "mapWorkspace.rfTab",
+                  )}
+                </button>
+              ))}
+            </div>
+            <span aria-hidden="true" className="h-5 w-px shrink-0 bg-border" />
             <button
               type="button"
-              aria-label={
-                tab === "legend" ? t("mapWorkspace.closeLegend") : t("mapWorkspace.collapse")
-              }
-              onClick={() => (tab === "legend" ? setPanelTab("layers") : setPanelOpen(false))}
-              className="rounded p-1 hover:bg-muted"
+              aria-label={t("mapWorkspace.collapse")}
+              title={t("mapWorkspace.collapse")}
+              data-testid="map-sidebar-collapse"
+              onClick={() => setPanelOpen(false)}
+              className="shrink-0 rounded p-1 hover:bg-muted"
             >
-              {tab === "legend" ? (
-                <X className="h-3.5 w-3.5" />
-              ) : (
-                <ChevronLeft className="h-3.5 w-3.5" />
-              )}
+              <ChevronLeft className="h-3.5 w-3.5" />
             </button>
           </div>
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-2 text-[11px]">
@@ -442,8 +469,14 @@ export function NetworkMapChrome(props: NetworkMapChromeProps) {
                 </p>
               </div>
             )}
-            {tab === "rf" ? null : tab === "legend" ? (
-              props.layersLegend
+            {tab === "rf" ? (
+              rfPanel ? null : (
+                <p className="text-muted-foreground">{t("mapWorkspace.rfEmpty")}</p>
+              )
+            ) : tab === "legend" ? (
+              (props.layersLegend ?? (
+                <p className="text-muted-foreground">{t("mapWorkspace.legendEmpty")}</p>
+              ))
             ) : (
               <>
                 <Section title={t("mapWorkspace.sitesAndCells")}>
@@ -488,16 +521,12 @@ export function NetworkMapChrome(props: NetworkMapChromeProps) {
                     checked={isActive(filters.technos, ["4G", "LTE"])}
                     onChange={() => setTechnos(["4G", "LTE"])}
                   />
-                  <Check
-                    label="3G"
-                    checked={false}
-                    disabled
-                    onChange={() => {}}
-                    hint={t("mapWorkspace.notInData")}
-                  />
+                  {seenTechs.current.has("3G") && (
+                    <Check label="3G" checked={false} disabled onChange={() => {}} />
+                  )}
                 </Section>
                 <Section title={t("mapWorkspace.bands")}>
-                  {NETWORK_BANDS.map((b) => (
+                  {bandList.map((b) => (
                     <Check
                       key={b.key}
                       label={b.key}
@@ -507,46 +536,38 @@ export function NetworkMapChrome(props: NetworkMapChromeProps) {
                     />
                   ))}
                 </Section>
-                {/* MAP UI V1 — operator filtering leaves the top toolbar and lives
-                in the sidebar Filters, so the functional filter is preserved. */}
-                <Section title={t("mapSites.operator")}>
-                  {OPERATORS.map((o) => (
-                    <Check
-                      key={o.v}
-                      label={o.label}
-                      color={o.color}
-                      checked={isActive(filters.operators, [o.v])}
-                      onChange={() => onToggleOperator(o.v)}
-                    />
-                  ))}
-                </Section>
-                <Section title={t("mapWorkspace.siteTypes")}>
-                  {["macro", "indoor", "smallCell"].map((k) => (
-                    <Check
-                      key={k}
-                      label={t(`mapWorkspace.${k}`)}
-                      checked={false}
-                      disabled
-                      onChange={() => {}}
-                    />
-                  ))}
-                  <p className="text-[10px] text-muted-foreground">
-                    {t("mapWorkspace.siteTypesUnavailable")}
-                  </p>
-                </Section>
-                <Section title={t("mapWorkspace.heatmap")}>
-                  <Check
-                    label={t("mapWorkspace.heatmap")}
-                    checked={false}
-                    disabled
-                    onChange={() => {}}
-                    hint={t("mapWorkspace.heatmapUnavailable")}
-                  />
-                </Section>
                 {compact && <Section title={t("mapWorkspace.legend")}>{legend}</Section>}
               </>
             )}
           </div>
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={t("mapWorkspace.resizeSidebar")}
+            aria-valuemin={SIDEBAR_MIN_WIDTH}
+            aria-valuemax={SIDEBAR_MAX_WIDTH}
+            aria-valuenow={panelWidth}
+            tabIndex={0}
+            data-testid="map-sidebar-resize"
+            className="absolute right-0 top-0 h-full w-1.5 cursor-ew-resize hover:bg-primary/30 focus-visible:bg-primary/40"
+            onKeyDown={(event) => {
+              if (event.key === "ArrowLeft") setPanelWidth(panelWidth - 10);
+              if (event.key === "ArrowRight") setPanelWidth(panelWidth + 10);
+            }}
+            onPointerDown={(event) => {
+              event.preventDefault();
+              const startX = event.clientX;
+              const startWidth = panelWidth;
+              const move = (e: PointerEvent) => setPanelWidth(startWidth + e.clientX - startX);
+              const up = () => {
+                window.removeEventListener("pointermove", move);
+                window.removeEventListener("pointerup", up);
+                window.dispatchEvent(new CustomEvent("bc4:workspace-resize"));
+              };
+              window.addEventListener("pointermove", move);
+              window.addEventListener("pointerup", up);
+            }}
+          />
         </aside>
       ) : (
         /* MAP UI V1 — collapsed sidebar keeps a compact vertical icon rail;

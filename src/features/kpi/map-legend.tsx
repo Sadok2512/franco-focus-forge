@@ -33,7 +33,7 @@ export function MapLegendSection({
   title?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
-} & HTMLAttributes<HTMLElement>) {
+} & Omit<HTMLAttributes<HTMLElement>, "title">) {
   return (
     <section className="space-y-2" {...rest}>
       {action ? (
@@ -76,6 +76,7 @@ export function MapLegendRow({
   title,
   lineStyle = "solid",
   lineWidth = 2,
+  cells,
 }: {
   color: string;
   label: ReactNode;
@@ -84,8 +85,11 @@ export function MapLegendRow({
   checked?: boolean;
   onToggle?: () => void;
   title?: string;
-  lineStyle?: "solid" | "dashed";
+  lineStyle?: "solid" | "dashed" | "dotted";
   lineWidth?: number;
+  /** 1.164.0 — right-aligned value columns (e.g. count, %) of equal width
+   * in every row, so a legend reads as a table. */
+  cells?: ReactNode[];
 }) {
   const swatchEl =
     swatch === "line" ? (
@@ -114,6 +118,14 @@ export function MapLegendRow({
       {meta !== undefined && (
         <span className="shrink-0 tabular-nums text-muted-foreground">{meta}</span>
       )}
+      {cells?.map((cell, index) => (
+        <span
+          key={index}
+          className="map-legend-cell w-14 shrink-0 text-right tabular-nums text-muted-foreground"
+        >
+          {cell}
+        </span>
+      ))}
     </>
   );
   return (
@@ -167,12 +179,19 @@ export function MetricLegendSettingsPanel({
   settings,
   onChange,
   onClose,
+  numeric = true,
+  extra,
 }: {
   metric: string;
   classes: MetricClass[];
   settings: MetricLegendSettings;
   onChange: (next: MetricLegendSettings) => void;
   onClose: () => void;
+  /** 1.164.0 — false for categorical metrics: no thresholds/classes. */
+  numeric?: boolean;
+  /** 1.164.0 — map-wide display settings (palette, point size) shown in this
+   * single settings block instead of a second panel. */
+  extra?: ReactNode;
 }) {
   const { t } = useTranslation();
   const update = (patch: Partial<MetricLegendSettings>) => onChange({ ...settings, ...patch });
@@ -201,138 +220,143 @@ export function MetricLegendSettingsPanel({
           <X size={12} />
         </Button>
       </div>
-      <label className="flex items-center justify-between gap-2">
-        {t("mapLegend.mode")}
-        <select
-          className="rounded border bg-background"
-          value={settings.mode}
-          onChange={(event) => update({ mode: event.target.value as "auto" | "custom" })}
-        >
-          <option value="auto">{t("mapLegend.auto")}</option>
-          <option value="custom">{t("mapLegend.custom")}</option>
-        </select>
-      </label>
-      <label className="flex items-center justify-between gap-2">
-        {t("mapWorkspace.legendCount")}
-        <select
-          className="rounded border bg-background"
-          value={settings.count ?? 5}
-          onChange={(event) => update({ count: Number(event.target.value), colors: {} })}
-        >
-          {Array.from(
-            { length: MAX_CLASSES - MIN_CLASSES + 1 },
-            (_, index) => index + MIN_CLASSES,
-          ).map((count) => (
-            <option key={count} value={count}>
-              {count}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="grid grid-cols-2 gap-1">
-        <label>
-          {t("mapLegend.min")}
-          <input
-            className="w-full rounded border bg-background px-1"
-            type="number"
-            value={settings.min ?? ""}
-            onChange={(event) =>
-              update({ min: event.target.value === "" ? null : Number(event.target.value) })
-            }
-          />
-        </label>
-        <label>
-          {t("mapLegend.max")}
-          <input
-            className="w-full rounded border bg-background px-1"
-            type="number"
-            value={settings.max ?? ""}
-            onChange={(event) =>
-              update({ max: event.target.value === "" ? null : Number(event.target.value) })
-            }
-          />
-        </label>
-      </div>
-      {settings.mode === "custom" && (
-        <div className="space-y-1">
-          {settings.thresholds.map((threshold, index) => (
-            <div key={index} className="flex items-center gap-1">
+      {numeric && (
+        <>
+          <label className="flex items-center justify-between gap-2">
+            {t("mapLegend.mode")}
+            <select
+              className="rounded border bg-background"
+              value={settings.mode}
+              onChange={(event) => update({ mode: event.target.value as "auto" | "custom" })}
+            >
+              <option value="auto">{t("mapLegend.auto")}</option>
+              <option value="custom">{t("mapLegend.custom")}</option>
+            </select>
+          </label>
+          <label className="flex items-center justify-between gap-2">
+            {t("mapWorkspace.legendCount")}
+            <select
+              className="rounded border bg-background"
+              value={settings.count ?? 5}
+              onChange={(event) => update({ count: Number(event.target.value), colors: {} })}
+            >
+              {Array.from(
+                { length: MAX_CLASSES - MIN_CLASSES + 1 },
+                (_, index) => index + MIN_CLASSES,
+              ).map((count) => (
+                <option key={count} value={count}>
+                  {count}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="grid grid-cols-2 gap-1">
+            <label>
+              {t("mapLegend.min")}
               <input
-                aria-label={t("mapLegend.threshold", { index: index + 1 })}
-                className="min-w-0 flex-1 rounded border bg-background px-1"
+                className="w-full rounded border bg-background px-1"
                 type="number"
-                value={threshold}
+                value={settings.min ?? ""}
                 onChange={(event) =>
-                  update({
-                    thresholds: settings.thresholds.map((value, at) =>
-                      at === index ? Number(event.target.value) : value,
-                    ),
-                  })
+                  update({ min: event.target.value === "" ? null : Number(event.target.value) })
                 }
               />
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-6 w-6"
-                onClick={() =>
-                  update({ thresholds: settings.thresholds.filter((_, at) => at !== index) })
+            </label>
+            <label>
+              {t("mapLegend.max")}
+              <input
+                className="w-full rounded border bg-background px-1"
+                type="number"
+                value={settings.max ?? ""}
+                onChange={(event) =>
+                  update({ max: event.target.value === "" ? null : Number(event.target.value) })
                 }
-                aria-label={t("mapLegend.removeThreshold", { index: index + 1 })}
-              >
-                <X size={11} />
+              />
+            </label>
+          </div>
+          {settings.mode === "custom" && (
+            <div className="space-y-1">
+              {settings.thresholds.map((threshold, index) => (
+                <div key={index} className="flex items-center gap-1">
+                  <input
+                    aria-label={t("mapLegend.threshold", { index: index + 1 })}
+                    className="min-w-0 flex-1 rounded border bg-background px-1"
+                    type="number"
+                    value={threshold}
+                    onChange={(event) =>
+                      update({
+                        thresholds: settings.thresholds.map((value, at) =>
+                          at === index ? Number(event.target.value) : value,
+                        ),
+                      })
+                    }
+                  />
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-6 w-6"
+                    onClick={() =>
+                      update({ thresholds: settings.thresholds.filter((_, at) => at !== index) })
+                    }
+                    aria-label={t("mapLegend.removeThreshold", { index: index + 1 })}
+                  >
+                    <X size={11} />
+                  </Button>
+                </div>
+              ))}
+              <Button variant="ghost" size="sm" className="h-7 px-1" onClick={addThreshold}>
+                {t("mapLegend.addRange")}
               </Button>
             </div>
-          ))}
-          <Button variant="ghost" size="sm" className="h-7 px-1" onClick={addThreshold}>
-            {t("mapLegend.addRange")}
-          </Button>
-        </div>
+          )}
+          <div className="flex flex-wrap gap-1">
+            {classes.map((item, index) => (
+              <input
+                key={item.id}
+                type="color"
+                aria-label={t("mapLegend.classColour", { index: index + 1 })}
+                value={item.color}
+                onChange={(event) =>
+                  update({ colors: { ...settings.colors, [index]: event.target.value } })
+                }
+                className="h-5 w-6 cursor-pointer border-0 p-0"
+              />
+            ))}
+          </div>
+          <label className="flex gap-1">
+            <input
+              type="checkbox"
+              checked={settings.showCount}
+              onChange={(event) => update({ showCount: event.target.checked })}
+            />
+            {t("mapLegend.showCount")}
+          </label>
+          <label className="flex gap-1">
+            <input
+              type="checkbox"
+              checked={settings.showPercent}
+              onChange={(event) => update({ showPercent: event.target.checked })}
+            />
+            {t("mapLegend.showPercent")}
+          </label>
+          <label className="flex gap-1">
+            <input
+              type="checkbox"
+              checked={settings.gradient}
+              onChange={(event) => update({ gradient: event.target.checked })}
+            />
+            {t("mapLegend.gradient")}
+          </label>
+        </>
       )}
-      <div className="flex flex-wrap gap-1">
-        {classes.map((item, index) => (
-          <input
-            key={item.id}
-            type="color"
-            aria-label={t("mapLegend.classColour", { index: index + 1 })}
-            value={item.color}
-            onChange={(event) =>
-              update({ colors: { ...settings.colors, [index]: event.target.value } })
-            }
-            className="h-5 w-6 cursor-pointer border-0 p-0"
-          />
-        ))}
-      </div>
-      <label className="flex gap-1">
-        <input
-          type="checkbox"
-          checked={settings.showCount}
-          onChange={(event) => update({ showCount: event.target.checked })}
-        />
-        {t("mapLegend.showCount")}
-      </label>
-      <label className="flex gap-1">
-        <input
-          type="checkbox"
-          checked={settings.showPercent}
-          onChange={(event) => update({ showPercent: event.target.checked })}
-        />
-        {t("mapLegend.showPercent")}
-      </label>
-      <label className="flex gap-1">
-        <input
-          type="checkbox"
-          checked={settings.gradient}
-          onChange={(event) => update({ gradient: event.target.checked })}
-        />
-        {t("mapLegend.gradient")}
-      </label>
+      {extra}
       <Button
         variant="ghost"
         size="sm"
         className="h-7 px-1"
         onClick={() => onChange(DEFAULT_LEGEND_SETTINGS)}
       >
-        {t("mapWorkspace.legendReset")}
+        {t("mapLegend.resetColors")}
       </Button>
     </div>
   );

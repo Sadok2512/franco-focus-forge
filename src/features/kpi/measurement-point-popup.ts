@@ -45,6 +45,8 @@ export type RadioCellLink = {
   unit?: string | null | undefined;
   confidence: LinkConfidence;
   source?: string | null | undefined;
+  /** Serving system published by the API ("LTE" / "NR"); NR = SA NR PCell. */
+  system?: string | null | undefined;
 };
 
 export type MeasurementPointDetails = {
@@ -88,6 +90,8 @@ export type ApiMeasurementPoint = {
   serving_link_distance_m?: number | null | undefined;
   serving_link_confidence?: string | null | undefined;
   serving_cell_source?: string | null | undefined;
+  /** Optional: "NR" when the serving cell is an SA NR PCell. Never inferred. */
+  serving_cell_system?: string | null | undefined;
   probable_serving_cell_ref_id?: string | null | undefined;
   probable_serving_site_id?: string | null | undefined;
   probable_serving_site_name?: string | null | undefined;
@@ -124,6 +128,7 @@ export function pointCellLinks(point: ApiMeasurementPoint): RadioCellLink[] {
       distanceM: point.serving_link_distance_m,
       confidence: linkConfidence(servingEvidence),
       source: servingEvidence,
+      system: point.serving_cell_system ?? null,
     });
   } else if (
     point.probable_serving_cell_ref_id &&
@@ -139,6 +144,7 @@ export function pointCellLinks(point: ApiMeasurementPoint): RadioCellLink[] {
       distanceM: point.probable_serving_distance_m,
       confidence: "probable",
       source: "probable_serving_cell_ref_id",
+      system: point.serving_cell_system ?? null,
     });
   }
   for (const link of point.neighbour_links ?? []) {

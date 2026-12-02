@@ -105,9 +105,9 @@ describe("Drive RSRP legend inside the host map's legend panel", () => {
     ].map((span) => span.style.background);
     for (const cls of RSRP_CLASSES) expect(swatches).toContain(rgb(cls.color));
     // The proven cell links are listed too.
-    expect(host.textContent).toContain("LTE Serving (PCell)");
-    expect(host.textContent).toContain("Neighbour");
-    expect(host.textContent).toContain("NR PSCell / SCG");
+    expect(host.textContent).toContain("LTE PCell");
+    expect(host.textContent).toContain("Neighbour cells");
+    expect(host.textContent).toContain("NR PSCell (NSA) / PCell (SA)");
 
     // Clicking a class in the panel hides it on the map and remembers the choice.
     const firstCheckbox = host.querySelector<HTMLInputElement>(
@@ -132,10 +132,10 @@ describe("Drive RSRP legend inside the host map's legend panel", () => {
     mount(mapDouble(), host, true);
 
     await waitFor(() => expect(host.querySelector("[data-map-drive-rsrp-legend]")).not.toBeNull());
-    expect(host.textContent).toContain("Point → cell links");
-    expect(host.textContent).toContain("LTE Serving (PCell)");
-    expect(host.textContent).toContain("Neighbour");
-    expect(host.textContent).toContain("NR PSCell / SCG");
+    expect(host.textContent).toContain("Serving & Neighbour Links");
+    expect(host.textContent).toContain("LTE PCell");
+    expect(host.textContent).toContain("Neighbour cells");
+    expect(host.textContent).toContain("NR PSCell (NSA) / PCell (SA)");
     expect(host.querySelectorAll("input[type=checkbox]")).toHaveLength(4);
   });
 });
