@@ -1231,6 +1231,19 @@
       "ecgi": "ECGI",
       "pci": "PCI",
       "source": "Source"
+    },
+    "rrcByMessage": "Connecté à cet instant : ce message ne circule que sur DCCH (TS 36.331), l'UE est donc en RRC_CONNECTED. Aucun intervalle n'est déduit.",
+    "reconf": {
+      "HO_INTRA_FREQ": "HO intra-fréq → PCI {{pci}}",
+      "HO_INTER_FREQ": "HO inter-fréq → PCI {{pci}} / {{arfcn}}",
+      "SCG_ADD": "Ajout SCG (EN-DC)",
+      "SCG_MOD": "Modif. SCG",
+      "SCG_RELEASE": "Libération SCG",
+      "SCELL_ADD": "Ajout SCell ×{{n}}",
+      "SCELL_RELEASE": "Libération SCell ×{{n}}",
+      "MEAS_CONFIG": "Config. mesures",
+      "DRB_SETUP": "Établissement DRB ×{{n}}",
+      "DRB_RELEASE": "Libération DRB ×{{n}}"
     }
   },
   "sigCallFlow": {

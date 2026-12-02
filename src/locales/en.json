@@ -1231,6 +1231,19 @@
       "ecgi": "ECGI",
       "pci": "PCI",
       "source": "Source"
+    },
+    "rrcByMessage": "Connected at this instant: this message is carried only on DCCH (TS 36.331), so the UE is in RRC_CONNECTED. No interval is inferred.",
+    "reconf": {
+      "HO_INTRA_FREQ": "HO intra-freq → PCI {{pci}}",
+      "HO_INTER_FREQ": "HO inter-freq → PCI {{pci}} / {{arfcn}}",
+      "SCG_ADD": "SCG add (EN-DC)",
+      "SCG_MOD": "SCG modify",
+      "SCG_RELEASE": "SCG release",
+      "SCELL_ADD": "SCell add ×{{n}}",
+      "SCELL_RELEASE": "SCell release ×{{n}}",
+      "MEAS_CONFIG": "Meas config",
+      "DRB_SETUP": "DRB setup ×{{n}}",
+      "DRB_RELEASE": "DRB release ×{{n}}"
     }
   },
   "sigCallFlow": {

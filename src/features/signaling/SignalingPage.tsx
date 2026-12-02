@@ -108,6 +108,7 @@ import {
   radioOwners,
   removeMetricColumn,
   rrcStateAt,
+  messageProvesConnected,
   toggleColumn,
   visibleColumns,
   knownOrder,
@@ -1960,12 +1961,42 @@ export function SignalingPage({
         return directionBadge(r.direction);
       case "message_name":
         return messageCell(r, listing.data?.procedures ?? []);
-      case "info":
-        return <InfoBadge info={messageInfo(r, listing.data?.procedures ?? [])} />;
+      case "info": {
+        const tags = r.reconf_tags ?? [];
+        const badge = <InfoBadge info={messageInfo(r, listing.data?.procedures ?? [])} />;
+        if (!tags.length) return badge;
+        return (
+          <span className="sig-reconf-tags" data-testid="sig-reconf-tags">
+            {tags.map((tag, i) => (
+              <span key={`${tag.kind}-${i}`} className={`sig-reconf-tag is-${tag.kind.toLowerCase()}`}>
+                {t(`sigTable.reconf.${tag.kind}`, {
+                  defaultValue: tag.kind,
+                  n: tag.n ?? "",
+                  pci: tag.target_pci ?? "—",
+                  arfcn: tag.target_arfcn ?? "—",
+                })}
+              </span>
+            ))}
+          </span>
+        );
+      }
       case "technology":
         return r.technology ? <span className="sig-chip">{r.technology}</span> : "—";
       case "rrc_state": {
         const s = rrcStateAt(r.t_rel_s, provenRrc);
+        // 1.162.3 — outside a proven interval, a DCCH-only LTE message proves
+        // RRC_CONNECTED at its own instant (TS 36.331), and only there.
+        if (!s && messageProvesConnected(r)) {
+          return (
+            <span
+              className="sig-state sig-state-connected is-by-message"
+              title={t("sigTable.rrcByMessage")}
+              data-testid="sig-rrc-by-message"
+            >
+              {t("sigTable.rrc.CONNECTED")}
+            </span>
+          );
+        }
         return s ? (
           <span className={`sig-state sig-state-${s.state.toLowerCase()}`} title={s.sessionId}>
             {t(`sigTable.rrc.${s.state}`)}

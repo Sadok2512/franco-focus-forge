@@ -1,3 +1,17 @@
+## 1.162.3 (patch) — BC4 2026-12-02 — Table L3 : état RRC prouvé par le message, contenu des reconfigurations
+
+- Colonne RRC State : hors intervalle prouvé (connexion déjà ouverte au
+  début de la capture), un message LTE qui ne circule que sur DCCH
+  (TS 36.331 : RRCConnectionReconfiguration/Complete, UECapability*,
+  SecurityMode*, MeasurementReport, Release…) affiche « Connecté » à son
+  propre instant, bordure pointillée, infobulle expliquant la preuve. Aucun
+  intervalle n'est déduit ; Paging, SIB, CCCH et événements Nemo restent « — ».
+- Colonne Info : affiche le contenu d'une reconfiguration quand l'API publie
+  `reconf_tags` (HO intra/inter-fréq → PCI, ajout/modif./libération SCG,
+  ajout/libération SCell ×n, config. mesures, DRB). Contrat préparé, à
+  remplir côté back.
+- Test : rrc-by-message.test.ts.
+
 ## 1.162.2 (patch) — BC4 2026-12-02 — KPI Data Table : « Agrandir dans la zone de travail »
 
 - Menu ⋮ du tableau des mesures : nouvelle entrée « Agrandir dans la zone de

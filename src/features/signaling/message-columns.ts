@@ -293,3 +293,64 @@ export function radioOwners(
   for (const { row, reading } of best.values()) owners.set(row, reading);
   return owners;
 }
+
+/**
+ * 1.162.3 — LTE RRC messages that TS 36.331 carries only on DCCH (SRB1/SRB2).
+ * A UE sends or receives them only in RRC_CONNECTED, so the message itself
+ * proves the state at its own instant — no interval is inferred around it.
+ * RRCConnectionRelease is the last DCCH message of a connection: the UE is
+ * still connected when it receives it.
+ */
+const LTE_DCCH_ONLY = new Set([
+  "RRCConnectionReconfiguration",
+  "RRCConnectionReconfigurationComplete",
+  "RRCConnectionSetupComplete",
+  "RRCConnectionReestablishmentComplete",
+  "RRCConnectionRelease",
+  "SecurityModeCommand",
+  "SecurityModeComplete",
+  "SecurityModeFailure",
+  "UECapabilityEnquiry",
+  "UECapabilityInformation",
+  "MeasurementReport",
+  "DLInformationTransfer",
+  "ULInformationTransfer",
+  "CounterCheck",
+  "CounterCheckResponse",
+  "UEInformationRequest",
+  "UEInformationResponse",
+  "ProximityIndication",
+  "MobilityFromEUTRACommand",
+  "HandoverFromEUTRAPreparationRequest",
+  "ULHandoverPreparationTransfer",
+  "UEAssistanceInformation",
+  "SCGFailureInformationNR",
+]);
+
+export function messageProvesConnected(row: {
+  technology?: string | null;
+  message_name: string;
+}): boolean {
+  if ((row.technology ?? "").toUpperCase() !== "LTE") return false;
+  const name = row.message_name.replace(/-r\d+$/i, "").trim();
+  return LTE_DCCH_ONLY.has(name);
+}
+
+/** 1.162.3 — content of an RRCConnectionReconfiguration, as published by the
+ * API (decoded ASN.1 paths). Display only; absent = nothing shown. */
+export type ReconfTag = {
+  kind:
+    | "HO_INTRA_FREQ"
+    | "HO_INTER_FREQ"
+    | "SCG_ADD"
+    | "SCG_MOD"
+    | "SCG_RELEASE"
+    | "SCELL_ADD"
+    | "SCELL_RELEASE"
+    | "MEAS_CONFIG"
+    | "DRB_SETUP"
+    | "DRB_RELEASE";
+  n?: number | null;
+  target_pci?: number | null;
+  target_arfcn?: number | null;
+};

@@ -20,6 +20,18 @@ const line = z.object({
   procedure_ids: z.array(z.string()),
   has_tree: z.boolean(),
   source: z.string(),
+  /** 1.162.3 — RRCConnectionReconfiguration content from decoded ASN.1 paths. */
+  reconf_tags: z
+    .array(
+      z.object({
+        kind: z.string(),
+        n: z.number().nullable().optional(),
+        target_pci: z.number().nullable().optional(),
+        target_arfcn: z.number().nullable().optional(),
+      }),
+    )
+    .nullable()
+    .optional(),
 });
 const procedure = z.object({
   id: z.string(),

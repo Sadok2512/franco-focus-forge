@@ -5243,3 +5243,31 @@ button.kpi-row-flag.is-marked {
   min-height: 0;
   max-height: none;
 }
+
+/* 1.162.3 — RRC state proven by the DCCH message itself (not an interval). */
+.sig-state.is-by-message {
+  border-style: dashed;
+}
+/* 1.162.3 — RRCConnectionReconfiguration content tags in the Info column. */
+.sig-reconf-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.sig-reconf-tag {
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 11px;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--foreground);
+}
+.sig-reconf-tag.is-ho_intra_freq,
+.sig-reconf-tag.is-ho_inter_freq {
+  background: color-mix(in srgb, #f97316 18%, transparent);
+}
+.sig-reconf-tag.is-scg_add,
+.sig-reconf-tag.is-scg_mod,
+.sig-reconf-tag.is-scg_release {
+  background: color-mix(in srgb, #8b5cf6 18%, transparent);
+}
