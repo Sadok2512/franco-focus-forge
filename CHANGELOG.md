@@ -1,3 +1,8 @@
+## 1.162.6 (patch) — BC4 2026-12-02 — Event Stream : « Masquer le tableau » referme le panneau
+
+- Tableau masqué : le panneau garde sa hauteur mémorisée et laissait une zone blanche vide sous le graphe. Il se referme désormais sur son contenu (`height: auto`) ; la hauteur mémorisée revient quand on réaffiche le tableau.
+- Test : `event-stream-table-hidden`.
+
 ## 1.162.5 (patch) — BC4 2026-12-02 — Tableau agrandi : toute la largeur de la zone de travail
 
 - Recette BC1 (1.162.4) : le tableau agrandi prenait toute la hauteur mais

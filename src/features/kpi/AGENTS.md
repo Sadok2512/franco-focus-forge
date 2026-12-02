@@ -92,3 +92,4 @@
 - 1.162.1 — **Aucun plein écran** dans KPI (décision propriétaire répétée) : ni `requestFullscreen`, ni agrandissement d'une carte au cadre de l'app, ni entrée « Plein écran » dans les menus ⋮. Ne pas réintroduire.
 - 1.162.2 — Les templates de workspace sérialisent `panelLayout.span12`; un ancien template sans ce champ le lit comme `{}` afin de conserver la migration `span × 4`.
 - 1.162.2 — Agrandir un panneau = remplir la zone de travail (`.is-frame-max` dans `.kpi-analysis-scroll`), jamais le navigateur. Appliqué aux panneaux Signaling et au tableau des mesures (⋮ → « Agrandir dans la zone de travail », Échap restaure).
+- Un panneau dont on masque une partie (ex. tableau de l'Event Stream) se referme sur son contenu : jamais de zone vide sous une hauteur mémorisée (1.162.6).

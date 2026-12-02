@@ -289,7 +289,11 @@ export function EventStreamSection({
     at !== null ? (visible.filter((item) => item.t <= at).at(-1)?.event.id ?? null) : null;
 
   return (
-    <section className="kpi-es" data-testid="kpi-event-stream-section">
+    <section
+      className="kpi-es"
+      data-testid="kpi-event-stream-section"
+      data-table-hidden={tableVisible ? undefined : "true"}
+    >
       <div className="kpi-es-bar">
         <div className="kpi-es-status">
           <span>{t("eventStream.summary", { count: visible.length })}</span>

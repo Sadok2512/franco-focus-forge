@@ -5278,3 +5278,8 @@ button.kpi-row-flag.is-marked {
 .sig-reconf-tag.is-scg_release {
   background: color-mix(in srgb, #8b5cf6 18%, transparent);
 }
+
+/* 1.162.6 — table hidden: the panel closes onto the chart (no empty band). */
+.kpi-panel-shell:has(.kpi-es[data-table-hidden="true"]):not(:has(.is-frame-max)) {
+  height: auto !important;
+}
