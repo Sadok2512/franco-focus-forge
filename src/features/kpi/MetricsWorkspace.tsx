@@ -1020,6 +1020,12 @@ function MetricMap({
       }
     };
   }, [captureId, data, dropContext?.workspaceId, heightKey, map, pointSync.select, projectId]);
+  // Scope reset first, then re-apply the shared point: a new map instance
+  // (resize, fullscreen) must not drop the ring while Sync is ON.
+  useEffect(() => {
+    selectedPointRef.current = null;
+    setSelectedPoint(null);
+  }, [captureId, map, projectId]);
   useEffect(() => {
     if (!pointSync.enabled) return;
     const shared = pointSync.selection;
@@ -1035,11 +1041,7 @@ function MetricMap({
     sharedSelectionSeqRef.current = point.seq;
     selectedPointRef.current = next;
     setSelectedPoint(next);
-  }, [captureId, data, pointSync.enabled, pointSync.selection, projectId]);
-  useEffect(() => {
-    selectedPointRef.current = null;
-    setSelectedPoint(null);
-  }, [captureId, map, projectId]);
+  }, [captureId, data, map, pointSync.enabled, pointSync.selection, projectId]);
   const first = data?.map_points[0];
   const onDriveSelection = useCallback(
     (selection: SelectedDrivePoint | null) => {

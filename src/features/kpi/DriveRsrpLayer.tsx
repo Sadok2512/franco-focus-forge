@@ -206,6 +206,19 @@ export function readDriveRsrpPrefs(store: string, defaults: Prefs = DEFAULT): Pr
 /** Toggleable drive RSRP points with legend and per-class visibility. */
 const GPS_POINT_COLOR = "#9ca3af";
 
+export function sameDrivePointIdentity(
+  left: SelectedDrivePoint | null,
+  right: SelectedDrivePoint | null,
+): boolean {
+  if (left === right) return true;
+  if (!left || !right) return false;
+  return (
+    left.projectId === right.projectId &&
+    left.captureId === right.captureId &&
+    left.seq === right.seq
+  );
+}
+
 export function DriveRsrpLayer({
   map,
   projectId,
@@ -289,6 +302,11 @@ export function DriveRsrpLayer({
     to: string;
   }>();
   useEffect(() => setPrefs(readDriveRsrpPrefs(store, DEFAULT)), [store]);
+  // Controlled mode: the host owns the selection. The layer mirrors it and
+  // never resets or re-announces it on its own (1.161.8 map loop).
+  const controlled = externalSelection !== undefined;
+  const controlledRef = useRef(controlled);
+  controlledRef.current = controlled;
   useEffect(() => {
     if (externalSelection === undefined) return;
     selectedPointRef.current = externalSelection;
@@ -919,6 +937,9 @@ export function DriveRsrpLayer({
   // A selection is scoped to one project/capture/map workspace. Never carry
   // its line or card into another context, even when sequence numbers match.
   useEffect(() => {
+    // A controlled host scopes its own selection; resetting here emitted a
+    // null the host read as a user deselection and cleared the shared bus.
+    if (controlledRef.current) return;
     selectedPointRef.current = null;
     setSelectedPoint(null);
   }, [effectiveCaptureId, map, projectId]);
@@ -938,7 +959,16 @@ export function DriveRsrpLayer({
   // Tell the host map which point is selected so it can match the ring to the
   // colour of the point it actually shows at that position.
   useEffect(() => {
+    if (externalSelection !== undefined) {
+      // Non-interactive controlled layer: everything it holds came from the
+      // host, so there is nothing to report back.
+      if (!selectionInteractive) return;
+      // Interactive controlled layer: report only a real local change, never
+      // the echo of the host's own selection.
+      if (sameDrivePointIdentity(selectedPoint, externalSelection)) return;
+    }
     onSelectedChange?.(selectedPoint);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onSelectedChange, selectedPoint]);
   const notifyRf = rfPanel?.notifySelection;
   const selectedSeq = selectedPoint?.seq;

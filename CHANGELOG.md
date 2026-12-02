@@ -1,3 +1,18 @@
+## 1.161.8 (patch) — BC4 2026-12-02 — Carte KPI : fin de la boucle de sélection et des points choisis tout seuls
+
+- La couche RSRP sous la carte KPI se remettait à zéro d'elle-même quand
+  l'instance de carte ou la capture résolue changeait (chargement, plein
+  écran, largeur). Elle signalait ce « null » à l'hôte, qui le prenait pour
+  une désélection et vidait la sélection partagée (Sync ON) : les autres
+  panneaux republiaient chacun leur point le plus proche → points qui
+  sautent sans clic.
+- En mode contrôlé (`externalSelection` fourni), la couche ne se réinitialise
+  plus et ne renvoie plus l'écho de la sélection de l'hôte ; une couche non
+  interactive ne renvoie plus rien.
+- La carte KPI réapplique le point partagé après un changement d'instance de
+  carte au lieu de perdre l'anneau.
+- Test : `drive-selection-identity.test.ts`.
+
 ## 1.161.7 (patch) — BC4 2026-12-02 — Radio Snapshot : plus de « No service » pendant le chargement, tuiles My Metrics lisibles
 
 - Pendant le chargement d'un nouvel instant, les valeurs précédentes (gardées
