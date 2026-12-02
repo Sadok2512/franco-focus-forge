@@ -1,3 +1,12 @@
+## 1.162.1 (patch) — BC1 2026-12-02 — Templates : largeur 12 colonnes typée et rétrocompatible
+
+- Le schéma des templates transporte désormais `panelLayout.span12`, ce qui
+  conserve les largeurs de la grille 12 colonnes lors d'une sauvegarde puis
+  restauration. Les anciens templates sans ce champ reçoivent `{}` et gardent
+  la migration documentée `span × 4`.
+- Corrige l'erreur TypeScript de 1.162.0 dans `restoreWorkspaceTemplate` sans
+  modifier les règles de grille, de déplacement ou d'animation.
+
 ## 1.162.0 (minor) — BC4 2026-12-02 — Espace de travail : grille fluide 12 colonnes, sans sélecteur « Layout »
 
 - Suppression du sélecteur « Layout » (Auto / 1 / 2 / 3 par ligne) du bas de

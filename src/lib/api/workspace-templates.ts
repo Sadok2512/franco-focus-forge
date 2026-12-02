@@ -28,6 +28,10 @@ const PanelLayoutSchema = z
   .object({
     order: z.array(z.string()),
     span: z.record(z.string(), z.union([z.literal(1), z.literal(2), z.literal(3)])),
+    // 1.162.1 — templates created before the 12-column grid have no span12.
+    // Parse them as an empty map so restore keeps the legacy span × 4 path;
+    // new snapshots retain their exact twelve-column widths.
+    span12: z.record(z.string(), z.number().int()).optional(),
     height: z.record(z.string(), z.number().int()),
     collapsed: z.record(z.string(), z.boolean()),
     titles: z.record(z.string(), z.string()),

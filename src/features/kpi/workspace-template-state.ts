@@ -64,7 +64,7 @@ export function restoreWorkspaceTemplate(
   temporaryTableSearch: string,
 ) {
   const value = configuration.workspace;
-  saveLayout(workspaceId, value.panelLayout);
+  saveLayout(workspaceId, { ...value.panelLayout, span12: value.panelLayout.span12 ?? {} });
   saveTableSettings(workspaceId, { ...value.tableSettings, search: temporaryTableSearch });
   writeMetricViews(workspaceId, value.metricViews);
   writeMetricPane(workspaceId, value.metricPane);

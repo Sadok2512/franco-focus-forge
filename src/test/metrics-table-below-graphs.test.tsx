@@ -68,7 +68,8 @@ describe("measurements table position", () => {
     );
     expect(cards).toHaveLength(2);
     for (const card of cards) {
-      expect(card.style.gridColumn).toBe("span 1");
+      // 1.162.0: the former one-of-three width is four columns out of twelve.
+      expect(card.style.gridColumn).toBe("span 4");
       expect(Number(card.style.order)).toBeLessThan(Number(shell!.style.order));
     }
     await removeTable();
