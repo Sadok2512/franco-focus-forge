@@ -2084,5 +2084,16 @@
     "navigator": "Plage temporelle",
     "navigatorStart": "Début de la plage",
     "navigatorEnd": "Fin de la plage"
+  },
+  "decoderTree": {
+    "copied": "Chemin copié",
+    "copyUnavailable": "Copie indisponible dans ce navigateur",
+    "copyPath": "Copier le chemin ASN.1",
+    "search": "Rechercher dans le payload",
+    "searchPlaceholder": "Chemin ou valeur…",
+    "expandAll": "Tout développer",
+    "collapseAll": "Tout réduire",
+    "noMatch": "Aucun chemin ou valeur correspondant.",
+    "redacted": "MASQUÉ"
   }
 }

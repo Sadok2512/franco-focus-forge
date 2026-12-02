@@ -2085,5 +2085,16 @@
     "navigator": "Time range",
     "navigatorStart": "Range start",
     "navigatorEnd": "Range end"
+  },
+  "decoderTree": {
+    "copied": "Path copied",
+    "copyUnavailable": "Copy unavailable in this browser",
+    "copyPath": "Copy the ASN.1 path",
+    "search": "Search in the payload",
+    "searchPlaceholder": "Path or value…",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
+    "noMatch": "No matching path or value.",
+    "redacted": "REDACTED"
   }
 }

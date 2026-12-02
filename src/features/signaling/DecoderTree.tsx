@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 type Parameter = {
   path: string;
@@ -89,6 +90,7 @@ export function initialCollapsed(parameters: { path: string }[]): Set<string> {
 }
 
 export function DecoderTree({ parameters }: { parameters: Parameter[] }) {
+  const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const [collapsed, setCollapsed] = useState<Set<string>>(() => initialCollapsed(parameters));
   const [notice, setNotice] = useState("");
@@ -108,16 +110,6 @@ export function DecoderTree({ parameters }: { parameters: Parameter[] }) {
     return root;
   }, [parameters]);
 
-  // 1.68.0 — Compte statut REDACTED/SAFE total pour le badge en haut.
-  const stats = useMemo(() => {
-    let redacted = 0;
-    let safe = 0;
-    for (const p of parameters) {
-      if (p.redacted_reason) redacted++;
-      else if (p.value !== undefined) safe++;
-    }
-    return { redacted, safe, total: safe + redacted };
-  }, [parameters]);
 
   const copy = async (path: string) => {
     try {
@@ -133,9 +125,9 @@ export function DecoderTree({ parameters }: { parameters: Parameter[] }) {
         input.remove();
         if (!ok) throw new Error("clipboard unavailable");
       }
-      setNotice("Chemin copié");
+      setNotice(t("decoderTree.copied"));
     } catch {
-      setNotice("Copie indisponible dans ce navigateur");
+      setNotice(t("decoderTree.copyUnavailable"));
     }
   };
 
@@ -153,7 +145,7 @@ export function DecoderTree({ parameters }: { parameters: Parameter[] }) {
           className="rounded bg-red-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-red-800 dark:bg-red-900/40 dark:text-red-200"
           title={parameter.redacted_reason}
         >
-          🔒 REDACTED
+          🔒 {t("decoderTree.redacted")}
         </span>
       );
     }
@@ -222,7 +214,7 @@ export function DecoderTree({ parameters }: { parameters: Parameter[] }) {
                 <button
                   className="decoder-copy ml-auto text-muted-foreground hover:text-primary"
                   aria-label={`Copier le chemin ${node.parameter.path}`}
-                  title="Copier le chemin ASN.1"
+                  title={t("decoderTree.copyPath")}
                   onClick={() => void copy(node.parameter!.path)}
                 >
                   ⧉
@@ -252,8 +244,8 @@ export function DecoderTree({ parameters }: { parameters: Parameter[] }) {
       <div className="flex flex-wrap items-center gap-2 border-b pb-2">
         <input
           className="min-w-0 flex-1 rounded border bg-background px-2 py-1"
-          aria-label="Rechercher dans le payload"
-          placeholder="Chemin ou valeur…"
+          aria-label={t("decoderTree.search")}
+          placeholder={t("decoderTree.searchPlaceholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -264,19 +256,11 @@ export function DecoderTree({ parameters }: { parameters: Parameter[] }) {
             setCollapsed(new Set());
           }}
         >
-          Tout développer
+          {t("decoderTree.expandAll")}
         </button>
         <button className="kpi-button" onClick={collapseAll}>
-          Tout réduire
+          {t("decoderTree.collapseAll")}
         </button>
-        {stats.redacted > 0 && (
-          <span
-            className="rounded bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-800 dark:bg-red-900/40 dark:text-red-200"
-            title="CLAUDE.md P0 : identités et secrets de sécurité masqués"
-          >
-            🔒 {stats.redacted}/{stats.total} masqués
-          </span>
-        )}
       </div>
       <p className="text-xs text-muted-foreground" role="status">
         {notice}
@@ -285,7 +269,7 @@ export function DecoderTree({ parameters }: { parameters: Parameter[] }) {
         {[...root.children.values()].some(matches) ? (
           render(root.children)
         ) : (
-          <p>Aucun chemin ou valeur correspondant.</p>
+          <p>{t("decoderTree.noMatch")}</p>
         )}
       </div>
     </div>

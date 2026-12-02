@@ -1,3 +1,14 @@
+## 1.161.22 (patch) — BC4 2026-12-02 — Arbre ASN.1 : plus de badge « masqués », textes en i18n
+
+- Le badge « 🔒 n/m masqués » (et son infobulle « CLAUDE.md P0 … ») est retiré :
+  depuis le back 0.137.4 rien n'est masqué (décision propriétaire du
+  2026-12-02), il ne pouvait plus qu'afficher une règle abrogée.
+- Arbre de décodage : recherche, « Tout développer / Tout réduire », copie du
+  chemin, message vide et libellé de valeur masquée passent par
+  `decoderTree.*` (en/fr).
+- Colonnes RSRP/RSRQ/SINR de la table L3 : infobulles via
+  `sigTable.metricExact/metricPrev` au lieu du français codé en dur.
+
 ## 1.161.21 (patch) — BC5 2026-12-02 — Page Projets : libellés traduits (EN/FR)
 
 - Page Projets (`src/routes/_app.projects.tsx`) : toutes les chaînes françaises

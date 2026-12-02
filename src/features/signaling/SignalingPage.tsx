@@ -1920,8 +1920,8 @@ export function SignalingPage({
         className={exact ? undefined : "sig-radio-prev"}
         title={
           exact
-            ? `Mesure #${r.seq} au même instant (${r.t.toFixed(3)} s)`
-            : `Mesure précédente #${r.seq} à ${r.t.toFixed(3)} s · Δt ${r.dtS.toFixed(3)} s · non instantanée`
+            ? t("sigTable.metricExact", { seq: r.seq, t: r.t.toFixed(3) })
+            : t("sigTable.metricPrev", { seq: r.seq, t: r.t.toFixed(3), dt: r.dtS.toFixed(3) })
         }
       >
         {fmtRadio(r.value)}
