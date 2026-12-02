@@ -2001,6 +2001,7 @@
     "na": "N/D",
     "noState": "Aucun état RRC ou NR prouvé n’est publié pour cette capture.",
     "noEventInView": "Aucun événement visible.",
+    "openState": "{{state}} — ouvert : aucun événement de fin dans la capture",
     "navigator": "Plage temporelle",
     "navigatorStart": "Début de la plage",
     "navigatorEnd": "Fin de la plage"

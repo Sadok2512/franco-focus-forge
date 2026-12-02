@@ -17,6 +17,7 @@ import { markersKey, sharedTimeMarkers, useMarkers } from "./markers";
 import {
   clampStreamView,
   matchesRat,
+  openRrcState,
   showsNrLeg,
   stateAt,
   streamEvents,
@@ -82,7 +83,8 @@ function StateTrack({
           return (
             <div
               key={`${interval.start}:${interval.end}:${interval.label}`}
-              className={`kpi-es-segment is-${tone}`}
+              className={`kpi-es-segment is-${tone}${interval.open ? " is-open" : ""}`}
+              data-open={interval.open || undefined}
               style={{ left: `${left}%`, width: `${right - left}%` }}
               title={`${interval.label} · ${seconds(interval.start)} → ${seconds(interval.end)}`}
             >
@@ -173,6 +175,23 @@ export function EventStreamSection({
     const rrc = bars((state) => state.track === "RRC_STATE");
     const nr = bars((state) => state.track === "UE_STATE" && state.technology !== "LTE");
     const extent = streamExtent(all, [...rrc, ...nr]);
+    // 1.161.13 — a state opened but never closed in the capture is drawn as an
+    // open band to the end of the axis, labelled as open (not as proven).
+    const open = openRrcState((stateEvents ?? []) as unknown as RfEvent[], rrc);
+    if (open && extent && extent[1] > open.start) {
+      const stateKey =
+        open.state.toUpperCase() === "CONNECTED"
+          ? "signalingV2.connected"
+          : open.state.toUpperCase() === "IDLE"
+            ? "signalingV2.idle"
+            : null;
+      rrc.push({
+        start: open.start,
+        end: extent[1],
+        label: t("eventStream.openState", { state: stateKey ? t(stateKey) : open.state }),
+        open: true,
+      });
+    }
     const minutes = WINDOWS.find((option) => option.key === windowKey)?.minutes ?? null;
     // The window follows the instant selected in another panel; with no
     // selection it ends at the last event, not at the end of the capture.

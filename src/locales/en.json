@@ -2002,6 +2002,7 @@
     "na": "N/A",
     "noState": "No proven RRC or NR state is published for this capture.",
     "noEventInView": "No event in view.",
+    "openState": "{{state}} — open: no terminal event in the capture",
     "navigator": "Time range",
     "navigatorStart": "Range start",
     "navigatorEnd": "Range end"

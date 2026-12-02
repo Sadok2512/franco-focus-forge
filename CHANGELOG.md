@@ -1,3 +1,17 @@
+## 1.161.13 (patch) — BC4 2026-12-02 — Agrandir dans le cadre de l'app réparé + état RRC ouvert dans l'Event Stream
+
+- Agrandissement : l'animation d'entrée du panneau laisse un `transform` qui
+  faisait de la coque du panneau le bloc conteneur du panneau en position
+  fixe (mesure BC1 : rectangle `{x:318,y:199,…}` au lieu du cadre de l'app).
+  Animation, transform et containment neutralisés sur les ancêtres tant qu'un
+  panneau est agrandi.
+- Event Stream : le dernier état RRC publié par le serveur comme ouvert
+  (`t_rel_end_s` nul, cause `missing_terminal_event`, mesuré sur
+  veg-drive-083308 : CONNECTED à 6194.902 s) est dessiné en bande hachurée
+  jusqu'à la fin de l'axe, libellé « ouvert : aucun événement de fin dans la
+  capture ». Il n'est jamais présenté comme prouvé.
+- Test : `event-stream-open-state.test.ts`.
+
 ## 1.161.12 (patch) — BC4 2026-12-02 — Panneaux Signaling : agrandir dans le cadre de l'app (pas de plein écran navigateur)
 
 - Le bouton ⤢ des panneaux Event Stream / L3 Signaling n'élargit plus

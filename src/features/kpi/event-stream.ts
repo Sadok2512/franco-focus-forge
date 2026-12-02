@@ -6,7 +6,13 @@ import type { RfEvent } from "@/lib/api/signaling";
 
 export type StreamCategory = "rrc" | "mobility" | "scg" | "failure";
 export type StreamEvent = { event: RfEvent; category: StreamCategory; t: number };
-export type StreamInterval = { start: number; end: number; label: string };
+export type StreamInterval = {
+  start: number;
+  end: number;
+  label: string;
+  /** 1.161.13 — state opened by an event but never closed in the capture. */
+  open?: boolean;
+};
 export type StreamWindow = [number, number];
 export type StreamRat = "all" | "LTE" | "NR";
 
@@ -180,4 +186,36 @@ export function clampStreamView(
 /** Whether the NR Leg lane is shown for a technology filter. */
 export function showsNrLeg(rat: StreamRat): boolean {
   return rat !== "LTE";
+}
+
+/**
+ * 1.161.13 — Last RRC state the server publishes as opened but never closed
+ * (`t_rel_end_s` null, cause `missing_terminal_event`). Returned only when it
+ * starts after every proven RRC interval; the caller draws it as an open band
+ * up to the end of the axis, labelled as open. Its state is the server's, never
+ * deduced here.
+ */
+export function openRrcState(
+  stateEvents: readonly Pick<RfEvent, "t_rel_s" | "t_rel_end_s" | "cause" | "attrs">[],
+  proven: readonly StreamInterval[],
+): { start: number; state: string } | null {
+  const lastProvenEnd = proven.reduce((end, interval) => Math.max(end, interval.end), -Infinity);
+  let open: { start: number; state: string } | null = null;
+  for (const event of stateEvents) {
+    const attrs = (event.attrs ?? {}) as Record<string, unknown>;
+    const track = String(attrs["track"] ?? "").toUpperCase();
+    const state = attrs["state"];
+    if (
+      track !== "RRC_STATE" ||
+      event.t_rel_s === null ||
+      event.t_rel_end_s !== null ||
+      event.cause !== "missing_terminal_event" ||
+      typeof state !== "string" ||
+      !state.trim() ||
+      event.t_rel_s < lastProvenEnd
+    )
+      continue;
+    if (!open || event.t_rel_s > open.start) open = { start: event.t_rel_s, state };
+  }
+  return open;
 }

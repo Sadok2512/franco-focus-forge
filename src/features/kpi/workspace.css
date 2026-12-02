@@ -5196,3 +5196,27 @@ button.kpi-row-flag.is-marked {
 .kpi-signaling-panel.is-frame-max .kpi-es-table-scroll {
   min-height: 240px;
 }
+
+/* 1.161.13 — the panel enter animation fills `transform`, which makes the
+   panel shell the containing block of a fixed child: the enlarged panel was
+   trapped inside its own shell. No animation, transform or containment on the
+   ancestors while a panel fills the app frame. */
+.kpi-panel-shell:has(> * .is-frame-max),
+.kpi-panel-shell:has(.is-frame-max) {
+  animation: none;
+  transform: none;
+  z-index: 40;
+}
+.kpi-analysis-scroll:has(.is-frame-max) {
+  container-type: normal;
+}
+
+/* 1.161.13 — RRC state opened but not closed in the capture: hatched band. */
+.kpi-es-segment.is-open {
+  border-style: dashed;
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, #dcfce7 90%, transparent) 0 6px,
+    transparent 6px 12px
+  );
+}
