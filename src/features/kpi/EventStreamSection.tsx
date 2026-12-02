@@ -3,6 +3,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -14,7 +15,9 @@ import { provenStates, stateLabelKey } from "@/features/signaling/state-evidence
 import { usePointSync } from "./point-sync";
 import { markersKey, sharedTimeMarkers, useMarkers } from "./markers";
 import {
+  clampStreamView,
   matchesRat,
+  showsNrLeg,
   stateAt,
   streamEvents,
   streamExtent,
@@ -111,6 +114,8 @@ export function EventStreamSection({
   const [rat, setRat] = useState<StreamRat>("all");
   const [failuresOnly, setFailuresOnly] = useState(false);
   const [windowKey, setWindowKey] = useState("all");
+  // 1.161.11 — window chosen with the bottom navigator; null = preset window.
+  const [view, setView] = useState<StreamWindow | null>(null);
   const [tableVisible, setTableVisible] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Time cursor: a local reading aid. It issues no request and selects no point.
@@ -177,7 +182,9 @@ export function EventStreamSection({
         lastEvent = event.t_rel_s;
     }
     const window = extent
-      ? streamWindow(extent, minutes, { centre: syncedTime, end: lastEvent })
+      ? view
+        ? clampStreamView(view, extent)
+        : streamWindow(extent, minutes, { centre: syncedTime, end: lastEvent })
       : null;
     const visible = window
       ? streamEvents(all).filter(
@@ -189,7 +196,7 @@ export function EventStreamSection({
         )
       : [];
     return { extent, window, rrc, nr, visible };
-  }, [captureId, events, failuresOnly, rat, stateEvents, syncedTime, t, windowKey]);
+  }, [captureId, events, failuresOnly, rat, stateEvents, syncedTime, t, view, windowKey]);
 
   if (query.isPending) {
     return (
@@ -213,6 +220,7 @@ export function EventStreamSection({
       </p>
     );
   }
+  const nrLegShown = showsNrLeg(rat);
   const rrcNow = stateAt(rrc, extent[1] - 1e-6);
   const nrNow = stateAt(nr, extent[1] - 1e-6);
   const ticks = streamTicks(window);
@@ -265,9 +273,11 @@ export function EventStreamSection({
         <div className="kpi-es-status">
           <span>{t("eventStream.summary", { count: visible.length })}</span>
           <strong className="kpi-es-chip">{rrcNow ?? t("eventStream.unknownState")}</strong>
-          <strong className="kpi-es-chip">
-            {t("eventStream.scgTrack")}: {nrNow ?? t("eventStream.unknown")}
-          </strong>
+          {nrLegShown && (
+            <strong className="kpi-es-chip">
+              {t("eventStream.scgTrack")}: {nrNow ?? t("eventStream.unknown")}
+            </strong>
+          )}
         </div>
 
         <div className="kpi-es-filters">
@@ -297,8 +307,11 @@ export function EventStreamSection({
               <button
                 key={option.key}
                 type="button"
-                aria-pressed={windowKey === option.key}
-                onClick={() => setWindowKey(option.key)}
+                aria-pressed={view === null && windowKey === option.key}
+                onClick={() => {
+                  setView(null);
+                  setWindowKey(option.key);
+                }}
               >
                 {option.minutes === null
                   ? t("eventStream.all")
@@ -335,14 +348,16 @@ export function EventStreamSection({
                 tone="rrc"
                 unknownLabel={t("eventStream.unknown")}
               />
-              <StateTrack
-                title={t("eventStream.scgTrack")}
-                subtitle={t("eventStream.scgTrackHint")}
-                intervals={nr}
-                window={window}
-                tone="scg"
-                unknownLabel={t("eventStream.unknown")}
-              />
+              {nrLegShown && (
+                <StateTrack
+                  title={t("eventStream.scgTrack")}
+                  subtitle={t("eventStream.scgTrackHint")}
+                  intervals={nr}
+                  window={window}
+                  tone="scg"
+                  unknownLabel={t("eventStream.unknown")}
+                />
+              )}
             </>
           )}
           <div className="kpi-es-row is-events">
@@ -465,15 +480,25 @@ export function EventStreamSection({
             )}
           </div>
         </div>
+        <StreamNavigator
+          extent={extent}
+          window={window}
+          label={t("eventStream.navigator")}
+          startLabel={t("eventStream.navigatorStart")}
+          endLabel={t("eventStream.navigatorEnd")}
+          onChange={setView}
+        />
         {at !== null && (
           <p className="kpi-es-readout" data-testid="kpi-event-stream-readout">
             <strong>{seconds(at)}</strong>
             <span>
               {t("eventStream.rrcTrack")}: {stateAt(rrc, at) ?? t("eventStream.unknown")}
             </span>
-            <span>
-              {t("eventStream.scgTrack")}: {stateAt(nr, at) ?? t("eventStream.unknown")}
-            </span>
+            {nrLegShown && (
+              <span>
+                {t("eventStream.scgTrack")}: {stateAt(nr, at) ?? t("eventStream.unknown")}
+              </span>
+            )}
             <span>
               {t("eventStream.tasks")}: {taskAt(tasks, at) ?? "—"}
             </span>
@@ -552,5 +577,110 @@ export function EventStreamSection({
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * 1.161.11 — Bottom time navigator: the whole capture as a bar with the
+ * visible window as a draggable range. Drag the body to pan, a handle to
+ * zoom in or out. Display only: no request, no selection.
+ */
+function StreamNavigator({
+  extent,
+  window,
+  label,
+  startLabel,
+  endLabel,
+  onChange,
+}: {
+  extent: StreamWindow;
+  window: StreamWindow;
+  label: string;
+  startLabel: string;
+  endLabel: string;
+  onChange: (view: StreamWindow) => void;
+}) {
+  const bar = useRef<HTMLDivElement>(null);
+  const total = Math.max(1e-9, extent[1] - extent[0]);
+  const left = ((window[0] - extent[0]) / total) * 100;
+  const width = ((window[1] - window[0]) / total) * 100;
+  const drag = (mode: "start" | "end" | "move") => (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const box = bar.current?.getBoundingClientRect();
+    if (!box || box.width <= 0) return;
+    const target = event.currentTarget;
+    target.setPointerCapture(event.pointerId);
+    const originX = event.clientX;
+    const origin = window;
+    const move = (moveEvent: PointerEvent) => {
+      const dt = ((moveEvent.clientX - originX) / box.width) * total;
+      const next: StreamWindow =
+        mode === "move"
+          ? [origin[0] + dt, origin[1] + dt]
+          : mode === "start"
+            ? [Math.min(origin[0] + dt, origin[1]), origin[1]]
+            : [origin[0], Math.max(origin[1] + dt, origin[0])];
+      if (mode === "start") onChange(clampStreamView([next[0], next[1]], [extent[0], origin[1]]));
+      else if (mode === "end") onChange(clampStreamView(next, [origin[0], extent[1]]));
+      else onChange(clampStreamView(next, extent));
+    };
+    const end = () => {
+      target.removeEventListener("pointermove", move);
+      target.removeEventListener("pointerup", end);
+      target.removeEventListener("pointercancel", end);
+    };
+    target.addEventListener("pointermove", move);
+    target.addEventListener("pointerup", end);
+    target.addEventListener("pointercancel", end);
+  };
+  const step = total / 50;
+  const keys = (mode: "start" | "end") => (event: ReactKeyboardEvent<HTMLElement>) => {
+    const direction = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+    if (!direction) return;
+    event.preventDefault();
+    const dt = direction * step;
+    onChange(
+      mode === "start"
+        ? clampStreamView([Math.min(window[0] + dt, window[1]), window[1]], [extent[0], window[1]])
+        : clampStreamView([window[0], Math.max(window[1] + dt, window[0])], [window[0], extent[1]]),
+    );
+  };
+  return (
+    <div className="kpi-es-nav" data-testid="kpi-event-stream-navigator">
+      <span className="kpi-es-nav-label">{label}</span>
+      <div className="kpi-es-nav-bar" ref={bar}>
+        <div
+          className="kpi-es-nav-range"
+          style={{ left: `${left}%`, width: `${Math.max(0.5, width)}%` }}
+          onPointerDown={drag("move")}
+          data-testid="kpi-event-stream-navigator-range"
+        >
+          <span
+            className="kpi-es-nav-handle is-start"
+            role="slider"
+            tabIndex={0}
+            aria-label={startLabel}
+            aria-valuemin={extent[0]}
+            aria-valuemax={window[1]}
+            aria-valuenow={window[0]}
+            onPointerDown={drag("start")}
+            onKeyDown={keys("start")}
+          />
+          <span
+            className="kpi-es-nav-handle is-end"
+            role="slider"
+            tabIndex={0}
+            aria-label={endLabel}
+            aria-valuemin={window[0]}
+            aria-valuemax={extent[1]}
+            aria-valuenow={window[1]}
+            onPointerDown={drag("end")}
+            onKeyDown={keys("end")}
+          />
+        </div>
+      </div>
+    </div>
   );
 }

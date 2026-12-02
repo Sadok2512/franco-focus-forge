@@ -1,3 +1,14 @@
+## 1.161.11 (patch) — BC4 2026-12-02 — Event Stream : NR Leg masqué en LTE, navigateur temporel
+
+- Filtre LTE : la piste « NR Leg », sa puce d'état et sa ligne de lecture au
+  curseur disparaissent (All et NR inchangés).
+- Nouveau navigateur sous le graphe : toute la capture en barre, la fenêtre
+  visible en plage déplaçable. Poignées gauche/droite pour agrandir ou réduire
+  l'espace temps, glisser la plage pour se déplacer ; flèches clavier sur les
+  poignées. Un clic sur 1 / 5 / 15 min / All revient au préréglage.
+- Affichage uniquement : aucune requête, aucune sélection publiée.
+- Test : `event-stream-navigator.test.ts`.
+
 ## 1.161.10 (patch) — BC4 2026-12-02 — Radio Snapshot : libellé de porteuse centré, sans sous-ligne
 
 - La colonne PCell / SCell n / PSCell est centrée (en-tête et lignes).

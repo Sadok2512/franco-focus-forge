@@ -160,3 +160,24 @@ export function streamTimeAt(ratio: number, window: StreamWindow): number {
   const clamped = Math.max(0, Math.min(1, Number.isFinite(ratio) ? ratio : 0));
   return window[0] + clamped * (window[1] - window[0]);
 }
+
+/**
+ * 1.161.11 — Time navigator. Clamp a user view [start, end] inside the
+ * stream extent with a minimum span. A view is purely a display window: it
+ * issues no request and selects nothing.
+ */
+export function clampStreamView(
+  view: StreamWindow,
+  extent: StreamWindow,
+  minSpan = Math.max(1, (extent[1] - extent[0]) / 1000),
+): StreamWindow {
+  const total = Math.max(0, extent[1] - extent[0]);
+  const span = Math.min(total, Math.max(minSpan, view[1] - view[0]));
+  const start = Math.min(Math.max(extent[0], view[0]), extent[1] - span);
+  return [start, start + span];
+}
+
+/** Whether the NR Leg lane is shown for a technology filter. */
+export function showsNrLeg(rat: StreamRat): boolean {
+  return rat !== "LTE";
+}

@@ -1,5 +1,7 @@
 {
-  "errors": { "clientTimeout": "No answer from the server after {{seconds}} s. The request was stopped; try again or narrow the range." },
+  "errors": {
+    "clientTimeout": "No answer from the server after {{seconds}} s. The request was stopped; try again or narrow the range."
+  },
   "login": {
     "metaTitle": "Sign in — {{app}} Radio Benchmark",
     "metaDescription": "Sign in to {{app}}, the multi-operator radio benchmark platform.",
@@ -8,7 +10,13 @@
     "headlineBottom": "Radio Benchmark",
     "taglineTop": "From field measurements",
     "taglineBottom": "to network intelligence.",
-    "features": {"compare": "Compare operators", "analyse": "Analyse performance", "rrc": "Explore RRC parameters", "coverage": "Visualise coverage", "ai": "Rely on AI"},
+    "features": {
+      "compare": "Compare operators",
+      "analyse": "Analyse performance",
+      "rrc": "Explore RRC parameters",
+      "coverage": "Visualise coverage",
+      "ai": "Rely on AI"
+    },
     "footerTop": "Better-performing networks",
     "footerBottom": "for a more connected world.",
     "switchLanguage": "Switch language (English / French)",
@@ -1794,14 +1802,41 @@
   "radioSnapshot": {
     "noRecentSample": "No recent sample",
     "noRecentSampleTech": "— No sample in the last {{seconds}} s",
-    "techBadge": {"LTE": "LTE", "NSA": "NR NSA", "SA": "NR SA"},
+    "techBadge": {
+      "LTE": "LTE",
+      "NSA": "NR NSA",
+      "SA": "NR SA"
+    },
     "noService": "No service",
-    "config": {"noCa": "No CA", "ca": "CA", "endc": "EN-DC", "nrCa": "NR-CA"},
-    "cc": {"lte": "{{n}} CC", "nsa": "{{lte}} LTE + {{nr}} NR", "nr": "{{n}} NR"},
+    "config": {
+      "noCa": "No CA",
+      "ca": "CA",
+      "endc": "EN-DC",
+      "nrCa": "NR-CA"
+    },
+    "cc": {
+      "lte": "{{n}} CC",
+      "nsa": "{{lte}} LTE + {{nr}} NR",
+      "nr": "{{n}} NR"
+    },
     "seq": "Seq {{seq}}",
     "notConnected": "— Not connected",
     "staleHint": "No sample in the last {{seconds}} s.",
-    "columns": {"band": "Band", "pci": "PCI", "earfcn": "EARFCN", "nrArfcn": "NR-ARFCN", "bw": "BW", "ssb": "SSB", "rsrp": "RSRP", "rsrq": "RSRQ", "sinr": "SINR", "rssi": "RSSI", "ssRsrp": "SS-RSRP", "ssRsrq": "SS-RSRQ", "ssSinr": "SS-SINR"},
+    "columns": {
+      "band": "Band",
+      "pci": "PCI",
+      "earfcn": "EARFCN",
+      "nrArfcn": "NR-ARFCN",
+      "bw": "BW",
+      "ssb": "SSB",
+      "rsrp": "RSRP",
+      "rsrq": "RSRQ",
+      "sinr": "SINR",
+      "rssi": "RSSI",
+      "ssRsrp": "SS-RSRP",
+      "ssRsrq": "SS-RSRQ",
+      "ssSinr": "SS-SINR"
+    },
     "cellName": "Cell name",
     "cellNameHint": "Name from the cell reference (site · sector). Match: {{confidence}}.",
     "cellNameMissing": "The API does not publish a cell reference name for this cell.",
@@ -1873,7 +1908,10 @@
       "streamBenchmark": "Stream vs Stream",
       "custom": "Custom Report"
     },
-    "actions": { "save": "Save Template", "open": "Open Template" }
+    "actions": {
+      "save": "Save Template",
+      "open": "Open Template"
+    }
   },
   "procedures": {
     "title": "Procedures — {{name}}",
@@ -1961,6 +1999,9 @@
     },
     "na": "N/A",
     "noState": "No proven RRC or NR state is published for this capture.",
-    "noEventInView": "No event in view."
+    "noEventInView": "No event in view.",
+    "navigator": "Time range",
+    "navigatorStart": "Range start",
+    "navigatorEnd": "Range end"
   }
 }

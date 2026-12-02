@@ -1,5 +1,7 @@
 {
-  "errors": { "clientTimeout": "Pas de réponse du serveur après {{seconds}} s. La requête a été arrêtée ; réessayez ou réduisez la plage." },
+  "errors": {
+    "clientTimeout": "Pas de réponse du serveur après {{seconds}} s. La requête a été arrêtée ; réessayez ou réduisez la plage."
+  },
   "login": {
     "metaTitle": "Connexion — {{app}} Benchmark Radio",
     "metaDescription": "Connectez-vous à {{app}}, la plateforme de benchmark radio multi-opérateurs.",
@@ -8,7 +10,13 @@
     "headlineBottom": "Multi-Opérateurs",
     "taglineTop": "Des mesures terrain",
     "taglineBottom": "à une intelligence réseau.",
-    "features": {"compare": "Comparez les opérateurs", "analyse": "Analysez les performances", "rrc": "Explorez les paramètres RRC", "coverage": "Visualisez la couverture", "ai": "Appuyez-vous sur l'IA"},
+    "features": {
+      "compare": "Comparez les opérateurs",
+      "analyse": "Analysez les performances",
+      "rrc": "Explorez les paramètres RRC",
+      "coverage": "Visualisez la couverture",
+      "ai": "Appuyez-vous sur l'IA"
+    },
     "footerTop": "Des réseaux plus performants",
     "footerBottom": "pour un monde plus connecté.",
     "switchLanguage": "Changer de langue (anglais / français)",
@@ -1793,14 +1801,41 @@
   "radioSnapshot": {
     "noRecentSample": "Aucun échantillon récent",
     "noRecentSampleTech": "— Aucun échantillon dans les {{seconds}} dernières s",
-    "techBadge": {"LTE": "LTE", "NSA": "NR NSA", "SA": "NR SA"},
+    "techBadge": {
+      "LTE": "LTE",
+      "NSA": "NR NSA",
+      "SA": "NR SA"
+    },
     "noService": "Hors service",
-    "config": {"noCa": "Sans CA", "ca": "CA", "endc": "EN-DC", "nrCa": "NR-CA"},
-    "cc": {"lte": "{{n}} CC", "nsa": "{{lte}} LTE + {{nr}} NR", "nr": "{{n}} NR"},
+    "config": {
+      "noCa": "Sans CA",
+      "ca": "CA",
+      "endc": "EN-DC",
+      "nrCa": "NR-CA"
+    },
+    "cc": {
+      "lte": "{{n}} CC",
+      "nsa": "{{lte}} LTE + {{nr}} NR",
+      "nr": "{{n}} NR"
+    },
     "seq": "Séq. {{seq}}",
     "notConnected": "— Non connecté",
     "staleHint": "Aucun échantillon dans les {{seconds}} dernières secondes.",
-    "columns": {"band": "Bande", "pci": "PCI", "earfcn": "EARFCN", "nrArfcn": "NR-ARFCN", "bw": "BW", "ssb": "SSB", "rsrp": "RSRP", "rsrq": "RSRQ", "sinr": "SINR", "rssi": "RSSI", "ssRsrp": "SS-RSRP", "ssRsrq": "SS-RSRQ", "ssSinr": "SS-SINR"},
+    "columns": {
+      "band": "Bande",
+      "pci": "PCI",
+      "earfcn": "EARFCN",
+      "nrArfcn": "NR-ARFCN",
+      "bw": "BW",
+      "ssb": "SSB",
+      "rsrp": "RSRP",
+      "rsrq": "RSRQ",
+      "sinr": "SINR",
+      "rssi": "RSSI",
+      "ssRsrp": "SS-RSRP",
+      "ssRsrq": "SS-RSRQ",
+      "ssSinr": "SS-SINR"
+    },
     "cellName": "Nom cellule",
     "cellNameHint": "Nom issu de la référence cellules (site · secteur). Correspondance : {{confidence}}.",
     "cellNameMissing": "L'API ne publie pas de nom de référence pour cette cellule.",
@@ -1872,7 +1907,10 @@
       "streamBenchmark": "Flux vs flux",
       "custom": "Rapport personnalisé"
     },
-    "actions": { "save": "Enregistrer le modèle", "open": "Ouvrir le modèle" }
+    "actions": {
+      "save": "Enregistrer le modèle",
+      "open": "Ouvrir le modèle"
+    }
   },
   "procedures": {
     "title": "Procédures — {{name}}",
@@ -1960,6 +1998,9 @@
     },
     "na": "N/D",
     "noState": "Aucun état RRC ou NR prouvé n’est publié pour cette capture.",
-    "noEventInView": "Aucun événement visible."
+    "noEventInView": "Aucun événement visible.",
+    "navigator": "Plage temporelle",
+    "navigatorStart": "Début de la plage",
+    "navigatorEnd": "Fin de la plage"
   }
 }
