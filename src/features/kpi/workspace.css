@@ -5183,36 +5183,34 @@ button.kpi-row-flag.is-marked {
   outline-offset: 1px;
 }
 
-/* 1.161.12 — signaling panel enlarged to the app frame (below the top bar,
-   inside the window). Not the browser full screen. The Event Stream table
-   takes the remaining height. */
-.kpi-signaling-panel.is-frame-max {
-  position: fixed;
-  inset: calc(max(var(--app-header-offset), var(--project-header-clearance)) + 8px) 8px 8px;
-  z-index: 40;
-  height: auto;
-  box-shadow: 0 12px 40px rgb(0 0 0 / 0.18);
-}
-.kpi-signaling-panel.is-frame-max .kpi-es-table-scroll {
-  min-height: 240px;
-}
 
-/* 1.161.13 — the panel enter animation fills `transform`, which makes the
-   panel shell the containing block of a fixed child: the enlarged panel was
-   trapped inside its own shell. No animation, transform or containment on the
-   ancestors while a panel fills the app frame. */
-.kpi-panel-shell:has(> * .is-frame-max),
+/* 1.161.17 — an enlarged signaling panel fills the KPI work area (right of
+   the catalogue, above the workspace tabs) and stays inside the app layout:
+   the catalogue, header and tabs keep their place. Not the browser full
+   screen, not a window overlay. The panel enter animation leaves a filled
+   `transform` on the shell, so it is removed while enlarged. */
+.kpi-analysis-scroll:has(.is-frame-max) {
+  overflow: hidden;
+}
+.kpi-analysis-scroll:has(.is-frame-max) .kpi-workspace-grid-viewport {
+  position: static;
+}
 .kpi-panel-shell:has(.is-frame-max) {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  width: auto;
+  height: auto !important;
   animation: none;
   transform: none;
-  z-index: 40;
+  background: var(--background);
 }
-.kpi-analysis-scroll:has(.is-frame-max) {
-  container-type: normal;
+.kpi-signaling-panel.is-frame-max {
+  height: 100%;
 }
 
 /* 1.161.13 — RRC state opened but not closed in the capture: hatched band. */
-.kpi-es-segment.is-open {
+.kpi-es-segment.is-open-state {
   border-style: dashed;
   background: repeating-linear-gradient(
     135deg,

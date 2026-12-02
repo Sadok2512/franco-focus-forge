@@ -1,3 +1,13 @@
+## 1.161.17 (patch) — BC4 2026-12-02 — Panneau agrandi dans la zone de travail (layout de l'app)
+
+- ⤢ sur Event Stream / L3 Signaling : le panneau remplit la zone de travail
+  KPI (à droite du catalogue, au-dessus des onglets Workspace) au lieu de
+  couvrir toute la fenêtre. Barre du haut, filtres, catalogue et onglets
+  restent en place. Toujours pas de plein écran navigateur.
+- La zone de travail revient en haut avant d'agrandir ; ⤡ ou Échap restaurent.
+- Bande d'état RRC ouvert : classe `is-open-state` (ne touche plus les tâches
+  ouvertes `is-task.is-open`).
+
 ## 1.161.16 (patch) — BC4 2026-12-02 — KPI : suppression du ruban d'événements
 
 - Le ruban « Events · N markers » (RRC / HO / RLF / Task) au-dessus de la

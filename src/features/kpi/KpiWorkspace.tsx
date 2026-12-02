@@ -1577,11 +1577,16 @@ function Workspace({
                                   <button
                                     type="button"
                                     className="kpi-icon"
-                                    onClick={() =>
+                                    onClick={(event) => {
+                                      // The enlarged panel covers the visible work area:
+                                      // bring that area back to its top first.
+                                      event.currentTarget
+                                        .closest(".kpi-analysis-scroll")
+                                        ?.scrollTo({ top: 0 });
                                       setFrameMaxPanel((current) =>
                                         current === signalingPanel.id ? null : signalingPanel.id,
-                                      )
-                                    }
+                                      );
+                                    }}
                                     aria-pressed={frameMaxPanel === signalingPanel.id}
                                     aria-label={translate(
                                       frameMaxPanel === signalingPanel.id

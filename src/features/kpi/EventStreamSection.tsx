@@ -83,7 +83,7 @@ function StateTrack({
           return (
             <div
               key={`${interval.start}:${interval.end}:${interval.label}`}
-              className={`kpi-es-segment is-${tone}${interval.open ? " is-open" : ""}`}
+              className={`kpi-es-segment is-${tone}${interval.open ? " is-open-state" : ""}`}
               data-open={interval.open || undefined}
               style={{ left: `${left}%`, width: `${right - left}%` }}
               title={`${interval.label} · ${seconds(interval.start)} → ${seconds(interval.end)}`}
