@@ -1,3 +1,10 @@
+## 1.163.2 (patch) — BC3 2026-12-02 — Projets : la fiche projet s'affiche enfin
+
+- Bug : `/projects/$projectId` est une route enfant de `/projects`, mais `_app.projects.tsx` ne rendait pas de `<Outlet />`. La fiche projet était matchée mais jamais affichée : la liste restait à l'écran.
+- Correctif : quand une route enfant est active (`useChildMatches`), la route `/projects` rend l'`<Outlet />` à la place de la liste. Design inchangé, aucun nouveau texte.
+- Intégré par BC4 sur main (livré par BC3 en 1.162.10 sur `bc3/projects-detail-outlet`, renuméroté après 1.163.1).
+- Test de routage (`projects-detail-routing.test.tsx`, historique mémoire) : `/projects/TEST-p1` affiche la fiche, `/projects` affiche la liste. Preuve par mutation : sans l'Outlet, le test de la fiche échoue.
+
 ## 1.163.1 (patch) — BC4 2026-12-02 — Données de capture : préchargées à l'ouverture du projet, gardées pendant la navigation
 
 - Audit : seules 6 familles de requêtes étaient gardées (30 min). Tout le reste — tableau des mesures (`metrics-v3`), cartes, séries, L3 — était jeté après 5 min hors écran et, pour la plupart, redemandé à chaque changement d'onglet de workspace (« Loading measurements » à chaque retour).

@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useChildMatches, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -73,8 +73,16 @@ export const Route = createFileRoute("/_app/projects")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: ProjectsPage,
+  component: ProjectsRoute,
 });
+
+// `/projects/$projectId` est une route enfant de `/projects` : sans
+// <Outlet />, la fiche projet était matchée mais jamais rendue (la liste
+// restait affichée). Une route enfant active remplace la liste.
+function ProjectsRoute() {
+  const hasChild = useChildMatches({ select: (matches) => matches.length > 0 });
+  return hasChild ? <Outlet /> : <ProjectsPage />;
+}
 
 // Les codes `processing` et `error` NE sont PAS exposés en tant que code
 // brut dans la UI : chaque libellé est une clé i18n explicite
