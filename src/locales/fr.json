@@ -2005,5 +2005,11 @@
     "navigator": "Plage temporelle",
     "navigatorStart": "Début de la plage",
     "navigatorEnd": "Fin de la plage"
+  },
+  "eventsRibbon": {
+    "header_one": "Événements · {{count}} marqueur",
+    "header_other": "Événements · {{count}} marqueurs",
+    "unavailable": "Événements indisponibles ({{message}})",
+    "capture": "Capture {{position}} · {{capture}}"
   }
 }

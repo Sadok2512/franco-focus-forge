@@ -1111,7 +1111,10 @@ function Workspace({
                   <div key={memberCaptureId} data-member-position={memberPosition}>
                     {analysisScope?.type === "superstream" && (
                       <p className="kpi-capture-boundary">
-                        Capture {memberPosition + 1} · {memberCaptureId}
+                        {translate("eventsRibbon.capture", {
+                          position: memberPosition + 1,
+                          capture: memberCaptureId,
+                        })}
                       </p>
                     )}
                     <MetricsEventsRibbon
@@ -1738,7 +1741,10 @@ function Workspace({
                               <section key={memberCaptureId}>
                                 {analysisScope?.type === "superstream" && (
                                   <p className="kpi-capture-boundary">
-                                    Capture {memberPosition + 1} · {memberCaptureId}
+                                    {translate("eventsRibbon.capture", {
+                          position: memberPosition + 1,
+                          capture: memberCaptureId,
+                        })}
                                   </p>
                                 )}
                                 <KpiRawDataTable
@@ -1769,7 +1775,10 @@ function Workspace({
                             analyticCaptureIds.map((memberCaptureId, memberPosition) => (
                               <section key={memberCaptureId}>
                                 <p className="kpi-capture-boundary">
-                                  Capture {memberPosition + 1} · {memberCaptureId}
+                                  {translate("eventsRibbon.capture", {
+                          position: memberPosition + 1,
+                          capture: memberCaptureId,
+                        })}
                                 </p>
                                 <KpiDataTable
                                   rows={panels

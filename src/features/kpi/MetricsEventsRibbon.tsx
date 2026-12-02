@@ -9,6 +9,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 import { getCaptureEvents } from "@/lib/api/client";
 import type { KpiQueryFilters } from "@/lib/api/project-kpi-schemas";
@@ -44,6 +45,7 @@ export function MetricsEventsRibbon({
     enabled: !!captureId,
   });
   // Un group par type pour affecter une couleur et une "lane" y fixe.
+  const { t } = useTranslation();
   const { isActive, toggle } = useActiveEvents();
   const [hover, setHover] = useState<string | null>(null);
   const byType = useMemo(() => {
@@ -68,18 +70,16 @@ export function MetricsEventsRibbon({
     return buckets;
   }, [q.data, captureId]);
   const totalMarkers = (q.data?.markers ?? []).length;
-  const header = `Events · ${totalMarkers} marker${totalMarkers === 1 ? "" : "s"}`;
-  if (q.isPending) {
-    return (
-      <div className="kpi-metrics-events-ribbon" data-testid="metrics-events-ribbon">
-        <small className="text-muted-foreground">Loading events…</small>
-      </div>
-    );
-  }
+  const header = t("eventsRibbon.header", { count: totalMarkers });
+  // 1.161.14 — no "Loading events…" bar at start-up: the ribbon appears only
+  // once markers exist, so the page does not jump when it loads.
+  if (q.isPending) return null;
   if (q.isError) {
     return (
       <div className="kpi-metrics-events-ribbon" data-testid="metrics-events-ribbon">
-        <small className="text-muted-foreground">Events unavailable ({q.error.message})</small>
+        <small className="text-muted-foreground">
+          {t("eventsRibbon.unavailable", { message: q.error.message })}
+        </small>
       </div>
     );
   }

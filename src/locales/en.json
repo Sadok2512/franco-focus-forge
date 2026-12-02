@@ -2006,5 +2006,11 @@
     "navigator": "Time range",
     "navigatorStart": "Range start",
     "navigatorEnd": "Range end"
+  },
+  "eventsRibbon": {
+    "header_one": "Events · {{count}} marker",
+    "header_other": "Events · {{count}} markers",
+    "unavailable": "Events unavailable ({{message}})",
+    "capture": "Capture {{position}} · {{capture}}"
   }
 }

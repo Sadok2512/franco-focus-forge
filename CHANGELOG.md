@@ -1,3 +1,12 @@
+## 1.161.14 (patch) — BC4 2026-12-02 — KPI : plus de barre « Loading events… » au démarrage
+
+- `MetricsEventsRibbon` (ruban des marqueurs RRC / HO / RLF / Task au-dessus
+  de la grille) n'affiche plus de barre « Loading events… » pendant le
+  chargement : il n'apparaît qu'une fois les marqueurs reçus (et reste masqué
+  s'il n'y en a aucun). La page ne saute plus au démarrage.
+- Textes du ruban passés en i18n (`eventsRibbon.*`, en/fr) : en-tête,
+  indisponibilité, libellé de capture en superstream.
+
 ## 1.161.13 (patch) — BC4 2026-12-02 — Agrandir dans le cadre de l'app réparé + état RRC ouvert dans l'Event Stream
 
 - Agrandissement : l'animation d'entrée du panneau laisse un `transform` qui
