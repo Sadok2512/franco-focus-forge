@@ -1,3 +1,9 @@
+## 1.164.1 (patch) — BC4 2026-12-02 — Graphes : le menu Vue (Graphe / Histogramme / Tableau) fonctionne
+
+- Bug 1 : une carte en « Graphe » avec un calque Histogramme/CDF/Percentile actif restait un histogramme, et le menu cochait quand même « Graphe » : impossible de revenir à la courbe. « Graphe » éteint désormais ces calques, et la coche suit ce qui est réellement affiché (Histogramme coché tant qu'un calque de distribution est actif).
+- Bug 2 : « Tableau » n'agissait pas sur la carte (il ouvrait seulement le grand tableau des mesures, ailleurs dans l'espace de travail). La carte affiche maintenant son propre tableau, et « Graphe » la ramène à la courbe ; le grand tableau garde son entrée « Ouvrir le tableau des mesures ».
+- Tests : `metric-graph-options` (retour au graphe, coche réelle, tableau de la carte) ; preuves par mutation sur les deux correctifs. Suite complète 808/808.
+
 ## 1.164.0 (minor) — BC4 2026-12-02 — Carte : liens serving/voisines, légende et panneau Couches
 
 - **Liens UE → cellule** : LTE PCell trait plein bleu `#2563EB` ; NR PSCell (NSA) et NR PCell (SA) tireté violet `#9333EA` ; voisines pointillé gris fin `#87919E` ; contour clair discret pour le satellite. LTE et NR vers le même site : deux courbes opposées + décalage écran ±6 px, extrémités réelles inchangées ; sites différents : deux traits directs. Jamais de trait multicolore. Rattachement probable = même style estompé, signalé dans l'infobulle, jamais présenté comme confirmé. Infobulle par lien (survol, clic pour épingler) : rôle, PCI, fréquence, bande, site, distance, confiance.

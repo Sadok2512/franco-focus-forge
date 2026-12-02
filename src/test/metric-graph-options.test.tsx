@@ -402,6 +402,45 @@ describe("persistence", () => {
   });
 });
 
+describe("1.164.1 view switching from the ⋮ menu", () => {
+  it("Graph turns the Histogram/CDF overlays off and ticks what is really shown", async () => {
+    const { card } = await mountedPlot();
+    openSub(card, "metric-analysis-sub");
+    fireEvent.click(screen.getByTestId("metric-analysis-histogram"));
+    resetRadixBody();
+    if (!screen.queryByTestId("metric-analysis-cdf")) openSub(card, "metric-analysis-sub");
+    fireEvent.click(screen.getByTestId("metric-analysis-cdf"));
+    resetRadixBody();
+    await waitFor(() => expect(storedSettings()?.distribution?.modes?.cdf).toBe(true));
+    openMenu(card);
+    expect(screen.getByTestId("metric-view-histogram").textContent).toContain("✓");
+    expect(screen.getByTestId("metric-view-graph").textContent).not.toContain("✓");
+    fireEvent.click(screen.getByTestId("metric-view-graph"));
+    resetRadixBody();
+    await waitFor(() => {
+      const modes = storedSettings()?.distribution?.modes;
+      expect(modes?.histogram).toBe(false);
+      expect(modes?.cdf).toBe(false);
+      expect(modes?.percentile).toBe(false);
+    });
+    openMenu(card);
+    expect(screen.getByTestId("metric-view-graph").textContent).toContain("✓");
+  });
+
+  it("Table shows the card's own table, and Graph brings the plot back", async () => {
+    const { card } = await mountedPlot();
+    openMenu(card);
+    fireEvent.click(screen.getByTestId("metric-view-table"));
+    resetRadixBody();
+    await waitFor(() => expect(within(card).queryByTestId("metric-time-plot")).toBeNull());
+    openMenu(card);
+    expect(screen.getByTestId("metric-view-table").textContent).toContain("✓");
+    fireEvent.click(screen.getByTestId("metric-view-graph"));
+    resetRadixBody();
+    await within(card).findByTestId("metric-time-plot");
+  });
+});
+
 // jsdom's Blob has no text(): read it as the browser's FileReader would.
 function blobText(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {

@@ -213,3 +213,17 @@ export function formatDistributionTick(
     Number(value.toFixed(Math.min(8, digits + 2))),
   );
 }
+
+/** 1.164.1 — a Histogram / CDF / Percentile overlay is on. */
+export function distributionActive(modes: DistributionSettings["modes"]): boolean {
+  return !!(modes.histogram || modes.cdf || modes.percentile);
+}
+
+/** 1.164.1 — the view the card really shows: a "graph" card with an active
+ * distribution overlay displays a histogram, so the menu ticks Histogram. */
+export function displayedMetricView<V extends string>(
+  view: V,
+  modes: DistributionSettings["modes"],
+): V | "histogram" {
+  return view === "graph" && distributionActive(modes) ? "histogram" : view;
+}

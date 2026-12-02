@@ -134,6 +134,8 @@ import {
   formatDistributionTick,
   histogramResult,
   normalizeDistributionModes,
+  distributionActive,
+  displayedMetricView,
   quantile,
   percentilePoints,
   toggleDistributionMode,
@@ -1291,6 +1293,19 @@ export function MetricGraphCard({
   const [localView, setLocalView] = useState<MetricView>("histogram");
   const view = viewProp ?? localView;
   const setView = (v: MetricView) => {
+    // 1.164.1 — "Graph" means the time plot: it turns the Histogram / CDF /
+    // Percentile overlays off; otherwise the card stayed a histogram while the
+    // menu ticked Graph, and there was no way back.
+    if (v === "graph" && distributionActive(resolvedSeriesSettings.distribution.modes)) {
+      saveSeriesSettings({
+        ...resolvedSeriesSettings,
+        analysisMode: "timeline",
+        distribution: {
+          ...resolvedSeriesSettings.distribution,
+          modes: { ...resolvedSeriesSettings.distribution.modes, histogram: false, cdf: false, percentile: false },
+        },
+      });
+    }
     setLocalView(v);
     onViewChange?.(v);
   };
@@ -1540,7 +1555,9 @@ export function MetricGraphCard({
                   >
                     <Icon size={14} />
                     {METRIC_VIEW_LABELS[mode]}
-                    {mode === view ? " ✓" : ""}
+                    {mode === displayedMetricView(view, resolvedSeriesSettings.distribution.modes)
+                      ? " ✓"
+                      : ""}
                   </DropdownMenuItem>
                 );
               })}

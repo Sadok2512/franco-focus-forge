@@ -1,12 +1,18 @@
 import type { MetricView } from "./MetricGraphCard";
 import type { MetricWorkspaceView } from "./metric-views";
 
-export type MetricCardView = Exclude<MetricView, "table"> | "snapshot";
+/** 1.164.1 — a card may show its own aggregate table ("table"); the big
+ * measurements table stays a separate panel opened by "Open table". */
+export type MetricCardView = MetricView | "snapshot";
 export type MetricCardPanel = { id: string; code: string; view: MetricCardView };
 
 const storageKey = (workspaceId: string) => `bc4.metrics.card-panels.${workspaceId}`;
 const isCardView = (value: unknown): value is MetricCardView =>
-  value === "graph" || value === "histogram" || value === "map" || value === "snapshot";
+  value === "graph" ||
+  value === "histogram" ||
+  value === "table" ||
+  value === "map" ||
+  value === "snapshot";
 
 export function readMetricCardPanels(workspaceId: string): MetricCardPanel[] | null {
   try {

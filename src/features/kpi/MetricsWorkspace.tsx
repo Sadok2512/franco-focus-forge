@@ -2539,10 +2539,8 @@ export function MetricsWorkspace({
                       onRemove={remove}
                       view={metricView}
                       onViewChange={(next) => {
-                        if (next === "table") {
-                          setPane("table");
-                          return;
-                        }
+                        // 1.164.1 — Table shows this card's own table; the
+                        // big measurements table has its own "Open" item.
                         saveCardPanels(
                           cardPanels.map((candidate) =>
                             candidate.id === panel.id
