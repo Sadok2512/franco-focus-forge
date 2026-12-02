@@ -34,3 +34,4 @@
 - Call Flow nearby rows (`flowRows`) are the rows of the last page that contained the selected message; paging the list away keeps them until another message is selected.
 - SignalMap has ONE selection: `DriveRsrpLayer` receives `externalSelection` derived from the selected signaling seq and reports clicks through `onSelectedChange`, which only calls `onSelect` for a different seq (never for the echo) and ignores a drive click fired within 300 ms of a signaling-point click on the same map.
 - 1.161.9 — Inspecteur Payload : aucun badge d'état ni texte d'explication (`hex_reason`), aucun panneau de décodage approfondi. Sans paramètre décodé → « — ».
+- 1.161.15 — Arbre ASN.1 : ouverture complète jusqu'à 5000 conteneurs (`FULL_EXPAND_LIMIT`). Décision utilisateur 2026-12-02 : ses propres mesures, identités affichées en clair — le front ne masque rien lui-même.

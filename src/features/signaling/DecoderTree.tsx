@@ -68,8 +68,11 @@ const TS_REFS: Record<string, string> = {
 // Last path segment is the leaf IE name used as TS ref key.
 const refFor = (name: string): string | null => TS_REFS[name] ?? null;
 
-/** Containers above this count are expanded progressively (first levels only). */
-export const FULL_EXPAND_LIMIT = 400;
+/** Containers above this count are expanded progressively (first levels only).
+ * 1.161.15 — every real L3 message opens fully ("ouvre tous"); only a
+ * pathological tree above this size keeps its deep levels closed so the
+ * browser never freezes. */
+export const FULL_EXPAND_LIMIT = 5000;
 export const PROGRESSIVE_DEPTH = 4;
 /**
  * V10 — ASN.1 opens expanded. Small trees open fully; large trees open their

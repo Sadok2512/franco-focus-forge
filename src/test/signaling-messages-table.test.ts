@@ -63,7 +63,10 @@ it("pagination shows ellipses", () => {
 
 it("ASN.1 tree opens fully when small and progressively when huge", () => {
   expect(initialCollapsed([{ path: "a/b/c/d" }]).size).toBe(0);
-  const big = Array.from({ length: 500 }, (_, i) => ({ path: `r/x${i}/y/z/leaf` }));
+  expect(
+    initialCollapsed(Array.from({ length: 500 }, (_, i) => ({ path: `r/x${i}/y/z/leaf` }))).size,
+  ).toBe(0);
+  const big = Array.from({ length: 2000 }, (_, i) => ({ path: `r/x${i}/y/z/leaf` }));
   const c = initialCollapsed(big);
   expect(c.has("r/x1")).toBe(false);
   expect(c.has("r/x1/y/z")).toBe(true);

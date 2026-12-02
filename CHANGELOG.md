@@ -1,3 +1,11 @@
+## 1.161.15 (patch) — BC4 2026-12-02 — Arbre ASN.1 : tout ouvert par défaut
+
+- L'arbre de décodage de l'inspecteur Signaling s'ouvre entièrement pour tout
+  message réel (seuil d'ouverture complète 400 → 5000 conteneurs ; au-delà,
+  ouverture progressive pour ne jamais bloquer le navigateur).
+- Le démasquage des identités (`🔒 REDACTED` sur mmec / m-TMSI…) dépend du
+  back : le front affiche la valeur telle que l'API la renvoie.
+
 ## 1.161.14 (patch) — BC4 2026-12-02 — KPI : plus de barre « Loading events… » au démarrage
 
 - `MetricsEventsRibbon` (ruban des marqueurs RRC / HO / RLF / Task au-dessus
