@@ -1663,6 +1663,12 @@ export function SignalingPage({
     queryFn: ({ signal }) =>
       getSignaling(projectId, "rows", { ...filtered, page, size, sort, order }, signal),
   });
+  // 1.162.7 — the complete per-type counts load with the page (right after
+  // the first table page is shown), not when the message filter is opened.
+  const firstPageShown = remoteListing.isSuccess;
+  useEffect(() => {
+    if (capture && firstPageShown) setCatalogRequested(true);
+  }, [capture, firstPageShown]);
   const selectedRows = useMemo(
     () => filterMessageRows(selectedPopulation.data?.rows ?? [], messageSelection),
     [selectedPopulation.data, messageSelection],

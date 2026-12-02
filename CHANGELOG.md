@@ -1,3 +1,8 @@
+## 1.162.7 (patch) — BC4 2026-12-02 — L3 : les comptes du filtre Messages se chargent avec la page
+
+- Le filtre Messages affichait « Chargement des comptes de la capture… » à l'ouverture : la liste complète n'était demandée qu'au clic. Elle est maintenant demandée dès que la première page du tableau est affichée (le tableau n'attend pas), puis gardée en cache pour la capture.
+- Test : `signaling-filter-counts-preload`.
+
 ## 1.162.6 (patch) — BC4 2026-12-02 — Event Stream : « Masquer le tableau » referme le panneau
 
 - Tableau masqué : le panneau garde sa hauteur mémorisée et laissait une zone blanche vide sous le graphe. Il se referme désormais sur son contenu (`height: auto`) ; la hauteur mémorisée revient quand on réaffiche le tableau.

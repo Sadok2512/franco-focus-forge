@@ -37,3 +37,4 @@
 - 1.161.15 — Arbre ASN.1 : ouverture complète jusqu'à 5000 conteneurs (`FULL_EXPAND_LIMIT`). Décision utilisateur 2026-12-02 : ses propres mesures, identités affichées en clair — le front ne masque rien lui-même.
 - 1.161.18 — Colonnes RSRP/RSRQ/SINR de la table L3 : codes cellule serveuse explicites (`cell_*@lte-type-0`, `cell_*@nr-type-199` selon la techno de la ligne), série pleine résolution ; une mesure = une seule ligne (`radioOwners`), jamais recopiée sur les lignes suivantes.
 - 1.162.3 — RRC State : intervalle prouvé d'abord ; sinon, un message LTE DCCH-only (`messageProvesConnected`) prouve RRC_CONNECTED à son seul instant (pointillé). Jamais d'intervalle déduit. Info : `reconf_tags` publiés par l'API (chemins ASN.1 décodés), jamais déduits côté front.
+- Les comptes complets du filtre Messages se chargent avec la page, juste après la première page du tableau ; jamais à l'ouverture du filtre (1.162.7).
