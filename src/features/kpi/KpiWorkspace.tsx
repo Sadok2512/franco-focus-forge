@@ -116,7 +116,7 @@ import {
   updateTab,
 } from "./workspace-tabs";
 import { WorkspaceTabsBar } from "./WorkspaceTabsBar";
-import { MapPanelWidthContext, PanelShell } from "./PanelShell";
+import { PanelShell } from "./PanelShell";
 import { isMapOnlyWorkspace } from "./workspace-map-layout";
 import { WorkspaceGrid } from "./WorkspaceGrid";
 import { ActiveEventsProvider } from "./active-events";
@@ -211,6 +211,17 @@ function Workspace({
   const cataloguePanel = useRef<PanelImperativeHandle>(null);
   const cataloguePreferenceKey = `bc4.kpi.catalogueCollapsed.${projectId}`;
   const [dataTableClosedFor, setDataTableClosedFor] = useState<string | null>(null);
+  // 1.161.12 — a signaling panel enlarged to the whole app frame (not the
+  // browser full screen). One at a time; Escape restores it.
+  const [frameMaxPanel, setFrameMaxPanel] = useState<string | null>(null);
+  useEffect(() => {
+    if (!frameMaxPanel) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFrameMaxPanel(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [frameMaxPanel]);
   const [catalogueCollapsed, setCatalogueCollapsed] = useState(() => {
     try {
       return localStorage.getItem(cataloguePreferenceKey) === "1";
@@ -1574,31 +1585,42 @@ function Workspace({
                         >
                           {(title) => (
                             <section
-                              className="kpi-signaling-panel"
+                              className={`kpi-signaling-panel${
+                                frameMaxPanel === signalingPanel.id ? " is-frame-max" : ""
+                              }`}
                               data-testid={`kpi-${signalingPanel.kind}-panel`}
+                              data-frame-max={frameMaxPanel === signalingPanel.id || undefined}
                             >
                               <header className="kpi-signaling-panel-header">
                                 <h3>{title}</h3>
                                 <div className="flex items-center gap-1">
-                                  <MapPanelWidthContext.Consumer>
-                                    {(width) =>
-                                      width && (
-                                        <button
-                                          type="button"
-                                          className="kpi-icon"
-                                          onClick={width.toggle}
-                                          aria-label={translate("panel.width")}
-                                          title={translate("panel.width")}
-                                        >
-                                          {width.wide ? (
-                                            <Minimize2 size={15} aria-hidden="true" />
-                                          ) : (
-                                            <Maximize2 size={15} aria-hidden="true" />
-                                          )}
-                                        </button>
+                                  <button
+                                    type="button"
+                                    className="kpi-icon"
+                                    onClick={() =>
+                                      setFrameMaxPanel((current) =>
+                                        current === signalingPanel.id ? null : signalingPanel.id,
                                       )
                                     }
-                                  </MapPanelWidthContext.Consumer>
+                                    aria-pressed={frameMaxPanel === signalingPanel.id}
+                                    aria-label={translate(
+                                      frameMaxPanel === signalingPanel.id
+                                        ? "panel.frameRestore"
+                                        : "panel.frameMax",
+                                    )}
+                                    title={translate(
+                                      frameMaxPanel === signalingPanel.id
+                                        ? "panel.frameRestore"
+                                        : "panel.frameMax",
+                                    )}
+                                    data-testid={`kpi-${signalingPanel.kind}-frame-max`}
+                                  >
+                                    {frameMaxPanel === signalingPanel.id ? (
+                                      <Minimize2 size={15} aria-hidden="true" />
+                                    ) : (
+                                      <Maximize2 size={15} aria-hidden="true" />
+                                    )}
+                                  </button>
                                   <button
                                     type="button"
                                     className="kpi-icon"

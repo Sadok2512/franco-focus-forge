@@ -83,3 +83,4 @@
 - 1.161.8 — DriveRsrpLayer contrôlé (`externalSelection` défini) : jamais de reset interne ni d'écho vers l'hôte ; non interactif = aucun `onSelectedChange`. Seul un vrai clic sur la carte publie sur le bus de sync ; seul un clic de désélection publie `null`.
 - 1.161.10 — Radio Snapshot : libellé de porteuse centré, aucune sous-ligne (bande/RSSI) sous le libellé. Nom de cellule = `cell_name` puis site · secteur publiés par l'API, sinon « — » ; jamais déduit côté front.
 - 1.161.11 — Event Stream : filtre LTE = pas de piste ni de puce NR Leg. Le navigateur temporel du bas ne change que la fenêtre affichée (`clampStreamView`), sans requête ni publication de sync ; les préréglages 1/5/15/All le réinitialisent.
+- 1.161.12 — Panneaux Signaling (Event Stream, L3) : ⤢ = agrandir dans le cadre de l'app (`.is-frame-max`, position fixe sous `--app-header-offset`), jamais `requestFullscreen`. Échap restaure. La table prend la hauteur restante.

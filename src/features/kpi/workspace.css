@@ -5182,3 +5182,17 @@ button.kpi-row-flag.is-marked {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
+
+/* 1.161.12 — signaling panel enlarged to the app frame (below the top bar,
+   inside the window). Not the browser full screen. The Event Stream table
+   takes the remaining height. */
+.kpi-signaling-panel.is-frame-max {
+  position: fixed;
+  inset: calc(max(var(--app-header-offset), var(--project-header-clearance)) + 8px) 8px 8px;
+  z-index: 40;
+  height: auto;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.18);
+}
+.kpi-signaling-panel.is-frame-max .kpi-es-table-scroll {
+  min-height: 240px;
+}

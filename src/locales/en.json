@@ -1272,6 +1272,8 @@
     "collapse_catalogue": "Collapse catalogue",
     "expand_catalogue": "Expand catalogue",
     "rename": "Rename",
+    "frameMax": "Enlarge to the app frame",
+    "frameRestore": "Restore panel size",
     "width": "Panel width",
     "duplicate": "Duplicate",
     "collapse": "Collapse",

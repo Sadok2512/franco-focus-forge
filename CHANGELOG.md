@@ -1,3 +1,11 @@
+## 1.161.12 (patch) — BC4 2026-12-02 — Panneaux Signaling : agrandir dans le cadre de l'app (pas de plein écran navigateur)
+
+- Le bouton ⤢ des panneaux Event Stream / L3 Signaling n'élargit plus
+  seulement la colonne : il agrandit le panneau à tout le cadre de l'app,
+  sous la barre du haut, sans passer en plein écran navigateur.
+- L'Event Stream agrandi donne toute la hauteur restante à la table.
+- ⤡ ou Échap restaurent la taille du panneau. Un seul panneau agrandi à la fois.
+
 ## 1.161.11 (patch) — BC4 2026-12-02 — Event Stream : NR Leg masqué en LTE, navigateur temporel
 
 - Filtre LTE : la piste « NR Leg », sa puce d'état et sa ligne de lecture au
