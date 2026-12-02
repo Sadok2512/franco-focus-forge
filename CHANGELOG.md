@@ -1,4 +1,4 @@
-## 1.162.1 (patch) — BC1 2026-12-02 — Templates : largeur 12 colonnes typée et rétrocompatible
+## 1.162.2 (patch) — BC1 2026-12-02 — Templates : largeur 12 colonnes typée et rétrocompatible
 
 - Le schéma des templates transporte désormais `panelLayout.span12`, ce qui
   conserve les largeurs de la grille 12 colonnes lors d'une sauvegarde puis
@@ -6,6 +6,18 @@
   la migration documentée `span × 4`.
 - Corrige l'erreur TypeScript de 1.162.0 dans `restoreWorkspaceTemplate` sans
   modifier les règles de grille, de déplacement ou d'animation.
+## 1.162.1 (patch) — BC4 2026-12-02 — Plus aucun plein écran : cartes, graphes, tableau
+
+- Décision propriétaire (répétée) : pas de plein écran.
+- Cartes : bouton ⤢ « agrandir / plein écran » et bouton de restauration
+  retirés (rail de la carte réseau et carte KPI) ; `useMapFullscreen.advance`
+  ne fait plus rien (ni cadre de l'app, ni API plein écran du navigateur).
+- Menus ⋮ : entrée « Plein écran » retirée du tableau des mesures (KPI Data
+  Table), des graphes Metrics et des graphes KPI.
+- La largeur d'un panneau se règle par la poignée d'angle ou le bouton de
+  largeur (grille 12 colonnes, 1.162.0).
+- Tests adaptés : map-fullscreen, map-expansion-keeps-chrome,
+  metrics-table-panel-menu.
 
 ## 1.162.0 (minor) — BC4 2026-12-02 — Espace de travail : grille fluide 12 colonnes, sans sélecteur « Layout »
 

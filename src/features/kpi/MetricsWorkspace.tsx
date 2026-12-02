@@ -2821,12 +2821,6 @@ export function MetricsWorkspace({
                             >
                               <Download size={14} /> {translate("panel.export_csv")}
                             </DropdownMenuItem>
-                            <DropdownMenuItem
-                              data-testid="metrics-table-fullscreen"
-                              onSelect={() => void tablePanelRef.current?.requestFullscreen?.()}
-                            >
-                              <Maximize2 size={14} /> {translate("panel.fullscreen")}
-                            </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               data-testid="metrics-table-remove"
