@@ -1,3 +1,14 @@
+## 1.161.18 (patch) — BC4 2026-12-02 — Table L3 : RSRP/RSRQ/SINR de la cellule serveuse, une seule fois par mesure
+
+- Les colonnes RSRP / RSRQ / SINR demandaient les codes nus `cell_rsrp`,
+  `cell_rsrq`, `ci_rs_snr` (ancien chemin, plus la cellule serveuse) sur une
+  série réduite à 2000 points : la table restait à « — ». Elles lisent
+  maintenant la PCell LTE (`cell_*@lte-type-0`) et la PSCell NR
+  (`cell_*@nr-type-199`) selon la techno de la ligne, à pleine résolution.
+- Plus de répétition : une mesure s'affiche sur une seule ligne, le premier
+  message à son instant ou juste après ; les autres lignes affichent « — ».
+- Test : `radio-owners.test.ts`.
+
 ## 1.161.17 (patch) — BC4 2026-12-02 — Panneau agrandi dans la zone de travail (layout de l'app)
 
 - ⤢ sur Event Stream / L3 Signaling : le panneau remplit la zone de travail

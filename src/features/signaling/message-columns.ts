@@ -266,3 +266,30 @@ export function pageItems(page: number, pages: number): (number | "…")[] {
   out.push(pages);
   return out;
 }
+
+/**
+ * 1.161.18 — One measurement, one row. Each row looks up the last sample at
+ * or before its time; when several rows fall on the same sample, only the row
+ * closest after it (smallest Δt, then smallest seq) shows the value. The
+ * other rows show "—": a value is never repeated down the table.
+ */
+export function radioOwners(
+  rows: readonly { seq: number; t_rel_s: number | null }[],
+  points: SeriesPoint[] | undefined,
+): Map<number, RadioReading> {
+  const best = new Map<number, { row: number; reading: RadioReading }>();
+  for (const row of rows) {
+    const reading = radioAt(points, row.t_rel_s);
+    if (!reading) continue;
+    const current = best.get(reading.seq);
+    if (
+      !current ||
+      reading.dtS < current.reading.dtS ||
+      (reading.dtS === current.reading.dtS && row.seq < current.row)
+    )
+      best.set(reading.seq, { row: row.seq, reading });
+  }
+  const owners = new Map<number, RadioReading>();
+  for (const { row, reading } of best.values()) owners.set(row, reading);
+  return owners;
+}

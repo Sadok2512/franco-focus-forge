@@ -105,6 +105,7 @@ import {
   pageItems,
   parseColumns,
   radioAt,
+  radioOwners,
   removeMetricColumn,
   rrcStateAt,
   toggleColumn,
@@ -1223,6 +1224,16 @@ function SignalMap({
   );
 }
 
+/** 1.161.18 — serving-cell radio columns: LTE PCell, NR PSCell. */
+const RADIO_COLUMN_CODES = [
+  "cell_rsrp@lte-type-0",
+  "cell_rsrq@lte-type-0",
+  "cell_sinr@lte-type-0",
+  "cell_rsrp@nr-type-199",
+  "cell_rsrq@nr-type-199",
+  "cell_sinr@nr-type-199",
+];
+
 export function SignalingPage({
   projectId,
   initialCapture,
@@ -1558,12 +1569,10 @@ export function SignalingPage({
     enabled: !!capture && (!embedded || radioColumnsShown),
     queryFn: ({ signal }) => {
       if (!capture) throw new Error("Capture unavailable");
-      return getMetricRadioSeries(
-        projectId,
-        capture,
-        ["cell_rsrp", "cell_rsrq", "ci_rs_snr"],
-        signal,
-      );
+      // 1.161.18 — explicit serving cells (LTE PCell, NR PSCell) at full
+      // resolution: the bare "cell_rsrp" code no longer names the serving
+      // cell, and a down-sampled series cannot be matched to one message.
+      return getMetricRadioSeries(projectId, capture, RADIO_COLUMN_CODES, signal, 100000);
     },
     staleTime: 60000,
   });
@@ -1843,12 +1852,45 @@ export function SignalingPage({
     [signalingOverview.data?.state_events, capture],
   );
   const radioSeries = useMemo(() => {
+    const series = captureRadio.data?.series ?? [];
     const byCode = (code: string) =>
-      [...(captureRadio.data?.series.find((s) => s.code === code)?.points ?? [])].sort(
-        (a, b) => a.t_rel_s - b.t_rel_s || a.seq - b.seq,
-      );
-    return { rsrp: byCode("cell_rsrp"), rsrq: byCode("cell_rsrq"), sinr: byCode("ci_rs_snr") };
+      [
+        ...(series.find((s) => s.code === code || `${s.code}@${s.cell}` === code)?.points ??
+          series[RADIO_COLUMN_CODES.indexOf(code)]?.points ??
+          []),
+      ].sort((a, b) => a.t_rel_s - b.t_rel_s || a.seq - b.seq);
+    return {
+      LTE: {
+        rsrp: byCode("cell_rsrp@lte-type-0"),
+        rsrq: byCode("cell_rsrq@lte-type-0"),
+        sinr: byCode("cell_sinr@lte-type-0"),
+      },
+      NR: {
+        rsrp: byCode("cell_rsrp@nr-type-199"),
+        rsrq: byCode("cell_rsrq@nr-type-199"),
+        sinr: byCode("cell_sinr@nr-type-199"),
+      },
+    };
   }, [captureRadio.data]);
+  // 1.161.18 — each measurement is shown on one row only (the first message
+  // at or after it); the other rows of the page show "—".
+  const radioByRow = useMemo(() => {
+    const rows = listing.data?.rows ?? [];
+    const result = { rsrp: new Map(), rsrq: new Map(), sinr: new Map() } as Record<
+      "rsrp" | "rsrq" | "sinr",
+      Map<number, ReturnType<typeof radioAt>>
+    >;
+    for (const tech of ["LTE", "NR"] as const) {
+      const techRows = rows.filter((row) =>
+        tech === "NR" ? row.technology === "NR" : row.technology !== "NR",
+      );
+      for (const key of ["rsrp", "rsrq", "sinr"] as const) {
+        for (const [seqKey, reading] of radioOwners(techRows, radioSeries[tech][key]))
+          result[key].set(seqKey, reading);
+      }
+    }
+    return result;
+  }, [listing.data?.rows, radioSeries]);
   const filtersActive =
     messageSelection !== null ||
     !!search ||
@@ -1869,8 +1911,8 @@ export function SignalingPage({
     if (inspectorTab === "Hexadécimal" && details.data && !details.data.hex)
       setInspectorTab("Payload");
   }, [inspectorTab, details.data]);
-  const radioCell = (key: "rsrp" | "rsrq" | "sinr", t: number | null) => {
-    const r = radioAt(radioSeries[key], t);
+  const radioCell = (key: "rsrp" | "rsrq" | "sinr", rowSeq: number) => {
+    const r = radioByRow[key].get(rowSeq);
     if (!r) return <span className="text-muted-foreground">—</span>;
     const exact = r.dtS === 0;
     return (
@@ -1937,7 +1979,7 @@ export function SignalingPage({
       case "rsrp":
       case "rsrq":
       case "sinr":
-        return radioCell(c as "rsrp" | "rsrq" | "sinr", r.t_rel_s);
+        return radioCell(c as "rsrp" | "rsrq" | "sinr", r.seq);
       case "size_bytes":
         return shown(r.size_bytes);
       case "ecgi":

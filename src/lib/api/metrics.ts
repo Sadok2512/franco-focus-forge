@@ -94,9 +94,10 @@ export const getMetricRadioSeries = (
   capture: string,
   codes: string[],
   signal?: AbortSignal,
+  maxPoints = 2000,
 ) =>
   kpiFetch(
-    `/projects/${encodeURIComponent(p)}/metrics/series?${metricRequestQuery(capture, {}, { codes: codes.join(","), max_points: "2000", compact: "true" })}`,
+    `/projects/${encodeURIComponent(p)}/metrics/series?${metricRequestQuery(capture, {}, { codes: codes.join(","), max_points: String(maxPoints), compact: "true" })}`,
     MetricSeriesSchema,
     signal,
   );
