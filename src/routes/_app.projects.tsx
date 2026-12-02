@@ -45,6 +45,8 @@ import { SuperstreamDialog } from "@/features/projects/SuperstreamDialog";
 import { SuperstreamTree, superstreamsKey } from "@/features/projects/SuperstreamTree";
 import { listSuperstreams, type Superstream } from "@/lib/api/superstreams";
 import { useTranslation } from "react-i18next";
+import i18n from "@/lib/i18n";
+import { APP_NAME } from "@/lib/version";
 import { Layers } from "lucide-react";
 import {
   OperatorChip,
@@ -57,15 +59,15 @@ import {
 export const Route = createFileRoute("/_app/projects")({
   head: () => ({
     meta: [
-      { title: "Mes projets — Vega Studio" },
+      { title: i18n.t("projects.list.metaTitle", { app: APP_NAME }) },
       {
         name: "description",
-        content: "Gérez vos campagnes de mesures radio et accédez à vos analyses.",
+        content: i18n.t("projects.list.metaDescription"),
       },
-      { property: "og:title", content: "Mes projets — Vega Studio" },
+      { property: "og:title", content: i18n.t("projects.list.metaTitle", { app: APP_NAME }) },
       {
         property: "og:description",
-        content: "Gérez vos campagnes de mesures radio et accédez à vos analyses.",
+        content: i18n.t("projects.list.metaDescription"),
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -75,18 +77,18 @@ export const Route = createFileRoute("/_app/projects")({
 });
 
 // Les codes `processing` et `error` NE sont PAS exposés en tant que code
-// brut dans la UI : chaque libellé est explicite (« Traitement »,
-// « Échec »). Le code reste côté état.
+// brut dans la UI : chaque libellé est une clé i18n explicite
+// (`projects.status.*`). Le code reste côté état.
 const STATUS: Record<Project["status"] | "error", { l: string; c: string; i: typeof Clock }> = {
-  ready: { l: "Prêt", c: "text-sev-good", i: CheckCircle2 },
-  processing: { l: "Traitement", c: "border border-primary text-primary", i: Clock },
-  failed: { l: "Échec", c: "text-destructive", i: XCircle },
+  ready: { l: "projects.status.ready", c: "text-sev-good", i: CheckCircle2 },
+  processing: { l: "projects.status.processing", c: "border border-primary text-primary", i: Clock },
+  failed: { l: "projects.status.failed", c: "text-destructive", i: XCircle },
   // Statut local déduit du rapport d'import (`files_error > 0`) : la
   // colonne Statut doit refléter l'échec SANS attendre un refetch du
   // back. Le libellé reste « Échec » comme pour `failed`, mais tracé
   // séparément dans l'override local pour qu'un refetch postérieur
   // puisse « réparer » la ligne sans écraser l'état du back.
-  error: { l: "Échec", c: "text-destructive", i: XCircle },
+  error: { l: "projects.status.failed", c: "text-destructive", i: XCircle },
 };
 const fmtDate = (d: string) => d.split("-").reverse().join("/");
 const fmtCount = (n: number) =>
@@ -247,9 +249,8 @@ function ProjectsPage() {
   const { activeProject, setActiveProject } = useActiveProject();
   const open = (p: Project) => {
     setActiveProject({ id: p.id, name: p.name });
-    toast.success(`Projet « ${p.name} » chargé`, {
-      description:
-        "Les pages Dictionnaire, Assistant, Vue d'ensemble et KPI utilisent désormais ce projet.",
+    toast.success(t("projects.toast.loaded", { name: p.name }), {
+      description: t("projects.toast.loadedDescription"),
     });
   };
 
@@ -299,7 +300,7 @@ function ProjectsPage() {
     onSuccess: (_v, { name }) => {
       qc.invalidateQueries({ queryKey: ["projects"] });
       setPendingDelete(null);
-      setNotice(`Projet « ${name} » supprimé.`);
+      setNotice(t("projects.toast.deleted", { name }));
     },
   });
 
@@ -308,9 +309,9 @@ function ProjectsPage() {
       <div className="min-w-0 space-y-3">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:gap-4">
           <div className="min-w-0">
-            <h1 className="text-xl font-bold sm:text-2xl">Mes projets</h1>
+            <h1 className="text-xl font-bold sm:text-2xl">{t("projects.list.title")}</h1>
             <p className="mt-0.5 text-[13px] text-muted-foreground">
-              Gérez vos campagnes de mesures et accédez à vos analyses.
+              {t("projects.list.subtitle")}
             </p>
           </div>
           <Button
@@ -321,7 +322,7 @@ function ProjectsPage() {
             }}
             className="h-9 shrink-0 px-3 text-xs font-semibold sm:px-4 sm:text-sm"
           >
-            <Plus className="h-4 w-4" /> Nouveau projet
+            <Plus className="h-4 w-4" /> {t("projects.list.newProject")}
           </Button>
         </div>
 
@@ -331,8 +332,8 @@ function ProjectsPage() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher un projet…"
-              aria-label="Rechercher un projet"
+              placeholder={t("projects.list.searchPlaceholder")}
+              aria-label={t("projects.list.searchLabel")}
               className="h-9 w-full rounded-md border border-input bg-card pl-9 pr-3 text-sm"
             />
           </label>
@@ -346,27 +347,27 @@ function ProjectsPage() {
             ]}
           />
           <Select
-            label="Statut"
+            label={t("projects.filters.status")}
             value={status}
             onChange={setStatus}
             options={[
-              { v: "", l: "Tous" },
-              { v: "ready", l: "Prêt" },
-              { v: "processing", l: "Traitement" },
-              { v: "failed", l: "Échec" },
+              { v: "", l: t("projects.filters.all") },
+              { v: "ready", l: t("projects.status.ready") },
+              { v: "processing", l: t("projects.status.processing") },
+              { v: "failed", l: t("projects.status.failed") },
             ]}
           />
           <Select
-            label="Opérateur"
+            label={t("projects.filters.operator")}
             value={op}
             onChange={setOp}
-            options={[{ v: "", l: "Tous" }, ...OPERATORS.map((o) => ({ v: o, l: o }))]}
+            options={[{ v: "", l: t("projects.filters.all") }, ...OPERATORS.map((o) => ({ v: o, l: o }))]}
           />
           <Select
-            label="Technologie"
+            label={t("projects.filters.technology")}
             value={tech}
             onChange={setTech}
-            options={[{ v: "", l: "Tous" }, ...TECHNOLOGIES.map((o) => ({ v: o, l: o }))]}
+            options={[{ v: "", l: t("projects.filters.all") }, ...TECHNOLOGIES.map((o) => ({ v: o, l: o }))]}
           />
         </div>
 
@@ -392,22 +393,22 @@ function ProjectsPage() {
               onRetry={() => void q.refetch()}
             />
           ) : !rows.length ? (
-            <EmptyState title="Aucun projet">Aucun projet ne correspond aux critères.</EmptyState>
+            <EmptyState title={t("projects.empty.title")}>{t("projects.empty.body")}</EmptyState>
           ) : (
             <table className="w-full min-w-[1000px] text-[13.5px]">
               <thead className="bg-muted/70 text-xs text-muted-foreground">
                 <tr>
                   {[
                     "", // chevron accordéon
-                    "Nom du projet",
-                    "Périmètre",
-                    "Opérateurs",
-                    "Technologies",
-                    "Période",
-                    "Logs importés",
-                    "Captures",
-                    "Statut",
-                    "Actions",
+                    t("projects.columns.name"),
+                    t("projects.columns.scope"),
+                    t("projects.columns.operators"),
+                    t("projects.columns.technologies"),
+                    t("projects.columns.period"),
+                    t("projects.columns.logs"),
+                    t("projects.columns.captures"),
+                    t("projects.columns.status"),
+                    t("projects.columns.actions"),
                   ].map((h, i) => (
                     <th
                       key={h || `col-${i}`}
@@ -474,8 +475,8 @@ function ProjectsPage() {
                           aria-controls={`project-row-details-${p.id}`}
                           aria-label={
                             isOpen
-                              ? `Masquer le détail d'ingestion de ${p.name}`
-                              : `Afficher le détail d'ingestion de ${p.name}`
+                              ? t("projects.row.hideDetails", { name: p.name })
+                              : t("projects.row.showDetails", { name: p.name })
                           }
                           className="flex h-8 w-8 items-center justify-center rounded-md border hover:bg-muted"
                         >
@@ -525,8 +526,10 @@ function ProjectsPage() {
                         <br />
                         {fmtDate(p.periodEnd)}
                       </td>
-                      <td className="num px-4 py-2" title="Fichiers NMF décodés avec succès">
-                        {p.n_files == null ? "N/D" : p.n_files.toLocaleString("fr-FR")}
+                      <td className="num px-4 py-2" title={t("projects.row.logsTitle")}>
+                        {p.n_files == null
+                          ? t("projects.metadata.unavailable")
+                          : p.n_files.toLocaleString("fr-FR")}
                       </td>
                       <td className="num px-4 py-2">{fmtCount(effectiveCaptures)}</td>
                       <td className="px-4 py-2">
@@ -535,11 +538,11 @@ function ProjectsPage() {
                             className={`inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${S.c}`}
                           >
                             <S.i className="h-3.5 w-3.5" />
-                            {S.l}
+                            {t(S.l)}
                           </span>
                           {p.import_job && (
                             <span className="text-xs text-muted-foreground" role="status">
-                              {importProgressLabel(p.import_job)}
+                              {importProgressLabel(p.import_job, t)}
                             </span>
                           )}
                           {p.import_job?.error_msg && (
@@ -573,7 +576,7 @@ function ProjectsPage() {
                             ) : (
                               <FolderOpen className="h-3.5 w-3.5" aria-hidden />
                             )}
-                            {isActive ? "Projet actif" : "Ouvrir"}
+                            {isActive ? t("projects.actions.active") : t("projects.actions.open")}
                           </button>
                           <ProjectRowNmfAction
                             projectId={p.id}
@@ -586,7 +589,7 @@ function ProjectsPage() {
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <button
-                                aria-label={`Plus d'actions pour ${p.name}`}
+                                aria-label={t("projects.actions.more", { name: p.name })}
                                 className="flex h-8 w-8 items-center justify-center rounded-md border hover:bg-muted"
                               >
                                 <MoreHorizontal className="h-4 w-4" />
@@ -596,7 +599,7 @@ function ProjectsPage() {
                               {p.owner_id === currentUserId && (
                                 <DropdownMenuItem onSelect={() => setShareProject(p)}>
                                   <Share2 className="h-4 w-4" aria-hidden />
-                                  Partager
+                                  {t("projects.actions.share")}
                                 </DropdownMenuItem>
                               )}
                               {p.owner_id === currentUserId && (
@@ -627,7 +630,7 @@ function ProjectsPage() {
                                 className="text-destructive focus:bg-destructive/10 focus:text-destructive"
                               >
                                 <Trash2 className="h-4 w-4" aria-hidden />
-                                Supprimer le projet
+                                {t("projects.actions.delete")}
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -660,16 +663,16 @@ function ProjectsPage() {
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-xs text-muted-foreground">
           <span className="min-w-0">
-            Affichage de 1 à {rows.length} sur {rows.length} projets
+            {t("projects.pagination.summary", { count: rows.length })}
           </span>
           <div className="flex shrink-0 items-center gap-1">
-            <button aria-label="Page précédente" className="p-1.5">
+            <button aria-label={t("projects.pagination.previous")} className="p-1.5">
               <ChevronLeft className="h-4 w-4" />
             </button>
             <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
               1
             </span>
-            <button aria-label="Page suivante" className="p-1.5">
+            <button aria-label={t("projects.pagination.next")} className="p-1.5">
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>

@@ -12,6 +12,7 @@
 // d'appel qui a préféré un fallback B0 non résolu plutôt que
 // d'inventer.
 import type { ReactNode } from "react";
+import type { TFunction } from "i18next";
 import type { Operator } from "@/lib/api/schemas";
 import { isKnownOperator, isKnownTech, isKnownService, uncatalogedTooltip } from "@/lib/api/schemas";
 
@@ -217,13 +218,17 @@ export function Section({
   );
 }
 
-export function importProgressLabel(job: import("@/lib/api/nmf-schemas").NmfImportJob): string {
-  const stage = {
-    queued: "En attente",
-    decoding: "Décodage",
-    finalizing: "Calcul des mesures",
-    done: "Terminé",
-    error: "Échec",
-  }[job.status];
-  return `${stage} · ${job.files_done + job.files_error}/${job.files_total} fichiers traités${job.files_error ? ` · ${job.files_error} en échec` : ""}`;
+export function importProgressLabel(
+  job: import("@/lib/api/nmf-schemas").NmfImportJob,
+  t: TFunction,
+): string {
+  const stage = t(`projects.import.stage.${job.status}`);
+  const progress = t("projects.import.progress", {
+    stage,
+    done: job.files_done + job.files_error,
+    count: job.files_total,
+  });
+  return job.files_error
+    ? progress + t("projects.import.failedSuffix", { failed: job.files_error })
+    : progress;
 }

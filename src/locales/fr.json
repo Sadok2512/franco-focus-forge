@@ -240,6 +240,84 @@
     },
     "spatialBinM": {
       "label": "Taille du bin distance"
+    },
+    "list": {
+      "title": "Mes projets",
+      "metaTitle": "Mes projets — {{app}}",
+      "metaDescription": "Gérez vos campagnes de mesures radio et accédez à vos analyses.",
+      "subtitle": "Gérez vos campagnes de mesures et accédez à vos analyses.",
+      "newProject": "Nouveau projet",
+      "searchPlaceholder": "Rechercher un projet…",
+      "searchLabel": "Rechercher un projet"
+    },
+    "filters": {
+      "status": "Statut",
+      "operator": "Opérateur",
+      "technology": "Technologie",
+      "all": "Tous"
+    },
+    "status": {
+      "ready": "Prêt",
+      "processing": "Traitement",
+      "failed": "Échec"
+    },
+    "empty": {
+      "title": "Aucun projet",
+      "body": "Aucun projet ne correspond aux critères."
+    },
+    "columns": {
+      "name": "Nom du projet",
+      "scope": "Périmètre",
+      "operators": "Opérateurs",
+      "technologies": "Technologies",
+      "period": "Période",
+      "logs": "Logs importés",
+      "captures": "Captures",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "row": {
+      "showDetails": "Afficher le détail d'ingestion de {{name}}",
+      "hideDetails": "Masquer le détail d'ingestion de {{name}}",
+      "logsTitle": "Fichiers NMF décodés avec succès"
+    },
+    "actions": {
+      "open": "Ouvrir",
+      "active": "Projet actif",
+      "more": "Plus d'actions pour {{name}}",
+      "share": "Partager",
+      "delete": "Supprimer le projet"
+    },
+    "toast": {
+      "loaded": "Projet « {{name}} » chargé",
+      "loadedDescription": "Les pages Dictionnaire, Assistant, Vue d'ensemble et KPI utilisent désormais ce projet.",
+      "deleted": "Projet « {{name}} » supprimé."
+    },
+    "pagination": {
+      "summary_one": "Affichage de 1 à {{count}} sur {{count}} projet",
+      "summary_other": "Affichage de 1 à {{count}} sur {{count}} projets",
+      "previous": "Page précédente",
+      "next": "Page suivante"
+    },
+    "import": {
+      "stage": {
+        "queued": "En attente",
+        "decoding": "Décodage",
+        "finalizing": "Calcul des mesures",
+        "done": "Terminé",
+        "error": "Échec"
+      },
+      "progress_one": "{{stage}} · {{done}}/{{count}} fichier traité",
+      "progress_other": "{{stage}} · {{done}}/{{count}} fichiers traités",
+      "failedSuffix": " · {{failed}} en échec"
+    },
+    "upload": {
+      "add": "Ajouter des logs",
+      "addAria": "Ajouter des logs NMF au projet {{name}}",
+      "received": "Envoi terminé, réception…",
+      "sending": "Envoi {{percent}}%",
+      "requestFailed": "Requête d’import échouée",
+      "noLogInZip": "Aucun .nmf / .veg trouvé dans {{name}}"
     }
   },
   "dataGrid": {

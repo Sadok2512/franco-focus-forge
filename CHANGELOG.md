@@ -1,3 +1,23 @@
+## 1.161.21 (patch) — BC5 2026-12-02 — Page Projets : libellés traduits (EN/FR)
+
+- Page Projets (`src/routes/_app.projects.tsx`) : toutes les chaînes françaises
+  en dur passent par `t('projects.*')` : titre, sous-titre et méta de la page,
+  « Nouveau projet », recherche, filtres Statut/Opérateur/Technologie/Tous,
+  statuts Prêt/Traitement/Échec, en-têtes de colonnes, Ouvrir/Projet actif,
+  « Plus d'actions pour … », Partager, Supprimer le projet, notifications de
+  chargement et de suppression, pied de page « Affichage de 1 à n sur n
+  projets » (pluriel `_one`/`_other`), Page précédente/suivante.
+- `ProjectRowNmfAction` : « Ajouter des logs », progression d'envoi,
+  « Requête d'import échouée », erreur ZIP sans .nmf/.veg.
+- `importProgressLabel(job, t)` : étapes d'import et « n/n fichiers traités »
+  traduits avec pluriel ; `NmfImportPanel` passe son `t`.
+- Valeur absente du nombre de logs : `projects.metadata.unavailable`
+  (« N/D » en FR, comme les colonnes voisines), jamais 0.
+- Nouvelles clés ajoutées à `en.json` et `fr.json`. Design inchangé.
+- Test `src/test/projects-page-i18n.test.tsx` : rendu en anglais, aucune des
+  chaînes françaises (texte, `aria-label`, `placeholder`, `title`) ; rendu en
+  français conservé.
+
 ## 1.161.20 (patch) — BC4 2026-12-02 — Garde live metrics-v3 : témoin capturé, plus de capture morte
 
 - `metrics-v3-contract.test.ts` exigeait la capture `99e59c9fbf4f` et une

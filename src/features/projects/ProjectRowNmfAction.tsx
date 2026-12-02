@@ -17,6 +17,7 @@
 import { isLogFileName } from "./log-file-name";
 import { AlertTriangle, Loader2, Upload } from "lucide-react";
 import { useId, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import type { NmfImportReport } from "@/lib/api/client";
 import { importProgressLabel } from "./shared";
 import { useNmfUpload } from "./useNmfUpload";
@@ -49,6 +50,7 @@ export function ProjectRowNmfAction({
   onStart?: () => void;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
   const nmf = useNmfUpload(projectId);
@@ -75,7 +77,7 @@ export function ProjectRowNmfAction({
         const basename = entry.name.split("/").pop() ?? entry.name;
         out.push(new File([blob], basename, { type: "application/octet-stream" }));
       }
-      if (!out.length) throw new Error(`Aucun .nmf / .veg trouvé dans ${f.name}`);
+      if (!out.length) throw new Error(t("projects.upload.noLogInZip", { name: f.name }));
       return out;
     }
     return [];
@@ -123,7 +125,7 @@ export function ProjectRowNmfAction({
         type="button"
         onClick={openPicker}
         disabled={disabled || uploading}
-        aria-label={`Ajouter des logs NMF au projet ${projectName}`}
+        aria-label={t("projects.upload.addAria", { name: projectName })}
         className="flex h-8 items-center gap-1.5 rounded-md border px-3 text-xs font-semibold hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
       >
         {uploading ? (
@@ -133,11 +135,11 @@ export function ProjectRowNmfAction({
         )}
         {uploading
           ? nmf.jobProgress
-            ? importProgressLabel(nmf.jobProgress)
+            ? importProgressLabel(nmf.jobProgress, t)
             : nmf.cumulativePercent === 100
-              ? "Envoi terminé, réception…"
-              : `Envoi ${nmf.cumulativePercent ?? 0}%`
-          : "Ajouter des logs"}
+              ? t("projects.upload.received")
+              : t("projects.upload.sending", { percent: nmf.cumulativePercent ?? 0 })
+          : t("projects.upload.add")}
       </button>
       {nmf.status === "error" && nmf.globalError && (
         <span
@@ -146,7 +148,7 @@ export function ProjectRowNmfAction({
           title={nmf.globalError}
         >
           <AlertTriangle className="h-3 w-3" aria-hidden />
-          Requête d’import échouée
+          {t("projects.upload.requestFailed")}
         </span>
       )}
     </div>

@@ -240,6 +240,84 @@
     },
     "spatialBinM": {
       "label": "Spatial bin size"
+    },
+    "list": {
+      "title": "My projects",
+      "metaTitle": "My projects — {{app}}",
+      "metaDescription": "Manage your radio measurement campaigns and access your analyses.",
+      "subtitle": "Manage your measurement campaigns and access your analyses.",
+      "newProject": "New project",
+      "searchPlaceholder": "Search for a project…",
+      "searchLabel": "Search for a project"
+    },
+    "filters": {
+      "status": "Status",
+      "operator": "Operator",
+      "technology": "Technology",
+      "all": "All"
+    },
+    "status": {
+      "ready": "Ready",
+      "processing": "Processing",
+      "failed": "Failed"
+    },
+    "empty": {
+      "title": "No projects",
+      "body": "No project matches the criteria."
+    },
+    "columns": {
+      "name": "Project name",
+      "scope": "Scope",
+      "operators": "Operators",
+      "technologies": "Technologies",
+      "period": "Period",
+      "logs": "Imported logs",
+      "captures": "Captures",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "row": {
+      "showDetails": "Show ingestion details for {{name}}",
+      "hideDetails": "Hide ingestion details for {{name}}",
+      "logsTitle": "NMF files decoded successfully"
+    },
+    "actions": {
+      "open": "Open",
+      "active": "Active project",
+      "more": "More actions for {{name}}",
+      "share": "Share",
+      "delete": "Delete project"
+    },
+    "toast": {
+      "loaded": "Project “{{name}}” loaded",
+      "loadedDescription": "The Dictionary, Assistant, Overview and KPI pages now use this project.",
+      "deleted": "Project “{{name}}” deleted."
+    },
+    "pagination": {
+      "summary_one": "Showing 1 to {{count}} of {{count}} project",
+      "summary_other": "Showing 1 to {{count}} of {{count}} projects",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
+    "import": {
+      "stage": {
+        "queued": "Queued",
+        "decoding": "Decoding",
+        "finalizing": "Computing measurements",
+        "done": "Done",
+        "error": "Failed"
+      },
+      "progress_one": "{{stage}} · {{done}}/{{count}} file processed",
+      "progress_other": "{{stage}} · {{done}}/{{count}} files processed",
+      "failedSuffix": " · {{failed}} failed"
+    },
+    "upload": {
+      "add": "Add logs",
+      "addAria": "Add NMF logs to project {{name}}",
+      "received": "Upload complete, receiving…",
+      "sending": "Uploading {{percent}}%",
+      "requestFailed": "Import request failed",
+      "noLogInZip": "No .nmf / .veg found in {{name}}"
     }
   },
   "dataGrid": {

@@ -2,6 +2,7 @@ import { isLogFileName } from "./log-file-name";
 import { importProgressLabel } from "./shared";
 import { AlertTriangle, CheckCircle2, FileUp, Loader2, Upload, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNmfUpload, type NmfFileRow } from "./useNmfUpload";
 import type { NmfFileStatus, NmfImportReport } from "@/lib/api/client";
 import { Card, fmtBytes, nd } from "./shared";
@@ -33,6 +34,7 @@ export function NmfImportPanel({
   projectId: string;
   onReport: (r: NmfImportReport) => void;
 }) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   // Sélection locale indépendante : le picker ajoute aux « rangs
   // choisis », l'envoi n'a lieu qu'au clic « Importer ». Le hook ne
@@ -200,7 +202,7 @@ export function NmfImportPanel({
       )}
 
       {nmf.jobProgress && (
-        <p role="status" className="mt-2 text-sm">{importProgressLabel(nmf.jobProgress)}</p>
+        <p role="status" className="mt-2 text-sm">{importProgressLabel(nmf.jobProgress, t)}</p>
       )}
       {nmf.globalError && (
         <div
