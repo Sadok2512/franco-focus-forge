@@ -14,6 +14,10 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    // 1.161.25 — the heavy KPI render tests (MetricsWorkspace, map, table
+    // menu) pass alone in ~1-3 s but exceeded the 5 s default under a full
+    // parallel run (BC1/BC3 runs, 2026-12-02). Budget raised, not skipped.
+    testTimeout: 20_000,
   },
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },

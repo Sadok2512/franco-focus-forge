@@ -1,3 +1,11 @@
+## 1.161.25 (patch) — BC4 2026-12-02 — Tests : délai par test 5 s → 20 s
+
+- Les runs complets de BC1 et BC3 montraient des `Test timed out in 5000ms`
+  intermittents sur les rendus KPI lourds (metric-map-view,
+  metrics-table-panel-menu, metric-view-table, metrics-table-below-graphs),
+  aussi sur la base c4b8111 ; lancés seuls, ils passent. `testTimeout`
+  passe à 20 s dans `vitest.config.ts` : aucun test n'est sauté.
+
 ## 1.161.24 (patch) — BC5 2026-12-02 — Projets : dialogues, page détail et panneaux d'import traduits (EN/FR)
 
 - Suite de 1.161.21 : plus aucune chaîne française en dur dans
