@@ -81,3 +81,4 @@
 - Radio Snapshot freshness (`carrierFresh`, 3 s) is judged against the instant the displayed data was read for (`target.tRelS`, or the previous one while placeholder data is shown), never against a newer click. With no carrier present the header says "No recent sample", never "No service".
 - Capture metadata (`cap_file_*`, tech `CAPTURE`) is not a snapshot metric: excluded from `snapshotMetricPickable`, hence from the picker and from stored configurations.
 - 1.161.8 — DriveRsrpLayer contrôlé (`externalSelection` défini) : jamais de reset interne ni d'écho vers l'hôte ; non interactif = aucun `onSelectedChange`. Seul un vrai clic sur la carte publie sur le bus de sync ; seul un clic de désélection publie `null`.
+- 1.161.10 — Radio Snapshot : libellé de porteuse centré, aucune sous-ligne (bande/RSSI) sous le libellé. Nom de cellule = `cell_name` puis site · secteur publiés par l'API, sinon « — » ; jamais déduit côté front.

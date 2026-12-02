@@ -952,20 +952,6 @@ export function RadioSnapshotPanel({
                   {active.map((carrier) => {
                     const identity = carrierRow(carrier);
                     const cellName = referenceCellName(identity);
-                    const secondary =
-                      layout === "medium"
-                        ? optional
-                            .filter((field) => field !== "rssi" || tech === "LTE")
-                            .map((field) => {
-                              const text = fieldText(carrier, field);
-                              return text == null
-                                ? null
-                                : field === "band"
-                                  ? text
-                                  : `${t(`radioSnapshot.columns.${field}`)} ${text}`;
-                            })
-                            .filter((text): text is string => text != null)
-                        : [];
                     return (
                       <tr
                         key={carrier.id}
@@ -974,7 +960,6 @@ export function RadioSnapshotPanel({
                       >
                         <th scope="row">
                           {carrierLabel(carrier.id)}
-                          {secondary.length > 0 && <small>{secondary.join(" · ")}</small>}
                         </th>
                         {layout === "large" && optional.includes("band") && (
                           <td>{fieldText(carrier, "band") ?? "—"}</td>

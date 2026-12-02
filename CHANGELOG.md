@@ -1,3 +1,13 @@
+## 1.161.10 (patch) — BC4 2026-12-02 — Radio Snapshot : libellé de porteuse centré, sans sous-ligne
+
+- La colonne PCell / SCell n / PSCell est centrée (en-tête et lignes).
+- Suppression de la sous-ligne « Bxx · RSSI … » sous le libellé de porteuse
+  (largeur moyenne). La bande et le RSSI restent dans leurs colonnes en
+  largeur large.
+- Nom de cellule : le panneau affiche déjà `cell_name`, sinon site · secteur
+  de la référence `cell_ref`. Il reste « — » tant que l'API ne publie aucune
+  référence pour la cellule (aucune déduction côté front).
+
 ## 1.161.9 (patch) — BC4 2026-12-02 — Inspecteur Signaling : suppression du bandeau « Identity unverified » et du bloc de décodage
 
 - Onglet Payload : retrait du badge d'état (« Identity unverified » / « Identité

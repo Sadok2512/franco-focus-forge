@@ -5121,3 +5121,9 @@ button.kpi-row-flag.is-marked {
     animation-duration: 2.4s;
   }
 }
+
+/* 1.161.10 — carrier label (PCell, SCell n, PSCell) centred, no sub-line. */
+.rs-block thead th:first-child,
+.rs-block tbody th {
+  text-align: center;
+}
