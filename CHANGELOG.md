@@ -1,3 +1,9 @@
+## 1.162.8 (patch) — BC4 2026-12-02 — L3 : le filtre Messages respecte les canaux décochés
+
+- Bug : un message porte un canal (PCCH…) ET une technologie (RRC LTE…). Le filtre gardait un message dès qu'UNE de ses catégories était cochée : avec PCCH/Paging décoché mais RRC LTE coché, les Paging restaient affichés (29 820 lignes, rien de filtré).
+- Correctif : deux axes indépendants — canal et RRC LTE/NR. Si un canal est coché, le canal du message doit l'être ; idem pour RRC LTE/NR. Un axe sans rien de coché ne restreint pas ; NAS/S1AP… restent des familles simples.
+- Test de régression (état de la capture d'écran) + preuve par mutation : l'ancienne règle le fait échouer.
+
 ## 1.162.7 (patch) — BC4 2026-12-02 — L3 : les comptes du filtre Messages se chargent avec la page
 
 - Le filtre Messages affichait « Chargement des comptes de la capture… » à l'ouverture : la liste complète n'était demandée qu'au clic. Elle est maintenant demandée dès que la première page du tableau est affichée (le tableau n'attend pas), puis gardée en cache pour la capture.

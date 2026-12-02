@@ -80,6 +80,27 @@ describe("L3 filter and coloring V2", () => {
     ).toEqual(["lte-paging"]);
   });
 
+  it("1.162.8: an unchecked channel hides its messages even when their technology is checked", () => {
+    // Screenshot state: PCCH/Paging and BCCH unchecked, CCCH/DCCH + RRC LTE/NR + NAS LTE checked.
+    const selected = selectionForMessageFilter(types, {
+      categories: ["DL_CCCH", "UL_CCCH", "DL_DCCH", "UL_DCCH", "NAS_LTE", "RRC_LTE", "RRC_NR"],
+      names: null,
+      preset: null,
+    });
+    expect(selected).not.toContain("lte-paging");
+    expect(selected).toEqual(expect.arrayContaining(["lte-request", "nr-reconfiguration"]));
+    // Technology unchecked hides it too, channel checked or not.
+    expect(
+      selectionForMessageFilter(types, {
+        categories: ["UL_CCCH", "DL_DCCH", "RRC_NR"],
+        names: null,
+        preset: null,
+      }),
+    ).toEqual(["nr-reconfiguration"]);
+    // Nothing checked → nothing selected.
+    expect(selectionForMessageFilter(types, { categories: [], names: null, preset: null })).toEqual([]);
+  });
+
   it("builds presets from types that actually exist", () => {
     expect(selectionForMessageFilter(types, messagePreset("paging", types))).toEqual([
       "lte-paging",

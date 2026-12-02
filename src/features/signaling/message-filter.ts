@@ -181,10 +181,44 @@ export function selectionForMessageFilter(
   return types
     .filter(
       (type) =>
-        (categories === null || messageCategories(type).some((id) => categories.has(id))) &&
+        (categories === null || categoriesAllow(messageCategories(type), categories)) &&
         (names === null || names.has(type.name)),
     )
     .map((type) => type.key);
+}
+
+/** RRC logical channels: one axis of the filter; RRC LTE/NR is the other. */
+const CHANNEL_CATEGORIES: ReadonlySet<MessageCategoryId> = new Set<MessageCategoryId>([
+  "BCCH",
+  "PAGING",
+  "DL_CCCH",
+  "UL_CCCH",
+  "DL_DCCH",
+  "UL_DCCH",
+]);
+
+/**
+ * 1.162.8 — a message carries a channel (PCCH…) AND a technology (RRC LTE…).
+ * Matching ANY checked category let an unchecked channel through via its
+ * technology (Paging stayed visible with PCCH unchecked). Each axis now
+ * applies on its own: when some channel is checked, the message's channel must
+ * be checked; likewise for RRC LTE/NR. An axis with nothing checked does not
+ * restrict, and a message must match at least one checked category.
+ */
+function categoriesAllow(
+  own: readonly MessageCategoryId[],
+  checked: ReadonlySet<MessageCategoryId>,
+): boolean {
+  if (!own.some((id) => checked.has(id))) return false;
+  const axisOk = (onAxis: (id: MessageCategoryId) => boolean) => {
+    const mine = own.filter(onAxis);
+    if (mine.length === 0) return true;
+    if (![...checked].some(onAxis)) return true;
+    return mine.some((id) => checked.has(id));
+  };
+  const isChannel = (id: MessageCategoryId) => CHANNEL_CATEGORIES.has(id);
+  const isRrcTechnology = (id: MessageCategoryId) => id === "RRC_LTE" || id === "RRC_NR";
+  return axisOk(isChannel) && axisOk(isRrcTechnology);
 }
 
 export function messageCategoryCounts(types: MessageType[]) {
