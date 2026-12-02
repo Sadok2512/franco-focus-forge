@@ -1,3 +1,8 @@
+## 1.163.3 (patch) — BC4 2026-12-02 — Tableau KPI : nom de cellule « probable » étiqueté comme sur la carte
+
+- La carte rattache chaque point à sa cellule servante par bande + PCI + site le plus proche (≤ 10 km), étiqueté « Probable ». Le tableau, lui, n'acceptait que l'ECI exact ou un couple ARFCN/PCI unique — d'où PCI/ARFCN sans nom. Le back va publier dans le tableau le même rattachement que la carte (prompt BC1) ; le front l'affiche avec une étiquette « probable » et l'explication en infobulle. Les correspondances prouvées (ECI, ARFCN/PCI unique) restent sans étiquette.
+- Test : `kpi-cell-probable`.
+
 ## 1.163.2 (patch) — BC3 2026-12-02 — Projets : la fiche projet s'affiche enfin
 
 - Bug : `/projects/$projectId` est une route enfant de `/projects`, mais `_app.projects.tsx` ne rendait pas de `<Outlet />`. La fiche projet était matchée mais jamais affichée : la liste restait à l'écran.

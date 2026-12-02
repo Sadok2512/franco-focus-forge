@@ -5283,3 +5283,14 @@ button.kpi-row-flag.is-marked {
 .kpi-panel-shell:has(.kpi-es[data-table-hidden="true"]):not(:has(.is-frame-max)) {
   height: auto !important;
 }
+/* 1.163.3 — probable cell name (band + PCI + nearest site) */
+.kpi-cell-probable {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #b45309;
+  background: #fef3c7;
+  vertical-align: 1px;
+}

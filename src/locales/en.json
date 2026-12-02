@@ -729,6 +729,8 @@
     "registryRetry": "Retry registry tree"
   },
   "kpi": {
+    "cellProbable": "probable",
+    "cellProbableHint": "Matched like the map's serving link: band + PCI, nearest site within 10 km. Not an ECI proof.",
     "captureBoundary": "Capture {{position}} · {{capture}}",
     "projectLoading": "Loading project…",
     "projectLoadingHint": "Reading captures and metrics catalogue.",

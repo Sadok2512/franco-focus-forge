@@ -729,6 +729,8 @@
     "registryRetry": "Recharger l'arbre registre"
   },
   "kpi": {
+    "cellProbable": "probable",
+    "cellProbableHint": "Rattachée comme le lien serving de la carte : bande + PCI, site le plus proche à moins de 10 km. Pas une preuve par ECI.",
     "captureBoundary": "Capture {{position}} · {{capture}}",
     "projectLoading": "Chargement du projet…",
     "projectLoadingHint": "Lecture des captures et du catalogue de métriques.",

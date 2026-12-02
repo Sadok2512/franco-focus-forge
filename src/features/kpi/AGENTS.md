@@ -94,3 +94,4 @@
 - 1.162.2 — Agrandir un panneau = remplir la zone de travail (`.is-frame-max` dans `.kpi-analysis-scroll`), jamais le navigateur. Appliqué aux panneaux Signaling et au tableau des mesures (⋮ → « Agrandir dans la zone de travail », Échap restaure).
 - Un panneau dont on masque une partie (ex. tableau de l'Event Stream) se referme sur son contenu : jamais de zone vide sous une hauteur mémorisée (1.162.6).
 - Données de capture (racines `captureDataKeys` de `src/lib/query-cache.ts`) : jamais périmées, gardées 60 min, rechargées seulement si invalidées ; toute nouvelle requête de capture y ajoute sa racine. Préchargement à l'ouverture via `preloadCaptureData`, mêmes clés que la page (1.163.1).
+- Nom de cellule du tableau KPI : toute confiance autre que `chi_eci_exact` / `radio_arfcn_pci_unique` est affichée avec l'étiquette « probable » ; jamais de nom probable présenté comme prouvé (1.163.3).

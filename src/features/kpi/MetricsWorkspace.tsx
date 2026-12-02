@@ -1,3 +1,4 @@
+import { isProbableCellRef } from "./cell-ref-confidence";
 import {
   ArrowDown,
   ArrowUp,
@@ -3154,6 +3155,15 @@ export function MetricsWorkspace({
                                       data-cell-changed={cellChanged ? "true" : undefined}
                                     >
                                       {cellText ?? "—"}
+                                      {referenceNameOf(r) && isProbableCellRef(r.cell_ref_confidence) && (
+                                        <span
+                                          className="kpi-cell-probable"
+                                          data-testid="kpi-cell-probable"
+                                          title={translate("kpi.cellProbableHint")}
+                                        >
+                                          {translate("kpi.cellProbable")}
+                                        </span>
+                                      )}
                                     </td>
                                   )}
                                   {visibleLeanColumns.has("time_utc") && (
