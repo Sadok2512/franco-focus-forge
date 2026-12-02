@@ -33,7 +33,8 @@ describe("Radio Snapshot carriers", () => {
 
   it("reads the mode only from carriers with a recent real sample", () => {
     expect(carrierFresh(98.5, 100)).toBe(true);
-    expect(carrierFresh(97, 100)).toBe(false);
+    expect(carrierFresh(97, 100)).toBe(true);
+    expect(carrierFresh(96.5, 100)).toBe(false);
     expect(carrierFresh(101, 100)).toBe(false);
     expect(carrierFresh(null, 100)).toBe(false);
     const lte = { tech: "LTE" as const, id: "PCELL" };

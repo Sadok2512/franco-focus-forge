@@ -1792,6 +1792,8 @@
     "saveHint": "Saves the current graphs, maps and table with their settings."
   },
   "radioSnapshot": {
+    "noRecentSample": "No recent sample",
+    "noRecentSampleTech": "— No sample in the last {{seconds}} s",
     "techBadge": {"LTE": "LTE", "NSA": "NR NSA", "SA": "NR SA"},
     "noService": "No service",
     "config": {"noCa": "No CA", "ca": "CA", "endc": "EN-DC", "nrCa": "NR-CA"},

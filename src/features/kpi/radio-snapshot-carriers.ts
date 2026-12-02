@@ -23,8 +23,9 @@ export type SnapshotCarrier = {
 };
 
 /** A carrier counts as present when one of its samples is at most this many
- * seconds before the snapshot instant. */
-export const CARRIER_FRESH_S = 2;
+ * seconds before the snapshot instant (3 s covers idle-mode measurement
+ * periods of 1.28 / 2.56 s). */
+export const CARRIER_FRESH_S = 3;
 
 const NAME =
   /^(LTE|NR)_(RSRP|RSRQ|SINR|RSSI|BAND|BEAM_INDEX)_SERVING_(PCELL|PSCELL|SCGSCELL\d+|SCELL\d+)(?:_RAW\d+)?$/;

@@ -1,3 +1,20 @@
+## 1.161.7 (patch) — BC4 2026-12-02 — Radio Snapshot : plus de « No service » pendant le chargement, tuiles My Metrics lisibles
+
+- Pendant le chargement d'un nouvel instant, les valeurs précédentes (gardées
+  à l'écran) étaient comparées à l'heure du nouveau clic : tous les carriers
+  paraissaient périmés et le panneau affichait « No service » / « Not
+  connected ». La fraîcheur est maintenant jugée à l'instant pour lequel les
+  données affichées ont été lues.
+- « No service » affirmait un état non prouvé : remplacé par « Aucun
+  échantillon récent » ; une technologie absente quand rien n'est présent
+  indique « Aucun échantillon dans les 3 dernières s ».
+- Fenêtre de fraîcheur portée de 2 à 3 s (périodes de mesure en veille de
+  1,28 / 2,56 s).
+- My Metrics : les métadonnées de capture (CAP_FILE_*, nom de fichier, taille,
+  version du décodeur…) ne sont plus proposées ni conservées : elles n'ont pas
+  de valeur à un instant. Tuiles redessinées : nom sur deux lignes, techno,
+  valeur et unité, barre seulement pour une vraie valeur numérique.
+
 ## 1.161.6 (patch) — BC4 2026-12-01 — Radio Snapshot : sources de configuration fixes
 
 - Les colonnes fixes Band / BW / SSB acceptent maintenant les métriques

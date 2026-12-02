@@ -1791,6 +1791,8 @@
     "saveHint": "Enregistre les graphes, cartes et tableau actuels avec leurs réglages."
   },
   "radioSnapshot": {
+    "noRecentSample": "Aucun échantillon récent",
+    "noRecentSampleTech": "— Aucun échantillon dans les {{seconds}} dernières s",
     "techBadge": {"LTE": "LTE", "NSA": "NR NSA", "SA": "NR SA"},
     "noService": "Hors service",
     "config": {"noCa": "Sans CA", "ca": "CA", "endc": "EN-DC", "nrCa": "NR-CA"},

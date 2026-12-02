@@ -117,6 +117,10 @@ export function snapshotMetricAvailable(metric: MetricInfo) {
  * value per sample. Events and dimensions have no sample value to show. */
 export function snapshotMetricPickable(metric: MetricInfo) {
   return (
+    // Capture metadata (file name, size, decoder version…) has no value at an
+    // instant: it is not a radio snapshot metric.
+    !metric.code.startsWith("cap_file_") &&
+    metric.tech !== "CAPTURE" &&
     metric.available &&
     metric.n_in_project > 0 &&
     metric.kind !== "event" &&
@@ -408,11 +412,15 @@ export function RadioSnapshotPanel({
   // clicks). The snapshot waits until it settles before reading its metrics,
   // so a moving selection does not send a burst of requests to the API.
   const liveSeq = selectedPoint?.seq;
-  const [targetSeq, setTargetSeq] = useState(liveSeq);
+  const liveTime = selectedPoint?.tRelS ?? null;
+  // Sequence and instant settle together: the freshness of a sample is always
+  // judged against the instant its data was read for.
+  const [target, setTarget] = useState({ seq: liveSeq, tRelS: liveTime });
   useEffect(() => {
-    const timer = setTimeout(() => setTargetSeq(liveSeq), SNAPSHOT_SETTLE_MS);
+    const timer = setTimeout(() => setTarget({ seq: liveSeq, tRelS: liveTime }), SNAPSHOT_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [liveSeq]);
+  }, [liveSeq, liveTime]);
+  const targetSeq = target.seq;
   // Fixed LTE / NR blocks: serving carriers recognised from the API's metric
   // names. They are always read and cannot be removed; the user's own list
   // below holds every other metric.
@@ -565,6 +573,7 @@ export function RadioSnapshotPanel({
       failed: false as const,
     };
   }
+  const loadedTime = useRef<number | null>(null);
   const sampleByCode = new Map((samples.data ?? []).map((sample) => [sample.code, sample]));
   const columns = new Map(
     (samples.data ?? []).flatMap((sample) =>
@@ -576,9 +585,13 @@ export function RadioSnapshotPanel({
     .sort((a, b) => b.seq_last - a.seq_last);
   const timeRow = populatedRows[0];
   const loading = samples.isFetching && queryCodes.length > 0;
-  // Snapshot instant: the clicked point, else the newest sample read.
+  // Snapshot instant: the instant the shown data was read for (while the next
+  // instant loads, the previous values stay with their own instant), else the
+  // newest sample read. Comparing old values to the new click made every
+  // carrier look stale ("No service") during each load.
+  if (samples.data && !samples.isPlaceholderData) loadedTime.current = target.tRelS;
   const targetTime =
-    selectedPoint?.tRelS ??
+    (samples.isPlaceholderData ? loadedTime.current : target.tRelS) ??
     populatedRows.reduce<number | null>(
       (latest, row) => (latest === null || row.t_rel_s > latest ? row.t_rel_s : latest),
       null,
@@ -763,7 +776,7 @@ export function RadioSnapshotPanel({
               data-mode={mode ?? "unknown"}
               title={t("radioSnapshot.modeHint", { seconds: CARRIER_FRESH_S })}
             >
-              {mode ? t(`radioSnapshot.techBadge.${mode}`) : t("radioSnapshot.noService")}
+              {mode ? t(`radioSnapshot.techBadge.${mode}`) : t("radioSnapshot.noRecentSample")}
             </span>
             {summary.configs.map((config) => (
               <span key={config} data-testid={`radio-snapshot-config-${config}`}>
@@ -825,7 +838,11 @@ export function RadioSnapshotPanel({
             >
               <header>
                 <strong>{tech}</strong>
-                <span>{t("radioSnapshot.notConnected")}</span>
+                <span>
+                  {mode
+                    ? t("radioSnapshot.notConnected")
+                    : t("radioSnapshot.noRecentSampleTech", { seconds: CARRIER_FRESH_S })}
+                </span>
               </header>
             </section>
           );
@@ -1083,9 +1100,10 @@ export function RadioSnapshotPanel({
                     title={displayName(code, column?.label ?? info?.label ?? code)}
                   >
                     <strong>{displayName(code, column?.label ?? info?.label ?? code)}</strong>
+                    {info?.tech ? <small>{info.tech}</small> : null}
                   </div>
                   <div
-                    className="radio-snapshot-value"
+                    className={`radio-snapshot-value${value == null && !(typeof raw === "string" && raw) ? " is-missing" : ""}`}
                     data-sample-seq={row?.seq_last}
                     title={
                       row
@@ -1101,13 +1119,18 @@ export function RadioSnapshotPanel({
                       : typeof raw === "string" && raw
                         ? raw
                         : "—"}
-                    {value != null && (column?.unit ?? info?.unit)
-                      ? ` ${column?.unit ?? info?.unit}`
-                      : ""}
+                    {value != null && (column?.unit ?? info?.unit) ? (
+                      <small> {column?.unit ?? info?.unit}</small>
+                    ) : null}
                   </div>
-                  <div className="radio-snapshot-bar" aria-label={t("radioSnapshot.rangePosition")}>
-                    <span style={{ width: `${position}%`, backgroundColor: color }} />
-                  </div>
+                  {value != null ? (
+                    <div
+                      className="radio-snapshot-bar"
+                      aria-label={t("radioSnapshot.rangePosition")}
+                    >
+                      <span style={{ width: `${position}%`, backgroundColor: color }} />
+                    </div>
+                  ) : null}
                   <button
                     type="button"
                     className="radio-snapshot-row-grip"

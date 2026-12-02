@@ -4687,6 +4687,54 @@ html.dark .rs-cards > header {
   grid-area: menu;
 }
 
+/* Radio Snapshot 1.161.7 — My Metrics tiles: readable name (2 lines), tech,
+   value with unit, level bar only for a real numeric value. */
+.radio-snapshot-metrics {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+}
+.radio-snapshot-metric {
+  align-items: start;
+  padding: 6px 8px 7px;
+  background: color-mix(in srgb, var(--muted) 35%, var(--card));
+}
+.radio-snapshot-metric-name {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.radio-snapshot-metric-name strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: normal;
+  word-break: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.radio-snapshot-metric-name small {
+  color: var(--muted-foreground);
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.radio-snapshot-value {
+  margin-top: 2px;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.radio-snapshot-value small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 400;
+}
+.radio-snapshot-value.is-missing {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
 /* ── User markers (graphs, data table rows, Event Stream) ─────────────────── */
 .kpi-markers-host {
   display: inline-flex;
