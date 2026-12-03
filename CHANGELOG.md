@@ -1,3 +1,9 @@
+## 1.164.4 (patch) — BC3 2026-12-03 — RRC Connected en couleur AA partagée ; un seul libellé par intervalle d'état (critique F7, F6)
+
+- F7 — RRC Connected : le bleu #0EA5E9 codé en dur (texte blanc à 2,77:1) est remplacé par le token `--signaling-rrc-connected` = #0a77a8. C'est la même teinte (198,6°, même saturation), assombrie : le texte blanc 12 px atteint 4,98:1 (AA). Le token est utilisé partout où la piste RRC dessine Connected : piste État RRC de la timeline Signalisation et Event Stream KPI (classe `is-rrc-connected`, texte blanc). Aucune autre couleur ne change.
+- F6 — Un intervalle, un libellé : `stateIntervalLabel` (`state-presentation.ts`) nomme un intervalle prouvé à partir des seuls champs publiés (état, technologie, nombre de CC, mode des porteuses) ; un mode non publié s'affiche N/D, rien n'est déduit. Il est utilisé par la piste État UE, la piste État RRC, la lecture du curseur et l'Event Stream KPI. Avant, un même intervalle NR à 2 CC activées s'appelait « NR (2CC) · activated » sur la piste et « NR (2C) » dans l'Event Stream.
+- Tests `state-label-rrc-token.test.tsx` (4) : contraste et teinte du token, token seul fond RRC Connected, même intervalle → même libellé dans la timeline, le curseur et l'Event Stream, mode non publié → N/D. Mutations : token remis à #0EA5E9, littéral remis dans la timeline, libellé propre à l'Event Stream, classe de token retirée, libellé brut dans la timeline → chacune 1 échec.
+
 ## 1.164.3 (patch) — BC3 2026-12-03 — Piste État UE (signalisation) : infobulle, piste vide expliquée, contraste AA, légende, état au curseur
 
 Lot issu de la critique Impeccable de la piste État UE (score 17/40). Il traite les 5 P1 (F1–F5). La piste reste telle quelle : structure, demi-bandes LTE/NR, et Idle UE prouvé laissé vide (décision 1.87.1).

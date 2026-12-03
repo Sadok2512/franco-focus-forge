@@ -42,3 +42,4 @@
 - Couleurs des messages : l'intensité (25–300 %, défaut 100 %) s'applique dans `messageRowColor` à toute couleur, catégorie ou règle ; un réglage stocké sans intensité vaut 100 % (1.162.9).
 - Un filtre Messages enregistré dont le catalogue n'est pas encore chargé = état de chargement, jamais tableau vide (`selectionPending`, 1.163.0).
 - Piste État UE (1.164.3) : une piste vide dit pourquoi (aucun intervalle fourni / filtre technologie) ; Idle prouvé reste vide (1.87.1). Les bandes ont leur série `ue-state-bands` avec infobulle de preuve. Tout fond d'état garde le texte blanc à ≥ 4,5:1 (test `ue-state-lane`).
+- Un intervalle d'état prouvé n'a qu'un libellé : `stateIntervalLabel` (`state-presentation.ts`), partout (pistes État UE/RRC, curseur, Event Stream KPI), à partir des champs publiés seulement ; RRC Connected se dessine avec `--signaling-rrc-connected` (texte blanc ≥ 4,5:1), jamais une couleur en dur (1.164.4, test `state-label-rrc-token`).

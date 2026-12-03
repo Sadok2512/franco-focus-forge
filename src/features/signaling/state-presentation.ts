@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { ProvenState } from "./state-evidence";
 
 /** Presentation of validated intervals, not a new evidence/reconstruction contract. */
@@ -86,4 +87,21 @@ export function ueStateLaneNotice(
 ): "filtered" | "empty" | null {
   if (ueStates.some((state) => state.track === "UE_STATE")) return null;
   return technology ? "filtered" : "empty";
+}
+
+/** One label for one proven interval (critique F6): the Signaling UE/RRC State
+ * lanes, the cursor readout and the KPI Event Stream all name an interval
+ * through this formatter. It reads only published fields — state, technology,
+ * component-carrier count and carrier mode — and infers nothing: a carrier
+ * aggregation whose mode was not published says N/A for the mode. */
+export function stateIntervalLabel(state: ProvenState, t: TFunction): string {
+  // Idle reads "Idle" on every track, as the RRC State lane has always drawn it.
+  if (state.state === "IDLE") return t("signalingV2.idle");
+  const presentation = statePresentation(state);
+  const label = t(`signalingV2.${presentation.key}`, {
+    count: presentation.count ?? undefined,
+  });
+  const ca = presentation.role === "lte-ca" || presentation.role === "nr-ca";
+  if (!ca) return label;
+  return `${label} · ${presentation.status ? t(`signalingV2.${presentation.status}`) : t("rfTimeline.na")}`;
 }

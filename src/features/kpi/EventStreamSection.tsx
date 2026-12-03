@@ -12,7 +12,8 @@ import { Table2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { getAllSignalingEvents, getSignaling } from "@/lib/api/client";
 import type { RfEvent } from "@/lib/api/signaling";
-import { provenStates, stateLabelKey } from "@/features/signaling/state-evidence";
+import { provenStates } from "@/features/signaling/state-evidence";
+import { stateIntervalLabel } from "@/features/signaling/state-presentation";
 import { usePointSync } from "./point-sync";
 import { markersKey, sharedTimeMarkers, useMarkers } from "./markers";
 import {
@@ -85,7 +86,7 @@ function StateTrack({
           return (
             <div
               key={`${interval.start}:${interval.end}:${interval.label}`}
-              className={`kpi-es-segment is-${tone}${interval.open ? " is-open-state" : ""}${
+              className={`kpi-es-segment is-${tone}${interval.connected ? " is-rrc-connected" : ""}${interval.open ? " is-open-state" : ""}${
                 right - left < 1.5 ? " is-tiny" : ""
               }`}
               data-open={interval.open || undefined}
@@ -203,7 +204,11 @@ export function EventStreamSection({
         .map((state) => ({
           start: state.startS,
           end: state.endS,
-          label: t(stateLabelKey(state)),
+          label: stateIntervalLabel(state, t),
+          // RRC Connected shares its fill token with the Signaling RRC lane.
+          ...(state.track === "RRC_STATE" && state.state === "CONNECTED"
+            ? { connected: true }
+            : {}),
         }))
         .sort((a, b) => a.start - b.start);
     const rrc = bars((state) => state.track === "RRC_STATE");

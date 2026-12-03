@@ -146,6 +146,9 @@ html.dark {
   --signaling-state-endc: #9333ea;
   --signaling-state-sa: #16a34a;
   --signaling-state-connected: #2563eb;
+  /* RRC Connected lane fill (Signaling timeline + KPI Event Stream): #0EA5E9's
+     hue (198.6°, same saturation) darkened so 12 px white text is 4.98:1 (AA). */
+  --signaling-rrc-connected: #0a77a8;
   --signaling-state-text: #ffffff;
   --signaling-cursor: #ef4444;
   --signaling-navigator: #2563eb;

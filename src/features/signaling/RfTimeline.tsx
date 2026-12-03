@@ -17,6 +17,7 @@ import {
   stateLaneTitle,
   rrcStateLaneLabel,
   fitStateLabel,
+  stateIntervalLabel,
   ueStateLaneNotice,
 } from "./state-presentation";
 import { rrcStateSegments, type RrcStateSegment } from "./rrc-state-segments";
@@ -425,18 +426,9 @@ export function RfTimeline({
                 (technology === "LTE" ? state.technology === "LTE" : state.technology !== "LTE")),
           )
           .map((state) => {
-            const presentation = statePresentation(state);
-            const label = presentation
-              ? t(`signalingV2.${presentation.key}`, { count: presentation.count ?? undefined })
-              : "";
             return {
               ...state.event,
-              label:
-                state.track === "RRC_STATE" && state.state === "IDLE"
-                  ? t("signalingV2.idle")
-                  : presentation?.status
-                    ? `${label} · ${t(`signalingV2.${presentation.status}`)}`
-                    : label,
+              label: stateIntervalLabel(state, t),
               attrs: {
                 ...state.event.attrs,
                 track: state.track === "UE_STATE" ? "ue_state" : "rrc_state",
@@ -976,7 +968,11 @@ export function RfTimeline({
       const roundEnd = item.roundEnd && right === end[0];
       const radius = [roundStart ? 5 : 0, roundEnd ? 5 : 0, roundEnd ? 5 : 0, roundStart ? 5 : 0];
       const fill =
-        item.state === "CONNECTED" ? "#0EA5E9" : item.state === "IDLE" ? "#CBD5E1" : "#E2E8F0";
+        item.state === "CONNECTED"
+          ? tokens.getPropertyValue("--signaling-rrc-connected").trim()
+          : item.state === "IDLE"
+            ? "#CBD5E1"
+            : "#E2E8F0";
       const children: Record<string, unknown>[] = [
         {
           type: "rect",
@@ -993,12 +989,7 @@ export function RfTimeline({
           });
         }
       }
-      const label =
-        item.state === "CONNECTED"
-          ? t("signalingV2.connected")
-          : item.state === "IDLE"
-            ? t("signalingV2.idle")
-            : t("signalingV2.unknownShort");
+      const label = item.proof ? stateIntervalLabel(item.proof, t) : t("signalingV2.unknownShort");
       if (right - left > Math.max(54, label.length * 7 + 14)) {
         children.push({
           type: "text",

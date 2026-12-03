@@ -5246,6 +5246,12 @@ button.kpi-row-flag.is-marked {
 .kpi-es-segment.is-tiny > span {
   display: none;
 }
+/* Proven RRC Connected: same fill token as the Signaling RRC State lane (F7). */
+.kpi-es-segment.is-rrc.is-rrc-connected {
+  border-color: var(--signaling-rrc-connected);
+  background: var(--signaling-rrc-connected);
+  color: var(--signaling-state-text);
+}
 
 /* 1.162.2 — measurements table enlarged to the KPI work area (same frame as
    the signaling panels): the scroller takes all the remaining height. */

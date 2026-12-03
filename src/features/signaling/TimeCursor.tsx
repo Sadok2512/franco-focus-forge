@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { X, ArrowRight, Crosshair } from "lucide-react";
 import { clampWindow } from "./time-window";
 import { provenStates } from "./state-evidence";
+import { stateIntervalLabel } from "./state-presentation";
 import {
   activeIntervals,
   availableTimes,
@@ -159,10 +160,13 @@ export function TimeCursor({
   const event = hover === null ? events.find((e) => e.id === eventId) : undefined;
   const intervals = time === null ? [] : activeIntervals(events, time);
   const suppliedStates = useMemo(
-    () => stateTracksV2 && captureId ? provenStates(events, captureId) : [],
+    () => (stateTracksV2 && captureId ? provenStates(events, captureId) : []),
     [events, captureId, stateTracksV2],
   );
-  const states = time === null ? [] : suppliedStates.filter((state) => state.startS <= time && time < state.endS);
+  const states =
+    time === null
+      ? []
+      : suppliedStates.filter((state) => state.startS <= time && time < state.endS);
   const readings =
     time === null
       ? []
@@ -250,7 +254,7 @@ export function TimeCursor({
             data-testid="time-cursor-handle"
             onPointerDown={(e) => {
               e.preventDefault();
-               e.stopPropagation();
+              e.stopPropagation();
               drag.current = true;
               setDismissed(false);
               setHover(null);
@@ -299,7 +303,7 @@ export function TimeCursor({
               ? t("rfTimeline.na")
               : states
                   .filter((state) => state.track === "UE_STATE")
-                  .map((state) => state.event.label)
+                  .map((state) => stateIntervalLabel(state, t))
                   .join(" + ") || t("rfTimeline.na")}
           </span>
         )}
@@ -308,7 +312,11 @@ export function TimeCursor({
           const value = point?.value ?? null;
           const dt = point && time !== null ? time - point.t_rel_s : 0;
           return (
-            <span key={s.code} className={`signaling-metric-${index}`} data-testid={`rf-readout-${s.code}`}>
+            <span
+              key={s.code}
+              className={`signaling-metric-${index}`}
+              data-testid={`rf-readout-${s.code}`}
+            >
               {s.label}:{" "}
               {value === null
                 ? t("rfTimeline.na")

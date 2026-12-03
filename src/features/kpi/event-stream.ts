@@ -12,6 +12,8 @@ export type StreamInterval = {
   label: string;
   /** 1.161.13 — state opened by an event but never closed in the capture. */
   open?: boolean;
+  /** Proven RRC Connected: drawn with the shared `--signaling-rrc-connected` fill. */
+  connected?: boolean;
 };
 export type StreamWindow = [number, number];
 export type StreamRat = "all" | "LTE" | "NR";
