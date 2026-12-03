@@ -17,6 +17,9 @@ import type { MetricInfo } from "@/lib/api/metrics-schemas";
 import type { KpiQueryFilters } from "@/lib/api/project-kpi-schemas";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { WorkspacePanelMenu } from "./WorkspacePanelMenu";
+import { PanelExportSubmenu } from "./PanelExportSubmenu";
+import { csvFileBase, csvFromRows, type CsvCell } from "./panel-export";
+import { downloadCsv } from "./workspace-model";
 import { MAP_METRIC_MIME, readMapMetric } from "./map-metric-drop";
 import { usePointSync } from "./point-sync";
 import {
@@ -717,6 +720,93 @@ export function RadioSnapshotPanel({
       </span>
     );
   };
+  /** ⋮ → Export › CSV: the values this panel shows, one row per value —
+   * each present carrier (PCI, ARFCN, cell, band/BW/SSB as displayed, then its
+   * measures) and each added metric. A value the panel shows as "—" (missing
+   * or stale) is an empty cell, never 0; numbers are written unrounded. */
+  const snapshotCsv = (): string => {
+    const rows: CsvCell[][] = [];
+    const push = (
+      section: string,
+      carrier: string,
+      metric: string,
+      value: CsvCell,
+      unit: string,
+      row: { seq_last: number; t_rel_s: number } | undefined,
+    ) => rows.push([captureId, section, carrier, metric, value, unit, row?.seq_last, row?.t_rel_s]);
+    for (const tech of ["LTE", "NR"] as const) {
+      const hasField = (field: CarrierField) =>
+        fixedCarriers.some((carrier) => carrier.tech === tech && carrier.fields[field]);
+      for (const carrier of present.filter((item) => item.tech === tech)) {
+        const identity = carrierRow(carrier);
+        const label = carrierLabel(carrier.id);
+        push(tech, label, t("radioSnapshot.columns.pci"), identity?.cell_pci, "", identity);
+        push(
+          tech,
+          label,
+          t(`radioSnapshot.columns.${tech === "LTE" ? "earfcn" : "nrArfcn"}`),
+          identity?.cell_arfcn,
+          "",
+          identity,
+        );
+        push(tech, label, t("radioSnapshot.cellName"), referenceCellName(identity), "", identity);
+        for (const field of ["band", "bw", "ssb"] as const) {
+          if (!hasField(field)) continue;
+          const code = carrier.fields[field];
+          push(
+            tech,
+            label,
+            t(`radioSnapshot.columns.${field}`),
+            fieldText(carrier, field),
+            "",
+            code ? sampleByCode.get(code)?.row : undefined,
+          );
+        }
+        const measures: Array<CarrierMeasure | "rssi"> = [
+          ...CARRIER_MEASURES,
+          ...(tech === "LTE" && hasField("rssi") ? (["rssi"] as const) : []),
+        ];
+        for (const measure of measures) {
+          const code = measure === "rssi" ? carrier.fields.rssi : carrier.codes[measure];
+          const row = code ? sampleByCode.get(code)?.row : undefined;
+          const raw = code ? row?.values[code] : undefined;
+          const shown =
+            typeof raw === "number" && Number.isFinite(raw) && carrierFresh(row?.t_rel_s, targetTime);
+          push(
+            tech,
+            label,
+            measureLabel(tech, measure),
+            shown ? raw : null,
+            code ? unitOf(code) : "",
+            row,
+          );
+        }
+      }
+    }
+    for (const code of userMetrics) {
+      const row = sampleByCode.get(code)?.row;
+      const raw = row?.values[code];
+      const value =
+        typeof raw === "number" && Number.isFinite(raw)
+          ? raw
+          : typeof raw === "string" && raw
+            ? raw
+            : null;
+      const info = metricByCode.get(code);
+      push(
+        "metric",
+        "",
+        displayName(code, columns.get(code)?.label ?? info?.label ?? code),
+        value,
+        columns.get(code)?.unit ?? info?.unit ?? "",
+        row,
+      );
+    }
+    return csvFromRows(
+      ["capture_id", "section", "carrier", "metric", "value", "unit", "seq", "t_rel_s"],
+      rows,
+    );
+  };
   // The panel reports an error only when nothing at all could be read.
   const failedCodes = (samples.data ?? []).filter((sample) => sample.failed).length;
   const error =
@@ -804,22 +894,36 @@ export function RadioSnapshotPanel({
           </span>
         </p>
         <WorkspacePanelMenu label={t("radioSnapshot.panelMenu")}>
-          <DropdownMenuItem onSelect={() => setAddOpen(true)}>
+          <DropdownMenuItem data-testid="radio-snapshot-add" onSelect={() => setAddOpen(true)}>
             <Plus size={14} /> {t("radioSnapshot.addMetric")}
           </DropdownMenuItem>
           <DropdownMenuItem
+            data-testid="radio-snapshot-configure"
             disabled={userMetrics.length === 0}
             onSelect={() => setConfiguredMetric(userMetrics[0] ?? null)}
           >
             <Settings2 size={14} /> {t("radioSnapshot.configure")}
           </DropdownMenuItem>
           <DropdownMenuItem
+            data-testid="radio-snapshot-reset"
             onSelect={() => save(defaultSnapshotConfiguration(catalog, initialMetric))}
           >
             <RotateCcw size={14} /> {t("radioSnapshot.reset")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={onRemove} className="text-destructive">
+          <PanelExportSubmenu
+            testId="radio-snapshot"
+            disabled={!samples.data}
+            onCsv={() =>
+              downloadCsv(snapshotCsv(), csvFileBase("radio_snapshot", captureId))
+            }
+          />
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            data-testid="radio-snapshot-remove"
+            onSelect={onRemove}
+            className="text-destructive"
+          >
             <X size={14} /> {t("radioSnapshot.close")}
           </DropdownMenuItem>
         </WorkspacePanelMenu>

@@ -362,8 +362,9 @@ describe("Map selection keeps its own panel", () => {
     const menu = screen.getByRole("button", { name: "RSRP (LTE) @ Serving · actions" });
     fireEvent.keyDown(menu, { key: "Enter" });
     const content = await screen.findByTestId("workspace-panel-menu-content");
-    expect(within(content).getByText("Paramètres")).toBeVisible();
-    fireEvent.click(within(content).getByText("Fermer"));
+    // 1.164.2 (M3) — the dead, untranslated "Paramètres" item is gone; Remove is translated.
+    expect(within(content).queryByText("Paramètres")).toBeNull();
+    fireEvent.click(within(content).getByTestId("metric-map-remove"));
     expect(close).toHaveBeenCalledOnce();
   });
 

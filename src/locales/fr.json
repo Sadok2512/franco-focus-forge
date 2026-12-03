@@ -1550,7 +1550,10 @@
     "info": "Informations",
     "analysis": "Analyse",
     "plot_area": "Aire",
-    "plot_step": "Escalier"
+    "plot_step": "Escalier",
+    "exportMenu": "Exporter",
+    "exportCsvItem": "CSV (valeurs affichées)",
+    "exportUnavailable": "Export indisponible : aucune donnée affichée."
   },
   "superstream": {
     "createTitle": "Créer un Superstream",

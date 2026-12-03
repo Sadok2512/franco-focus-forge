@@ -73,7 +73,9 @@ async function openMenu() {
 describe("MetricsWorkspace — menu ⋮ du tableau des mesures", () => {
   it("l'en-tête du tableau expose un ⋮ avec Export CSV et Fermer, sans plein écran (1.162.1)", async () => {
     const panel = await openMenu();
-    const exportItem = await screen.findByTestId("metrics-table-export");
+    // 1.164.2 (M3) — Export lives in the shared Export › submenu.
+    fireEvent.click(await screen.findByTestId("metrics-table-export-sub"));
+    const exportItem = await screen.findByTestId("metrics-table-export-csv");
     expect(within(panel).queryByTestId("metrics-table-close")).toBeNull();
     expect(within(panel).queryByText("Measurements table")).toBeNull();
     expect(exportItem).not.toHaveAttribute("aria-disabled");
@@ -85,7 +87,8 @@ describe("MetricsWorkspace — menu ⋮ du tableau des mesures", () => {
 
   it("Export CSV télécharge le fichier renvoyé par l'API", async () => {
     await openMenu();
-    fireEvent.click(await screen.findByTestId("metrics-table-export"));
+    fireEvent.click(await screen.findByTestId("metrics-table-export-sub"));
+    fireEvent.click(await screen.findByTestId("metrics-table-export-csv"));
     expect(vi.mocked(downloadCsv)).toHaveBeenCalledWith(fixture.csv, "metrics_44621571bccc");
   });
 

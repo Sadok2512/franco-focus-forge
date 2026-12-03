@@ -1,3 +1,13 @@
+## 1.164.2 (patch) — BC3 2026-12-03 — Menus ⋮ des panneaux (lot M3) : un seul ordre, Export › CSV partout
+
+- Ordre unique sur la carte de métrique, le tableau des mesures, Radio Snapshot et Event Stream : Vues · Données · Style › · Outils (agrandir, Export ›) · Partager · Fermer. Toutes les actions existantes sont gardées, et aucun panneau n'a de plein écran.
+- Carte de métrique : suppression de l'entrée morte « Paramètres » (désactivée et non traduite). « Fermer » passe par `t("panel.remove")`. Ajout d'Export › CSV des points tracés (`capture_id, seq, t_rel_s, lat, lng, value`).
+- Tableau des mesures : « Agrandir » passe avant l'export, et l'export CSV de l'API est déplacé dans Export › CSV.
+- Radio Snapshot : ajout d'Export › CSV des valeurs affichées (porteuses présentes : PCI, ARFCN, cellule, bande/BW/SSB, mesures ; puis métriques ajoutées). Une valeur affichée « — » donne une cellule vide.
+- Event Stream : l'en-tête du panneau a désormais un ⋮ (Agrandir, Export › CSV des événements affichés, Fermer) à la place des boutons agrandir/✕. L'en-tête L3 n'est pas modifié.
+- CSV : valeurs brutes, sans arrondi ni format local, lignes triées par `seq`. Une valeur absente donne une cellule vide, jamais 0 (`panel-export.ts`).
+- Tests `panel-menus-m3.test.tsx` : ordre de chaque menu, et un test de comportement par élément ajouté ou déplacé. Preuves par mutation sur le CSV et sur l'ordre du menu de la carte. Deux tests existants ont été adaptés au nouvel emplacement des éléments.
+
 ## 1.164.1 (patch) — BC4 2026-12-02 — Graphes : le menu Vue (Graphe / Histogramme / Tableau) fonctionne
 
 - Bug 1 : une carte en « Graphe » avec un calque Histogramme/CDF/Percentile actif restait un histogramme, et le menu cochait quand même « Graphe » : impossible de revenir à la courbe. « Graphe » éteint désormais ces calques, et la coche suit ce qui est réellement affiché (Histogramme coché tant qu'un calque de distribution est actif).

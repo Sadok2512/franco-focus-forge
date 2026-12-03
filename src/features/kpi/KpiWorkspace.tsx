@@ -17,6 +17,11 @@ import {
   type VisualizationType,
 } from "./visualization-model";
 import { ProjectLoading } from "./ProjectLoading";
+import { WorkspacePanelMenu } from "./WorkspacePanelMenu";
+import { PanelExportSubmenu } from "./PanelExportSubmenu";
+import { csvFileBase } from "./panel-export";
+import { toast } from "sonner";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
@@ -92,6 +97,7 @@ import { KpiDataTable } from "./KpiDataTable";
 import { KpiOverlayCard } from "./KpiOverlayCard";
 import { KpiRawDataTable, type KpiRawMetric } from "./KpiRawDataTable";
 import {
+  downloadCsv,
   MAX_GRAPHS,
   appliedPayload,
   analyticRows,
@@ -142,6 +148,54 @@ const SharedEventStreamSection = lazy(() =>
     default: EventStreamSection,
   })),
 );
+
+/** Event Stream panel ⋮ (shared panel order: Tools · Remove): enlarge in the
+ * work area, Export › CSV of the events shown, close. No fullscreen. */
+export function EventStreamPanelMenu({
+  kind,
+  enlarged,
+  onToggleEnlarged,
+  exportCsv,
+  captureId,
+  onRemove,
+}: {
+  kind: string;
+  enlarged: boolean;
+  onToggleEnlarged: () => void;
+  exportCsv: { current: (() => string) | null };
+  captureId: string | null | undefined;
+  onRemove: () => void;
+}) {
+  const { t: translate } = useTranslation();
+  return (
+    <WorkspacePanelMenu label={translate("panel.actions")}>
+      <DropdownMenuItem data-testid={`kpi-${kind}-frame-max`} onSelect={onToggleEnlarged}>
+        {enlarged ? (
+          <Minimize2 size={14} aria-hidden="true" />
+        ) : (
+          <Maximize2 size={14} aria-hidden="true" />
+        )}{" "}
+        {translate(enlarged ? "panel.frameRestore" : "panel.frameMax")}
+      </DropdownMenuItem>
+      <PanelExportSubmenu
+        testId="kpi-event-stream"
+        onCsv={() => {
+          const csv = exportCsv.current;
+          if (!csv || !captureId) {
+            toast.error(translate("panel.exportUnavailable"));
+            return;
+          }
+          downloadCsv(csv(), csvFileBase("event_stream", captureId));
+        }}
+      />
+      <DropdownMenuSeparator />
+      <DropdownMenuItem data-testid="kpi-event-stream-remove" onSelect={onRemove}>
+        <X size={14} aria-hidden="true" /> {translate("panel.remove")}
+      </DropdownMenuItem>
+    </WorkspacePanelMenu>
+  );
+}
+
 export function KpiWorkspace() {
   useTranslation();
   const { activeProject, setActiveProject } = useActiveProject();
@@ -214,6 +268,16 @@ function Workspace({
   // 1.161.12 — a signaling panel enlarged to the whole app frame (not the
   // browser full screen). One at a time; Escape restores it.
   const [frameMaxPanel, setFrameMaxPanel] = useState<string | null>(null);
+  // Event Stream panels hand their shown events to the header ⋮ → Export › CSV.
+  const eventStreamExports = useRef(new Map<string, { current: (() => string) | null }>());
+  const eventStreamExportRef = (panelId: string) => {
+    let ref = eventStreamExports.current.get(panelId);
+    if (!ref) {
+      ref = { current: null };
+      eventStreamExports.current.set(panelId, ref);
+    }
+    return ref;
+  };
   useEffect(() => {
     if (!frameMaxPanel) return;
     const onKey = (event: KeyboardEvent) => {
@@ -1591,48 +1655,71 @@ function Workspace({
                             >
                               <header className="kpi-signaling-panel-header">
                                 <h3>{title}</h3>
-                                <div className="flex items-center gap-1">
-                                  <button
-                                    type="button"
-                                    className="kpi-icon"
-                                    onClick={(event) => {
+                                {signalingPanel.kind === "l3" ? (
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      className="kpi-icon"
+                                      onClick={(event) => {
+                                        // The enlarged panel covers the visible work area:
+                                        // bring that area back to its top first.
+                                        event.currentTarget
+                                          .closest(".kpi-analysis-scroll")
+                                          ?.scrollTo({ top: 0 });
+                                        setFrameMaxPanel((current) =>
+                                          current === signalingPanel.id ? null : signalingPanel.id,
+                                        );
+                                      }}
+                                      aria-pressed={frameMaxPanel === signalingPanel.id}
+                                      aria-label={translate(
+                                        frameMaxPanel === signalingPanel.id
+                                          ? "panel.frameRestore"
+                                          : "panel.frameMax",
+                                      )}
+                                      title={translate(
+                                        frameMaxPanel === signalingPanel.id
+                                          ? "panel.frameRestore"
+                                          : "panel.frameMax",
+                                      )}
+                                      data-testid={`kpi-${signalingPanel.kind}-frame-max`}
+                                    >
+                                      {frameMaxPanel === signalingPanel.id ? (
+                                        <Minimize2 size={15} aria-hidden="true" />
+                                      ) : (
+                                        <Maximize2 size={15} aria-hidden="true" />
+                                      )}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="kpi-icon"
+                                      onClick={() => removeSignalingPanel(signalingPanel.id)}
+                                      aria-label={translate("panel.remove")}
+                                    >
+                                      <X size={15} aria-hidden="true" />
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <EventStreamPanelMenu
+                                    kind={signalingPanel.kind}
+                                    enlarged={frameMaxPanel === signalingPanel.id}
+                                    onToggleEnlarged={() => {
                                       // The enlarged panel covers the visible work area:
                                       // bring that area back to its top first.
-                                      event.currentTarget
-                                        .closest(".kpi-analysis-scroll")
+                                      document
+                                        .querySelector(
+                                          `[data-testid="panel-signaling:${signalingPanel.id}"]`,
+                                        )
+                                        ?.closest(".kpi-analysis-scroll")
                                         ?.scrollTo({ top: 0 });
                                       setFrameMaxPanel((current) =>
                                         current === signalingPanel.id ? null : signalingPanel.id,
                                       );
                                     }}
-                                    aria-pressed={frameMaxPanel === signalingPanel.id}
-                                    aria-label={translate(
-                                      frameMaxPanel === signalingPanel.id
-                                        ? "panel.frameRestore"
-                                        : "panel.frameMax",
-                                    )}
-                                    title={translate(
-                                      frameMaxPanel === signalingPanel.id
-                                        ? "panel.frameRestore"
-                                        : "panel.frameMax",
-                                    )}
-                                    data-testid={`kpi-${signalingPanel.kind}-frame-max`}
-                                  >
-                                    {frameMaxPanel === signalingPanel.id ? (
-                                      <Minimize2 size={15} aria-hidden="true" />
-                                    ) : (
-                                      <Maximize2 size={15} aria-hidden="true" />
-                                    )}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="kpi-icon"
-                                    onClick={() => removeSignalingPanel(signalingPanel.id)}
-                                    aria-label={translate("panel.remove")}
-                                  >
-                                    <X size={15} aria-hidden="true" />
-                                  </button>
-                                </div>
+                                    exportCsv={eventStreamExportRef(signalingPanel.id)}
+                                    captureId={requestedCapture}
+                                    onRemove={() => removeSignalingPanel(signalingPanel.id)}
+                                  />
+                                )}
                               </header>
                               <div className="kpi-signaling-panel-body">
                                 {requestedCapture &&
@@ -1652,6 +1739,7 @@ function Workspace({
                                         projectId={projectId}
                                         captureId={requestedCapture}
                                         workspaceId={currentTab.id}
+                                        exportRef={eventStreamExportRef(signalingPanel.id)}
                                       />
                                     </Suspense>
                                   ) : (

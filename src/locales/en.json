@@ -1550,7 +1550,10 @@
     "info": "Information",
     "analysis": "Analysis",
     "plot_area": "Area",
-    "plot_step": "Step"
+    "plot_step": "Step",
+    "exportMenu": "Export",
+    "exportCsvItem": "CSV (values shown)",
+    "exportUnavailable": "Export unavailable: no data shown yet."
   },
   "superstream": {
     "createTitle": "Create Superstream",

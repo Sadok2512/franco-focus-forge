@@ -4,7 +4,6 @@ import {
   ArrowDown,
   ArrowUp,
   Columns3,
-  Download,
   ExternalLink,
   Inbox,
   LoaderCircle,
@@ -130,6 +129,8 @@ import { WorkspacePanelMenu } from "./WorkspacePanelMenu";
 import { SharePanelMenuItem } from "./SharePanelMenuItem";
 import { PanelShell } from "./PanelShell";
 import { downloadCsv } from "./workspace-model";
+import { csvFileBase, csvFromRows } from "./panel-export";
+import { PanelExportSubmenu } from "./PanelExportSubmenu";
 import { QueryErrorState } from "./QueryErrorState";
 import { TABLE_PANEL_ORDER } from "./workspace-grid";
 import {
@@ -1297,6 +1298,34 @@ function MetricMap({
     content(null)
   );
 }
+/** Map card ⋮ → Export › CSV: every plotted point of the card's metric, in
+ * source order (seq). Missing value or time → empty cell, never 0. */
+export function metricMapCsv(
+  captureId: string,
+  points: ReadonlyArray<{
+    seq: number;
+    t_rel_s: number | null;
+    lat: number;
+    lng: number;
+    value: number | string | null;
+  }>,
+  unit: string,
+): string {
+  return csvFromRows(
+    ["capture_id", "seq", "t_rel_s", "lat", "lng", unit ? `value (${unit})` : "value"],
+    [...points]
+      .sort((a, b) => a.seq - b.seq)
+      .map((point) => [
+        captureId,
+        point.seq,
+        point.t_rel_s,
+        point.lat,
+        point.lng,
+        typeof point.value === "string" && point.value.trim() === "" ? null : point.value,
+      ]),
+  );
+}
+
 function MetricMapCard({
   selection,
   projectId,
@@ -1382,19 +1411,30 @@ function MetricMapCard({
       data-point-count={metricData?.map_points.length ?? 0}
     >
       <div className="kpi-metric-map-menu">
+        {/* Order shared by every panel ⋮: Views · Data · Style · Tools · Share · Remove. */}
         <WorkspacePanelMenu label={`${title} · actions`}>
-          <DropdownMenuItem disabled>Paramètres</DropdownMenuItem>
-          <DropdownMenuSeparator />
           <DropdownMenuItem data-testid="metric-map-open-tab" onSelect={openMapTab}>
             <ExternalLink size={14} />
             {translate("panel.openMapTab")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
+          <PanelExportSubmenu
+            testId="metric-map"
+            disabled={!metricData?.map_points.length}
+            onCsv={() => {
+              if (!metricData) return;
+              downloadCsv(
+                metricMapCsv(captureId, metricData.map_points, unit),
+                csvFileBase("map", selection, captureId),
+              );
+            }}
+          />
+          <DropdownMenuSeparator />
           <SharePanelMenuItem projectId={projectId} testId="metric-map-share" />
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={onRemove}>
+          <DropdownMenuItem data-testid="metric-map-remove" onSelect={onRemove}>
             <X size={14} />
-            Fermer
+            {translate("panel.remove")}
           </DropdownMenuItem>
         </WorkspacePanelMenu>
       </div>
@@ -2816,22 +2856,6 @@ export function MetricsWorkspace({
                             </div>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
-                              data-testid="metrics-table-export"
-                              disabled={!data.csv}
-                              onSelect={() =>
-                                downloadCsv(
-                                  canonicalizeMetricsCsv(
-                                    data.csv,
-                                    data.columns,
-                                    metricDisplayNames,
-                                  ),
-                                  `metrics_${data.capture_id}`,
-                                )
-                              }
-                            >
-                              <Download size={14} /> {translate("panel.export_csv")}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
                               data-testid="metrics-table-enlarge"
                               onSelect={() => {
                                 tablePanelRef.current
@@ -2843,6 +2867,20 @@ export function MetricsWorkspace({
                               {tableEnlarged ? <Minimize2 size={14} /> : <Maximize2 size={14} />}{" "}
                               {translate(tableEnlarged ? "panel.frameRestore" : "panel.frameMax")}
                             </DropdownMenuItem>
+                            <PanelExportSubmenu
+                              testId="metrics-table"
+                              disabled={!data.csv}
+                              onCsv={() =>
+                                downloadCsv(
+                                  canonicalizeMetricsCsv(
+                                    data.csv,
+                                    data.columns,
+                                    metricDisplayNames,
+                                  ),
+                                  `metrics_${data.capture_id}`,
+                                )
+                              }
+                            />
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               data-testid="metrics-table-remove"

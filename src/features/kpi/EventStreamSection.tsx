@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MutableRefObject,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -33,6 +34,7 @@ import {
   type StreamRat,
   type StreamWindow,
 } from "./event-stream";
+import { csvFromRows } from "./panel-export";
 
 const RATS: StreamRat[] = ["all", "LTE", "NR"];
 const WINDOWS: { key: string; minutes: number | null }[] = [
@@ -99,6 +101,33 @@ function StateTrack({
   );
 }
 
+export function eventStreamCsv(
+  captureId: string,
+  rows: ReadonlyArray<{
+    seq: number;
+    t: number;
+    technology: string | null;
+    event: string;
+    detail: string | null;
+    stateAfter: string | null;
+  }>,
+): string {
+  return csvFromRows(
+    ["capture_id", "seq", "t_rel_s", "technology", "event", "detail", "state_after"],
+    [...rows]
+      .sort((a, b) => a.seq - b.seq)
+      .map((row) => [
+        captureId,
+        row.seq,
+        row.t,
+        row.technology,
+        row.event,
+        row.detail,
+        row.stateAfter,
+      ]),
+  );
+}
+
 /** Event Stream: RRC / EN-DC state bars and the capture's procedure events on
  * one time axis, with the same events as a table. Read-only presentation of
  * the signaling events API for the active capture. */
@@ -106,10 +135,13 @@ export function EventStreamSection({
   projectId,
   captureId,
   workspaceId,
+  exportRef,
 }: {
   projectId: string;
   captureId: string;
   workspaceId?: string | undefined;
+  /** Filled with the CSV of the events shown, for the panel's ⋮ → Export › CSV. */
+  exportRef?: MutableRefObject<(() => string) | null> | undefined;
 }) {
   const { t } = useTranslation();
   // Markers shared by the workspace (placed on a graph with Sync ON).
@@ -218,6 +250,29 @@ export function EventStreamSection({
       : [];
     return { extent, window, rrc, nr, visible };
   }, [captureId, events, failuresOnly, rat, stateEvents, syncedTime, t, view, windowKey]);
+
+  // ⋮ → Export › CSV: the events shown (window, technology and failure
+  // filters applied), in source order (seq). Missing → empty cell, never 0.
+  useEffect(() => {
+    if (!exportRef) return;
+    exportRef.current = model.window
+      ? () =>
+          eventStreamCsv(
+            captureId,
+            model.visible.map((item) => ({
+              seq: item.event.seq,
+              t: item.t,
+              technology: item.event.attrs.technology ?? null,
+              event: item.event.label,
+              detail: item.event.cause ?? null,
+              stateAfter: stateAt(model.rrc, item.t),
+            })),
+          )
+      : null;
+    return () => {
+      exportRef.current = null;
+    };
+  }, [captureId, exportRef, model]);
 
   if (query.isPending) {
     return (
