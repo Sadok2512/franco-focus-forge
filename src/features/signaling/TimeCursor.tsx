@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { X, ArrowRight, Crosshair } from "lucide-react";
 import { clampWindow } from "./time-window";
-import { provenStates, stateLabelKey } from "./state-evidence";
+import { provenStates } from "./state-evidence";
 import {
   activeIntervals,
   availableTimes,
@@ -290,6 +290,19 @@ export function TimeCursor({
         </Button>
       )}
       <div className="signaling-rf-readout" data-testid="rf-readout">
+        {stateTracksV2 && (
+          // UE State at the cursor, with the same label as its lane band;
+          // no proven interval at that time reads N/D, never a guessed state.
+          <span data-testid="rf-readout-ue-state">
+            {t("signalingV2.ueState")}:{" "}
+            {time === null
+              ? t("rfTimeline.na")
+              : states
+                  .filter((state) => state.track === "UE_STATE")
+                  .map((state) => state.event.label)
+                  .join(" + ") || t("rfTimeline.na")}
+          </span>
+        )}
         {series.map((s, index) => {
           const point = time === null ? null : previousObservation(s.points, time);
           const value = point?.value ?? null;

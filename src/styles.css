@@ -137,11 +137,12 @@ html.dark {
   --signaling-icon-scg: #06b6d4;
   --signaling-icon-foreground: #ffffff;
   --signaling-state-idle: #cbd5e1;
-  --signaling-state-lte: #0ea5e9;
-  --signaling-state-lte-ca: #2563eb;
+  /* UE State band fills carry 12 px white text: each stays >= 4.5:1 (WCAG AA). */
+  --signaling-state-lte: #0369a1;
+  --signaling-state-lte-ca: #1d4ed8;
   --signaling-state-endc-config: #6366f1;
-  --signaling-state-nr: #a78bfa;
-  --signaling-state-nr-ca: #7c3aed;
+  --signaling-state-nr: #7c3aed;
+  --signaling-state-nr-ca: #5b21b6;
   --signaling-state-endc: #9333ea;
   --signaling-state-sa: #16a34a;
   --signaling-state-connected: #2563eb;

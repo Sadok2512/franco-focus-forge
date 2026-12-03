@@ -67,3 +67,23 @@ export function stateLaneTitle(
 ): { title: string; badge: string | null } {
   return { title: lane === "uestate" ? labels.ueState : labels.rrcState, badge: null };
 }
+
+/** Widest band text that fits: full label, then the state label without the
+ * carrier status, then the bare technology (LTE / NR), so a narrow band still
+ * names its technology instead of relying on hue alone. `null` = nothing fits. */
+export function fitStateLabel(candidates: readonly string[], width: number): string | null {
+  for (const label of candidates) if (label && width > label.length * 7 + 16) return label;
+  return null;
+}
+
+/** Why the UE State lane is empty, so a blank lane is never read as a state.
+ * `filtered`: a technology filter is active (the API filters state events too).
+ * `empty`: the source supplied no proven UE interval for this capture.
+ * Proven Idle stays visually empty (owner decision 1.87.1) and is not a notice. */
+export function ueStateLaneNotice(
+  ueStates: readonly ProvenState[],
+  technology: string,
+): "filtered" | "empty" | null {
+  if (ueStates.some((state) => state.track === "UE_STATE")) return null;
+  return technology ? "filtered" : "empty";
+}

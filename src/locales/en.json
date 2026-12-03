@@ -1023,7 +1023,11 @@
     "unavailable": "UE / RRC intervals require proven bounds, session identity and source sequences.",
     "inspection": "Signaling View",
     "metrics": "Metric",
-    "metricsEmpty": "Pick metrics in the catalogue to display their graphs for this capture."
+    "metricsEmpty": "Pick metrics in the catalogue to display their graphs for this capture.",
+    "ueStateLegend": "UE State legend",
+    "legendLteCa": "LTE_A (CA)",
+    "legendNrCa": "NR (CA)",
+    "ueStateFiltered": "UE State: no proven interval for the current technology filter ({{technology}})."
   },
   "timeNavigator": {
     "title": "Time Navigator",

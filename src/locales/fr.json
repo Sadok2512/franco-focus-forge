@@ -1023,7 +1023,11 @@
     "unavailable": "Les intervalles UE / RRC exigent des bornes prouvées, une identité de session et des séquences source.",
     "inspection": "Signaling View",
     "metrics": "Métriques",
-    "metricsEmpty": "Choisissez des métriques dans le catalogue pour afficher leurs graphes sur cette capture."
+    "metricsEmpty": "Choisissez des métriques dans le catalogue pour afficher leurs graphes sur cette capture.",
+    "ueStateLegend": "Légende de l'état UE",
+    "legendLteCa": "LTE_A (CA)",
+    "legendNrCa": "NR (CA)",
+    "ueStateFiltered": "État UE : aucun intervalle prouvé pour le filtre technologie actif ({{technology}})."
   },
   "timeNavigator": {
     "title": "Navigateur temporel",

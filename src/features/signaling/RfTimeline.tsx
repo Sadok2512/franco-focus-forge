@@ -16,6 +16,8 @@ import {
   stateLaneLayout,
   stateLaneTitle,
   rrcStateLaneLabel,
+  fitStateLabel,
+  ueStateLaneNotice,
 } from "./state-presentation";
 import { rrcStateSegments, type RrcStateSegment } from "./rrc-state-segments";
 import { eventIcon, iconImage } from "./event-icons";
@@ -443,6 +445,23 @@ export function RfTimeline({
           });
     return [...source.filter((event) => stateTrack(event) === null), ...stateEvents];
   }, [compactKpi, eligibleEvents, states, technology, t]);
+  // An empty UE State lane says why (no source interval / technology filter);
+  // proven Idle stays empty on purpose (1.87.1) and is not reported here.
+  const ueNotice = useMemo(
+    () =>
+      stateTracksV2 && !compactKpi && overview.isSuccess
+        ? ueStateLaneNotice(
+            states.filter(
+              (state) =>
+                state.track === "UE_STATE" &&
+                (!technology ||
+                  (technology === "LTE" ? state.technology === "LTE" : state.technology !== "LTE")),
+            ),
+            technology,
+          )
+        : null,
+    [compactKpi, overview.isSuccess, stateTracksV2, states, technology],
+  );
   const series = detailed.data?.series ?? cachedRadio.data?.series;
   const overviewPoints = useMemo(
     () =>
@@ -673,6 +692,15 @@ export function RfTimeline({
     const tokens = getComputedStyle(document.documentElement);
     const iconForeground = tokens.getPropertyValue("--signaling-icon-foreground").trim();
     const labelColor = tokens.getPropertyValue("--muted-foreground").trim();
+    // UE State bands get their own series so they carry a tooltip (start, end,
+    // session, carriers, evidence seqs) even where the event tooltip is off.
+    const ueGroups =
+      stateTracksV2 && !compactKpi
+        ? renderedEvents.filter((group) => laneFor(group.event, compactKpi) === "uestate")
+        : [];
+    const eventGroups = ueGroups.length
+      ? renderedEvents.filter((group) => !ueGroups.includes(group))
+      : renderedEvents;
     const renderItem: CustomSeriesRenderItem = (params, api) => {
       const lane = Number(api.value(0)),
         start = api.coord([api.value(1), lane]),
@@ -683,7 +711,9 @@ export function RfTimeline({
         start[1] = 30 + center;
         end[1] = 30 + center;
       }
-      const group = renderedEvents[params.dataIndex];
+      const group = (params.seriesId === "ue-state-bands" ? ueGroups : eventGroups)[
+        params.dataIndex
+      ];
       const item = group?.event;
       if (!item) return;
       const track = eventTrack(item);
@@ -719,8 +749,13 @@ export function RfTimeline({
         ? Math.min(coordSys.x + coordSys.width, end[0] ?? left)
         : (end[0] ?? left);
       const width = Math.max(3, right - left);
+      // Proven state bands are opaque so their white label keeps its AA contrast.
       const opacity =
-        item.attrs.evidence_status === "PARTIAL" ? 0.45 : (api.style().opacity ?? 0.9);
+        proof && stateTracksV2
+          ? 1
+          : item.attrs.evidence_status === "PARTIAL"
+            ? 0.45
+            : (api.style().opacity ?? 0.9);
       const children: Record<string, unknown>[] = [];
       // UE State during Idle: leave the lane visually empty (no badge, no label).
       if (isBand && proof?.track === "UE_STATE" && proof.state === "IDLE") return;
@@ -737,6 +772,25 @@ export function RfTimeline({
           : item.label;
         const bandWidth = rrcBadge ? Math.min(width, proof.state === "IDLE" ? 48 : 92) : width;
         const bandLeft = left + (width - bandWidth) / 2;
+        const presentation = proof && !rrcBadge ? statePresentation(proof) : null;
+        const bandText = rrcBadge
+          ? bandWidth >= 40
+            ? rrcText
+            : null
+          : presentation && proof
+            ? fitStateLabel(
+                [
+                  item.label,
+                  t(`signalingV2.${presentation.key}`, {
+                    count: presentation.count ?? undefined,
+                  }),
+                  t(proof.state === "LTE" ? "signalingV2.lte" : "signalingV2.nr"),
+                ],
+                width,
+              )
+            : width > Math.max(70, item.label.length * 7 + 16)
+              ? item.label
+              : null;
         children.push({
           type: "rect",
           shape: {
@@ -748,13 +802,13 @@ export function RfTimeline({
           },
           style: { fill: color, opacity },
         });
-        if (rrcBadge ? bandWidth >= 40 : width > Math.max(70, item.label.length * 7 + 16))
+        if (bandText)
           children.push({
             type: "text",
             style: {
               x: left + width / 2,
               y,
-              text: rrcText,
+              text: bandText,
               fill: idleBadge
                 ? tokens.getPropertyValue("--sig-table-text").trim()
                 : stateTracksV2
@@ -903,6 +957,8 @@ export function RfTimeline({
         NonNullable<CustomSeriesRenderItem>
       >;
     };
+    const stateTooltip = (proof: (typeof states)[number], label: string) =>
+      `<b>${escape(label)}</b><br/>${fmtT(proof.startS)} → ${fmtT(proof.endS)} s<br/>${escape(t("signalingV2.duration"))}: ${fmtT(proof.endS - proof.startS)} s<br/>${escape(proof.technology)} · ${escape(t("signalingV2.session"))}: ${escape(proof.sessionId)}<br/>${proof.componentCarriers === null ? "" : `${proof.componentCarriers} ${escape(t(`signalingV2.${proof.carrierStatus}`))}<br/>`}${escape(t("signalingV2.proof"))}: ${escape(proof.evidenceSeqs.join(", "))}`;
     const renderRrcSegment: CustomSeriesRenderItem = (params, api) => {
       const item = rrcSegments[params.dataIndex];
       const lane = lanes.indexOf("rrcstate");
@@ -1140,8 +1196,7 @@ export function RfTimeline({
             if ((d.clusterEvents?.length ?? 0) > 1)
               return `<b>${escape(t("timelineV2.cluster", { count: d.clusterEvents!.length }))}</b><br/>${d.clusterEvents!.map((member) => `${fmtT(member.t_rel_s ?? 0)} s · ${escape(member.label)}`).join("<br/>")}`;
             const proof = states.find((state) => state.event.id === e.id);
-            if (proof)
-              return `<b>${escape(e.label)}</b><br/>${fmtT(proof.startS)} → ${fmtT(proof.endS)} s<br/>${escape(t("signalingV2.duration"))}: ${fmtT(proof.endS - proof.startS)} s<br/>${escape(proof.technology)} · ${escape(t("signalingV2.session"))}: ${escape(proof.sessionId)}<br/>${proof.componentCarriers === null ? "" : `${proof.componentCarriers} ${escape(t(`signalingV2.${proof.carrierStatus}`))}<br/>`}${escape(t("signalingV2.proof"))}: ${escape(proof.evidenceSeqs.join(", "))}`;
+            if (proof) return stateTooltip(proof, e.label);
             const header = `<b>${escape(e.label)}</b><br/>${escape(t("timelineV2.timestamp"))}: ${fmtT(e.t_rel_s ?? 0)} s · #${e.seq}<br/>${escape(t("timelineV2.technology"))}: ${escape(e.attrs.technology)}<br/>${escape(t("timelineV2.procedure"))}: ${escape(e.attrs["procedure_type"] ?? e.type)}<br/>${escape(t("timelineV2.status"))}: ${escape(e.attrs.status)}<br/>${escape(t("timelineV2.evidence"))}: ${escape(e.attrs.evidence_status)}<br/>${e.duration_ms === null ? "" : `${escape(t("signalingV2.duration"))}: ${escape(e.duration_ms)} ms`}`;
             const fields = [
               "serving_cell",
@@ -1225,13 +1280,44 @@ export function RfTimeline({
               },
             ]
           : []),
+        ...(ueGroups.length
+          ? [
+              {
+                id: "ue-state-bands",
+                type: "custom" as const,
+                renderItem,
+                encode: { x: [1, 2], y: 0 },
+                clip: true,
+                z: 3,
+                tooltip: {
+                  show: true,
+                  formatter: (p: unknown) => {
+                    const event = (p as { data: { event?: RfEvent } }).data.event;
+                    const proof = event && states.find((state) => state.event.id === event.id);
+                    return proof && event
+                      ? `<b>${escape(t("signalingV2.ueState"))}</b><br/>${stateTooltip(proof, event.label)}`
+                      : "";
+                  },
+                },
+                data: ueGroups.map(({ event, members }) => ({
+                  value: [
+                    lanes.indexOf("uestate"),
+                    event.t_rel_s,
+                    event.t_rel_end_s ?? event.t_rel_s,
+                  ],
+                  event,
+                  clusterEvents: members,
+                })),
+              },
+            ]
+          : []),
         {
           id: "events",
           type: "custom",
           renderItem,
           encode: { x: [1, 2], y: 0 },
           clip: true,
-          data: renderedEvents.map(({ event, members }) => ({
+          data: eventGroups.map(({ event, members }) => ({
             value: [
               lanes.indexOf(laneFor(event, compactKpi)),
               event.t_rel_s,
@@ -1320,6 +1406,38 @@ export function RfTimeline({
             </span>
           ))}
         </span>
+        {stateTracksV2 && !compactKpi && (
+          <span
+            className="flex items-center gap-2"
+            role="group"
+            aria-label={t("signalingV2.ueStateLegend")}
+            data-testid="ue-state-legend"
+          >
+            <span className="text-[10px] font-semibold text-foreground">
+              {t("signalingV2.ueState")}
+            </span>
+            {(
+              [
+                ["lte", "signalingV2.lte"],
+                ["lte-ca", "signalingV2.legendLteCa"],
+                ["nr", "signalingV2.nr"],
+                ["nr-ca", "signalingV2.legendNrCa"],
+              ] as const
+            ).map(([role, key]) => (
+              <span
+                key={role}
+                className="flex items-center gap-1 text-[10px] text-muted-foreground"
+                data-state-role={role}
+              >
+                <span
+                  className="inline-block h-2 w-3 rounded-sm"
+                  style={{ background: `var(--signaling-state-${role})` }}
+                />
+                {t(key)}
+              </span>
+            ))}
+          </span>
+        )}
         <details open={compactKpi ? undefined : false}>
           <summary className="kpi-button">{t("rfTimeline.events")}</summary>
           <div className="flex flex-wrap gap-2 p-2">
@@ -1397,6 +1515,19 @@ export function RfTimeline({
                 );
               },
             )}
+          {ueNotice && laneLayout.centers[lanes.indexOf("uestate")] !== undefined && (
+            <span
+              className="pointer-events-none absolute right-6 z-10 flex h-[42px] items-center text-xs text-muted-foreground"
+              style={{ top: 30 + laneLayout.centers[lanes.indexOf("uestate")]! - 21, left: 112 }}
+              role="status"
+              data-testid="ue-state-notice"
+              data-notice={ueNotice}
+            >
+              {ueNotice === "filtered"
+                ? t("signalingV2.ueStateFiltered", { technology })
+                : t("rfTimeline.ueStateEmpty")}
+            </span>
+          )}
           <div
             ref={host}
             style={{ height: chartHeight, minWidth: 320 }}

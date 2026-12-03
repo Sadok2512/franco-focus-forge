@@ -1,3 +1,14 @@
+## 1.164.3 (patch) — BC3 2026-12-03 — Piste État UE (signalisation) : infobulle, piste vide expliquée, contraste AA, légende, état au curseur
+
+Lot issu de la critique Impeccable de la piste État UE (score 17/40). Il traite les 5 P1 (F1–F5). La piste reste telle quelle : structure, demi-bandes LTE/NR, et Idle UE prouvé laissé vide (décision 1.87.1).
+
+- F1 — Infobulle : les bandes État UE ont leur propre série ECharts (`ue-state-bands`) avec une infobulle. Elle donne le début → la fin, la durée prouvée, la technologie, la session, les porteuses (CC) et les séquences de preuve. Avant, l'infobulle globale était coupée hors KPI compact, donc aucune bande UE n'en avait.
+- F2 — Piste vide expliquée : sans intervalle UE prouvé, la piste affiche `rfTimeline.ueStateEmpty` (« non déduit »). Sous un filtre technologie, elle affiche `signalingV2.ueStateFiltered`, qui nomme le filtre. Un Idle prouvé ne déclenche aucun message.
+- F3 — Contraste AA : les fonds `--signaling-state-lte`, `-lte-ca`, `-nr` et `-nr-ca` passent à #0369a1, #1d4ed8, #7c3aed et #5b21b6. Le texte blanc 12 px y atteint au moins 5,7:1 (contre 2,77 et 2,72 avant). Les bandes d'état prouvées sont opaques.
+- F4 — Légende et libellés : une légende État UE (LTE, LTE_A (CA), NR, NR (CA)) s'affiche dans la barre de la timeline. Sur une bande étroite, le libellé se raccourcit avant de disparaître : libellé complet, puis sans le statut des porteuses, puis LTE / NR (`fitStateLabel`).
+- F5 — Curseur : la lecture du curseur affiche « État UE : <libellé de la bande> ». Hors de tout intervalle prouvé, elle affiche N/D.
+- Tests `ue-state-lane.test.tsx` (7) : un test par point F1–F5. Preuves par mutation : infobulle coupée → 1 échec ; message de piste vide supprimé → 3 échecs.
+
 ## 1.164.2 (patch) — BC3 2026-12-03 — Menus ⋮ des panneaux (lot M3) : un seul ordre, Export › CSV partout
 
 - Ordre unique sur la carte de métrique, le tableau des mesures, Radio Snapshot et Event Stream : Vues · Données · Style › · Outils (agrandir, Export ›) · Partager · Fermer. Toutes les actions existantes sont gardées, et aucun panneau n'a de plein écran.
