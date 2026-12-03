@@ -47,6 +47,8 @@ export type RadioCellLink = {
   source?: string | null | undefined;
   /** Serving system published by the API ("LTE" / "NR"); NR = SA NR PCell. */
   system?: string | null | undefined;
+  /** 1.164.5 — band published by the API in MHz (probable mapping). */
+  bandMhz?: number | null | undefined;
 };
 
 export type MeasurementPointDetails = {
@@ -141,6 +143,10 @@ export function pointCellLinks(point: ApiMeasurementPoint): RadioCellLink[] {
       lng: point.probable_serving_cell_lng,
       siteName: point.probable_serving_site_name ?? point.probable_serving_site_id,
       pci: point.probable_serving_pci,
+      // 1.164.5 — the channel the UE measured at this point when the API
+      // publishes it, and the band the probable match was made on.
+      arfcn: point.serving_cell_arfcn ?? null,
+      bandMhz: point.probable_serving_band_mhz ?? null,
       distanceM: point.probable_serving_distance_m,
       confidence: "probable",
       source: "probable_serving_cell_ref_id",

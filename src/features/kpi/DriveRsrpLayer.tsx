@@ -1323,7 +1323,13 @@ export function DriveRsrpLayer({
             details={selectedDetails}
             position={selectedPoint ? [selectedPoint.lng, selectedPoint.lat] : undefined}
             metrics={pointMetrics?.(selectedDetails.seq) ?? []}
-            onClose={() => rfPanel?.requestClose()}
+            onClose={() => {
+              // 1.164.5 — closing the RF card is an explicit deselection: the
+              // point's links and sector focus go with it (was: links stayed).
+              clearSelection();
+              onSelectedChange?.(null);
+              rfPanel?.requestClose();
+            }}
           />,
           rfHost,
         )

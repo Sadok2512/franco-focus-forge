@@ -1,3 +1,9 @@
+## 1.164.5 (patch) — BC4 2026-12-03 — Carte : les deux écarts OPEN de la recette 1.164.1
+
+- Infobulle du lien LTE probable : EARFCN et bande lisaient N/D. Le lien probable reprend maintenant l'EARFCN mesuré par l'UE à ce point (`serving_cell_arfcn`, quand l'API le publie) et la bande sur laquelle le rattachement a été fait (`probable_serving_band_mhz`) ; bande 3GPP si l'EARFCN est connu, sinon « 2600 MHz ». Rien n'est déduit.
+- Fermer la carte RF Parameters désélectionne le point : ses liens et la mise en avant du secteur disparaissent (avant : 2 liens restaient). L'hôte reçoit `null`, comme pour un clic de désélection.
+- Tests : `drive-rsrp-link-layer-order` (infobulle probable), `drive-rsrp-selection-ring` (fermeture = désélection) ; preuve par mutation. Suite complète 830/830.
+
 ## 1.164.4 (patch) — BC3 2026-12-03 — RRC Connected en couleur AA partagée ; un seul libellé par intervalle d'état (critique F7, F6)
 
 - F7 — RRC Connected : le bleu #0EA5E9 codé en dur (texte blanc à 2,77:1) est remplacé par le token `--signaling-rrc-connected` = #0a77a8. C'est la même teinte (198,6°, même saturation), assombrie : le texte blanc 12 px atteint 4,98:1 (AA). Le token est utilisé partout où la piste RRC dessine Connected : piste État RRC de la timeline Signalisation et Event Stream KPI (classe `is-rrc-connected`, texte blanc). Aucune autre couleur ne change.

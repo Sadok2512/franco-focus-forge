@@ -144,3 +144,32 @@ describe("1.164.0 UE → cell links", () => {
     ]);
   });
 });
+
+describe("1.164.5 probable LTE link tooltip", () => {
+  it("shows the measured channel and the published band instead of N/D", async () => {
+    const { pointCellLinks } = await import("@/features/kpi/measurement-point-popup");
+    const [link] = pointCellLinks({
+      seq: 465,
+      lat: 48.78,
+      lng: 2.29,
+      value: -95,
+      serving_cell_arfcn: 3000,
+      probable_serving_cell_ref_id: "r1",
+      probable_serving_cell_lat: 48.781,
+      probable_serving_cell_lng: 2.295,
+      probable_serving_site_name: "PARC_DE_SCEAUX",
+      probable_serving_pci: 243,
+      probable_serving_band_mhz: 2600,
+    } as never);
+    expect(link!.confidence).toBe("probable");
+    const [f] = pointLinkFeatures(entry(465, [link!]), () => true, true);
+    expect(f!.properties.channel).toBe(3000);
+    expect(f!.properties.band).toBe("B7");
+    const [g] = pointLinkFeatures(
+      entry(465, [{ ...link!, arfcn: null }]),
+      () => true,
+      true,
+    );
+    expect(g!.properties.band).toBe("2600 MHz");
+  });
+});

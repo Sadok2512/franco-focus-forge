@@ -211,7 +211,9 @@ export function pointLinkFeatures(
         offset: side * SHARED_SITE_OFFSET_PX,
         pci: link.pci ?? null,
         channel: link.arfcn ?? null,
-        band: bandOfChannel(link.arfcn ?? null, nrRole),
+        band:
+          bandOfChannel(link.arfcn ?? null, nrRole) ??
+          (link.bandMhz != null ? `${link.bandMhz} MHz` : null),
         site: link.siteName ? String(link.siteName) : "",
         distance_m: link.distanceM ?? null,
       },

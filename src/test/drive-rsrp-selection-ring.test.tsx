@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Map as MlMap } from "maplibre-gl";
@@ -15,6 +15,7 @@ vi.mock("@/features/kpi/RsrpDiagnosisDialog", () => ({
   RsrpDiagnosisDialog: () => null,
 }));
 import { DriveRsrpLayer } from "@/features/kpi/DriveRsrpLayer";
+import { MapRfPanelProvider, useMapRfPanel } from "@/features/kpi/map-rf-panel";
 
 /** Map double that remembers installed sources and layers like MapLibre does. */
 function mapDouble() {
@@ -189,6 +190,65 @@ describe("Selection ring of a drive point", () => {
         JSON.stringify(data).includes('"coordinates":[2.21,48.91]'),
       ),
     ).toBe(true);
+  });
+
+  it("1.164.5: closing the RF card deselects the point and removes its links", async () => {
+    api.map.mockResolvedValue({
+      capture_id: "c1",
+      map_points: [
+        {
+          seq: 67,
+          lat: 48.9,
+          lng: 2.2,
+          code: "cell_rsrp",
+          value: -95,
+          serving_cell_lat: 48.91,
+          serving_cell_lng: 2.21,
+          serving_cell_source: "chi_previous_seq_cell_ref_exact",
+        },
+      ],
+    });
+    const map = mapDouble();
+    const onSelectedChange = vi.fn();
+    function Host() {
+      const rf = useMapRfPanel();
+      return <div data-testid="rf-host" ref={(node) => rf?.setHost(node)} />;
+    }
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <MapRfPanelProvider>
+          <Host />
+          <DriveRsrpLayer
+            map={map as unknown as MlMap}
+            projectId="Test_3"
+            activeCaptureId="c1"
+            selectionLayerId="kpi-measures"
+            onSelectedChange={onSelectedChange}
+          />
+        </MapRfPanelProvider>
+      </QueryClientProvider>,
+    );
+    await screen.findByText("1 point shown");
+    await waitFor(() =>
+      expect(map.on).toHaveBeenCalledWith("click", "kpi-measures", expect.any(Function)),
+    );
+    const click = map.on.mock.calls
+      .filter(([event, layer]) => event === "click" && layer === "kpi-measures")
+      .at(-1)?.[2] as ((event: unknown) => void) | undefined;
+    act(() => click?.({ features: [{ properties: { seq: 67 } }] }));
+    const panel = await screen.findByTestId("rf-parameters-panel");
+    const links = map.sources.get("bc4-drive-rsrp-serving-links");
+    await waitFor(() =>
+      expect(JSON.stringify(links?.setData.mock.calls.at(-1)?.[0])).toContain("lte_pcell"),
+    );
+    onSelectedChange.mockClear();
+    fireEvent.click(within(panel).getByRole("button", { name: /close/i }));
+    await waitFor(() =>
+      expect(JSON.stringify(links?.setData.mock.calls.at(-1)?.[0])).not.toContain("lte_pcell"),
+    );
+    expect(onSelectedChange).toHaveBeenCalledWith(null);
   });
 
   it("draws the selected Serving line from a non-RSRP host metric", async () => {
