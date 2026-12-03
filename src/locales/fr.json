@@ -2245,6 +2245,8 @@
     },
     "na": "N/D",
     "noState": "Aucun état RRC ou NR prouvé n’est publié pour cette capture.",
+    "stateLoading": "Chargement des états RRC et NR…",
+    "stateLoadError": "Les états RRC et NR n’ont pas pu être chargés : les pistes d’état ne sont pas affichées. Les événements ci-dessous ne sont pas concernés.",
     "noEventInView": "Aucun événement visible.",
     "openState": "{{state}} — ouvert : aucun événement de fin dans la capture",
     "navigator": "Plage temporelle",

@@ -1,3 +1,11 @@
+## 1.164.7 (patch) — BC3 2026-12-03 — Event Stream KPI : noms accessibles des pistes et bandes, état des pistes pendant le chargement ou en erreur (critique F9, F13)
+
+Suite à la recette Chrome de BC1 : la piste État UE de /signaling n'est pas accessible dans l'application déployée (redirection vers /kpi). Les points F8–F15 de la critique sont donc revus pour l'Event Stream KPI. Seuls les points de présentation qui s'y appliquent sont corrigés ; rien n'est déduit, les règles Idle / inconnu et le design ne changent pas.
+
+- F9 — Noms accessibles : les pistes d'état et la piste Tâches sont des groupes nommés (`role="group"`, `aria-label` = titre de la piste). Chaque bande d'état, la zone « Inconnu » avant le premier état et chaque tâche ont `role="img"` et un `aria-label` identique à leur infobulle (libellé · début → fin). Avant, seule l'infobulle `title` les décrivait.
+- F13 — Pistes d'état pendant le chargement ou en erreur : le message « Aucun état RRC ou NR prouvé n'est publié » ne s'affiche plus qu'une fois la requête d'états terminée. Pendant le chargement : `eventStream.stateLoading`. En cas d'échec : alerte `eventStream.stateLoadError` traduite, sans le message d'erreur brut. Avant, un chargement ou un échec était présenté comme une absence d'état.
+- Tests `event-stream-f9-f13.test.tsx` (4). Mutations : branche chargement retirée, branche erreur retirée, `aria-label` des bandes retiré, groupe de piste retiré → chacune 1 échec.
+
 ## 1.164.6 (patch) — BC4 2026-12-03 — Carte : l'EARFCN du lien LTE probable n'est plus perdu
 
 - Recette BC1 1.164.5 : l'infobulle d'un lien LTE probable lisait encore « EARFCN N/D » alors que l'API 0.138.6 publie `serving_cell_arfcn=3000`. Le correctif 1.164.5 portait sur `pointCellLinks`, mais le mappeur amont des points de carte (`drive-rsrp.ts::radioEvidence`) ne recopiait cet EARFCN que pour un lien prouvé. Il le recopie maintenant aussi pour un lien probable.

@@ -2246,6 +2246,8 @@
     },
     "na": "N/A",
     "noState": "No proven RRC or NR state is published for this capture.",
+    "stateLoading": "Loading RRC and NR states…",
+    "stateLoadError": "RRC and NR states could not be loaded, so the state lanes are not shown. The events below are not affected.",
     "noEventInView": "No event in view.",
     "openState": "{{state}} — open: no terminal event in the capture",
     "navigator": "Time range",

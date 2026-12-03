@@ -73,9 +73,15 @@ function StateTrack({
         <strong>{title}</strong>
         <span>{subtitle}</span>
       </div>
-      <div className="kpi-es-track">
+      {/* F9 — the lane and each band carry an accessible name, not a title alone. */}
+      <div className="kpi-es-track" role="group" aria-label={title}>
         {unknownEnd > 0 && (
-          <div className="kpi-es-unknown" style={{ width: `${unknownEnd}%` }}>
+          <div
+            className="kpi-es-unknown"
+            role="img"
+            aria-label={unknownLabel}
+            style={{ width: `${unknownEnd}%` }}
+          >
             <span>{unknownLabel}</span>
           </div>
         )}
@@ -83,15 +89,18 @@ function StateTrack({
           const left = streamPosition(interval.start, window);
           const right = streamPosition(interval.end, window);
           if (right <= left) return null;
+          const name = `${interval.label} · ${seconds(interval.start)} → ${seconds(interval.end)}`;
           return (
             <div
               key={`${interval.start}:${interval.end}:${interval.label}`}
+              role="img"
+              aria-label={name}
               className={`kpi-es-segment is-${tone}${interval.connected ? " is-rrc-connected" : ""}${interval.open ? " is-open-state" : ""}${
                 right - left < 1.5 ? " is-tiny" : ""
               }`}
               data-open={interval.open || undefined}
               style={{ left: `${left}%`, width: `${right - left}%` }}
-              title={`${interval.label} · ${seconds(interval.start)} → ${seconds(interval.end)}`}
+              title={name}
             >
               <span>{interval.label}</span>
             </div>
@@ -419,7 +428,21 @@ export function EventStreamSection({
 
       <div className="kpi-es-chart">
         <div className="kpi-es-plot">
-          {rrc.length === 0 && nr.length === 0 ? (
+          {/* F13 — "no proven state" only once the state request has answered;
+              while it loads, or if it fails, say so instead. */}
+          {overview.isPending ? (
+            <p
+              role="status"
+              className="kpi-es-nostate"
+              data-testid="kpi-event-stream-state-loading"
+            >
+              {t("eventStream.stateLoading")}
+            </p>
+          ) : overview.isError ? (
+            <p role="alert" className="kpi-es-nostate" data-testid="kpi-event-stream-state-error">
+              {t("eventStream.stateLoadError")}
+            </p>
+          ) : rrc.length === 0 && nr.length === 0 ? (
             <p role="status" className="kpi-es-nostate" data-testid="kpi-event-stream-no-state">
               {t("eventStream.noState")}
             </p>
@@ -477,24 +500,26 @@ export function EventStreamSection({
               <strong>{t("eventStream.tasks")}</strong>
               <span>{t("eventStream.inView", { count: tasksInView.length })}</span>
             </div>
-            <div className="kpi-es-track is-tasks">
+            <div className="kpi-es-track is-tasks" role="group" aria-label={t("eventStream.tasks")}>
               {tasksInView.map((task) => {
                 const left = streamPosition(task.start, window);
                 const right = task.end === null ? left : streamPosition(task.end, window);
+                const name =
+                  task.end === null
+                    ? `${task.label} · ${seconds(task.start)} · ${t("eventStream.taskNoEnd")}`
+                    : `${task.label} · ${seconds(task.start)} → ${seconds(task.end)}`;
                 return (
                   <div
                     key={task.id}
+                    role="img"
+                    aria-label={name}
                     className={`kpi-es-segment is-task${task.end === null ? " is-open" : ""}`}
                     style={
                       task.end === null
                         ? { left: `${left}%` }
                         : { left: `${left}%`, width: `${Math.max(0, right - left)}%` }
                     }
-                    title={
-                      task.end === null
-                        ? `${task.label} · ${seconds(task.start)} · ${t("eventStream.taskNoEnd")}`
-                        : `${task.label} · ${seconds(task.start)} → ${seconds(task.end)}`
-                    }
+                    title={name}
                   >
                     {task.end !== null && <span>{task.label}</span>}
                   </div>
