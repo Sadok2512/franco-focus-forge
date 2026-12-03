@@ -180,6 +180,10 @@ function radioEvidence(point: AnalysisMapPoint): Partial<DriveRsrpPoint> {
           probable_serving_pci: point.probable_serving_pci ?? undefined,
           probable_serving_band_mhz: point.probable_serving_band_mhz ?? undefined,
           probable_serving_distance_m: point.probable_serving_distance_m ?? undefined,
+          // 1.164.6 — the UE-measured EARFCN at this point (API 0.138.6) also
+          // travels with a probable link; it was dropped here, so the tooltip
+          // read N/D although the API published it.
+          serving_cell_arfcn: point.serving_cell_arfcn ?? undefined,
         }
       : {}),
     neighbour_links: point.neighbour_links,

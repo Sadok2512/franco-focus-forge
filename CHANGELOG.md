@@ -1,3 +1,8 @@
+## 1.164.6 (patch) — BC4 2026-12-03 — Carte : l'EARFCN du lien LTE probable n'est plus perdu
+
+- Recette BC1 1.164.5 : l'infobulle d'un lien LTE probable lisait encore « EARFCN N/D » alors que l'API 0.138.6 publie `serving_cell_arfcn=3000`. Le correctif 1.164.5 portait sur `pointCellLinks`, mais le mappeur amont des points de carte (`drive-rsrp.ts::radioEvidence`) ne recopiait cet EARFCN que pour un lien prouvé. Il le recopie maintenant aussi pour un lien probable.
+- Test : bout en bout `metricMapEvidencePoints` → lien → infobulle (EARFCN 3000, bande B7) ; preuve par mutation. Suite complète 831/831.
+
 ## 1.164.5 (patch) — BC4 2026-12-03 — Carte : les deux écarts OPEN de la recette 1.164.1
 
 - Infobulle du lien LTE probable : EARFCN et bande lisaient N/D. Le lien probable reprend maintenant l'EARFCN mesuré par l'UE à ce point (`serving_cell_arfcn`, quand l'API le publie) et la bande sur laquelle le rattachement a été fait (`probable_serving_band_mhz`) ; bande 3GPP si l'EARFCN est connu, sinon « 2600 MHz ». Rien n'est déduit.

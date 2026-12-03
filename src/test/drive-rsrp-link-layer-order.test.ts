@@ -173,3 +173,33 @@ describe("1.164.5 probable LTE link tooltip", () => {
     expect(g!.properties.band).toBe("2600 MHz");
   });
 });
+
+describe("1.164.6 probable EARFCN survives the map point mapper", () => {
+  it("metricMapEvidencePoints keeps serving_cell_arfcn on a probable point", async () => {
+    const { metricMapEvidencePoints } = await import("@/features/kpi/drive-rsrp");
+    const { pointCellLinks } = await import("@/features/kpi/measurement-point-popup");
+    const [point] = metricMapEvidencePoints({
+      map_points: [
+        {
+          seq: 465,
+          lat: 48.78,
+          lng: 2.29,
+          code: "cell_rsrp@lte-type-0",
+          value: -95,
+          serving_cell_arfcn: 3000,
+          probable_serving_cell_ref_id: "466491104",
+          probable_serving_cell_lat: 48.781,
+          probable_serving_cell_lng: 2.295,
+          probable_serving_site_name: "PARC_DE_SCEAUX",
+          probable_serving_pci: 243,
+          probable_serving_band_mhz: 2600,
+        },
+      ],
+    } as never);
+    const [link] = pointCellLinks(point as never);
+    const [f] = pointLinkFeatures(entry(465, [link!]), () => true, true);
+    expect(f!.properties.confidence).toBe("probable");
+    expect(f!.properties.channel).toBe(3000);
+    expect(f!.properties.band).toBe("B7");
+  });
+});
